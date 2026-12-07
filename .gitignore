@@ -1,0 +1,34 @@
+# dependencias
+/node_modules
+/.pnp
+.pnp.*
+
+# pruebas
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# producción
+/build
+
+# varios
+.DS_Store
+*.pem
+
+# depuración
+npm-debug.log*
+
+# variables de entorno
+.env*
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# herramientas locales del entorno de trabajo
+.claude/
+graphify-out/
+CLAUDE.local.md
+.playwright-mcp/

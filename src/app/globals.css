@@ -1,0 +1,330 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* `dark:` sigue la clase `.dark` del <html>, no la preferencia del sistema. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Sistema de diseño de Whipple ERP (contrato C5). Los valores literales viven
+ * aquí y en ningún otro lado: los componentes solo usan las utilidades que
+ * salen de estos tokens (bg-superficie, text-texto-secundario, bg-primary…).
+ */
+@theme inline {
+  /* Tipografía: Geist Sans en todo, Geist Mono en folios, códigos y RFC. */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-tabla: var(--texto-tabla);
+
+  /* Superficies, bordes y textos propios. */
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-hundida: var(--superficie-hundida);
+  --color-superficie-elevada: var(--superficie-elevada);
+  --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
+  --color-texto: var(--texto);
+  --color-texto-secundario: var(--texto-secundario);
+  --color-texto-terciario: var(--texto-terciario);
+
+  /* Marca y sus derivados. */
+  --color-marca: var(--marca-primario);
+  --color-marca-texto: var(--marca-texto);
+  --color-marca-hover: var(--marca-hover);
+  --color-marca-sutil: var(--marca-sutil);
+
+  /* Tonos de estado con su fondo sutil. */
+  --color-exito: var(--exito);
+  --color-exito-sutil: var(--exito-sutil);
+  --color-atencion: var(--atencion);
+  --color-atencion-sutil: var(--atencion-sutil);
+  --color-peligro: var(--peligro);
+  --color-peligro-sutil: var(--peligro-sutil);
+  --color-informacion: var(--informacion);
+  --color-informacion-sutil: var(--informacion-sutil);
+  --color-nuevo: var(--nuevo);
+  --color-nuevo-sutil: var(--nuevo-sutil);
+  --color-neutro: var(--neutro);
+  --color-neutro-sutil: var(--neutro-sutil);
+
+  /* Paleta de gráficas, en el orden del contrato. */
+  --color-serie-1: var(--serie-1);
+  --color-serie-2: var(--serie-2);
+  --color-serie-3: var(--serie-3);
+  --color-serie-4: var(--serie-4);
+  --color-serie-5: var(--serie-5);
+  --color-serie-6: var(--serie-6);
+
+  /* Tokens semánticos de shadcn, para que los primitivos los tomen. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--serie-1);
+  --color-chart-2: var(--serie-2);
+  --color-chart-3: var(--serie-3);
+  --color-chart-4: var(--serie-4);
+  --color-chart-5: var(--serie-5);
+
+  /*
+   * Radios: 2 px (barras de gráfica), 6 px controles y chips, 8 px tarjetas y paneles, 12 px diálogos.
+   * Se vacía la escala de Tailwind para que ningún componente use un radio fuera de estos.
+   */
+  --radius-*: initial;
+  --radius-xs: 2px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Solo lo que flota lleva sombra. */
+  --shadow-flotante: var(--sombra-flotante);
+
+  /* Altos por densidad: controles, filas de tabla y celdas táctiles. */
+  --spacing-control: var(--alto-control);
+  --spacing-fila: var(--alto-fila);
+
+  /* Movimiento: de 120 a 180 ms con salida suave. */
+  --ease-salida: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* `.tema-claro` fuerza el tema claro en un fragmento (la vista previa de Marca). */
+:root,
+.tema-claro {
+  color-scheme: light;
+
+  --fondo: #f6f7f9;
+  --superficie: #ffffff;
+  --superficie-hundida: #eef0f3;
+  --superficie-elevada: #ffffff;
+  --borde: #e2e5ea;
+  --borde-fuerte: #cfd4dc;
+  --texto: #14171f;
+  --texto-secundario: #5b6472;
+  --texto-terciario: #8a93a1;
+
+  /* Marca: tonos calculados con tonosDeMarca; respaldo en los de #2f5bea. */
+  --marca-primario: var(--marca-claro-primario, #2f5bea);
+  --marca-texto: var(--marca-claro-texto, #ffffff);
+  --marca-hover: var(--marca-claro-hover, #1747e3);
+  --marca-sutil: var(--marca-claro-sutil, #eaeffd);
+
+  --exito: #12805c;
+  --atencion: #b45f06;
+  --peligro: #c7362f;
+  --informacion: #2563c9;
+  --nuevo: #6b4fd8;
+  --neutro: #5b6472;
+
+  --serie-2: #12a594;
+  --serie-3: #e8910c;
+  --serie-4: #c7407f;
+  --serie-5: #7a5af8;
+  --serie-6: #5b6472;
+
+  --sombra-flotante: 0 1px 2px rgb(20 23 31 / 0.06), 0 8px 24px rgb(20 23 31 / 0.1);
+
+  --alto-control: 32px;
+  --alto-fila: 40px;
+  --texto-tabla: 14px;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --fondo: #0d0f13;
+  --superficie: #15181e;
+  --superficie-hundida: #1c2028;
+  --superficie-elevada: #1c2028;
+  --borde: #272c36;
+  --borde-fuerte: #363d4a;
+  --texto: #e8ebf0;
+  --texto-secundario: #a3acba;
+  --texto-terciario: #727b8a;
+
+  --marca-primario: var(--marca-oscuro-primario, #567aee);
+  --marca-texto: var(--marca-oscuro-texto, #000000);
+  --marca-hover: var(--marca-oscuro-hover, #7290f1);
+  --marca-sutil: var(--marca-oscuro-sutil, #1c2233);
+
+  /* Mismo matiz, aclarados con color.ts hasta 4.5 a 1 sobre #15181e. */
+  --exito: #159269;
+  --atencion: #c56807;
+  --peligro: #d65751;
+  --informacion: #477fdd;
+  --nuevo: #8770df;
+  --neutro: #768192;
+
+  --serie-2: #12a594;
+  --serie-3: #e8910c;
+  --serie-4: #cd568e;
+  --serie-5: #8669f9;
+  --serie-6: #768192;
+
+  --sombra-flotante: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+/*
+ * Un fragmento con su propia marca (`data-marca-local`, la guía de diseño)
+ * recibe las variables `--marca-claro-*` y `--marca-oscuro-*` en línea, sin
+ * tocar la marca guardada, y recalcula aquí los tonos del tema vigente.
+ */
+[data-marca-local] {
+  --marca-primario: var(--marca-claro-primario);
+  --marca-texto: var(--marca-claro-texto);
+  --marca-hover: var(--marca-claro-hover);
+  --marca-sutil: var(--marca-claro-sutil);
+}
+
+.dark [data-marca-local] {
+  --marca-primario: var(--marca-oscuro-primario);
+  --marca-texto: var(--marca-oscuro-texto);
+  --marca-hover: var(--marca-oscuro-hover);
+  --marca-sutil: var(--marca-oscuro-sutil);
+}
+
+:root,
+.dark,
+.tema-claro,
+[data-marca-local] {
+  --serie-1: var(--marca-primario);
+
+  /* Cada tono de estado con su fondo sutil: el mismo matiz al 10% sobre la superficie. */
+  --exito-sutil: color-mix(in srgb, var(--exito) 10%, var(--superficie));
+  --atencion-sutil: color-mix(in srgb, var(--atencion) 10%, var(--superficie));
+  --peligro-sutil: color-mix(in srgb, var(--peligro) 10%, var(--superficie));
+  --informacion-sutil: color-mix(in srgb, var(--informacion) 10%, var(--superficie));
+  --nuevo-sutil: color-mix(in srgb, var(--nuevo) 10%, var(--superficie));
+  --neutro-sutil: color-mix(in srgb, var(--neutro) 10%, var(--superficie));
+
+  /* Mapeo a los tokens semánticos de shadcn. */
+  --background: var(--fondo);
+  --foreground: var(--texto);
+  --card: var(--superficie);
+  --card-foreground: var(--texto);
+  --popover: var(--superficie-elevada);
+  --popover-foreground: var(--texto);
+  --primary: var(--marca-primario);
+  --primary-foreground: var(--marca-texto);
+  --secondary: var(--superficie-hundida);
+  --secondary-foreground: var(--texto);
+  --muted: var(--superficie-hundida);
+  --muted-foreground: var(--texto-secundario);
+  --accent: var(--superficie-hundida);
+  --accent-foreground: var(--texto);
+  --destructive: var(--peligro);
+  --border: var(--borde);
+  --input: var(--borde-fuerte);
+  --ring: var(--marca-primario);
+}
+
+/* Densidad compacta: filas de 32 px y texto de tabla de 13 px. */
+html[data-densidad="compacta"] {
+  --alto-fila: 32px;
+  --texto-tabla: 13px;
+}
+
+/* Bajo 1024 px, controles y filas suben a una zona táctil de 44 px. */
+@media (max-width: 1023.98px) {
+  :root,
+  html[data-densidad="compacta"] {
+    --alto-control: 44px;
+    --alto-fila: 44px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-sm text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
+  /* Anillo de foco de 2 px del color de marca, separado 2 px del control. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Safari hace zoom al enfocar un campo de menos de 16 px. */
+  @media (max-width: 1023.98px) {
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+/* Reducir movimiento: sin transiciones ni animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Impresión: se oculta el cascarón y lo marcado; la hoja sale en blanco y negro. */
+@media print {
+  @page {
+    size: letter;
+    margin: 16mm;
+  }
+  [data-no-imprimir],
+  [data-cascaron-navegacion],
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  [data-cascaron] {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  [data-cascaron-contenido] {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  [data-hoja-documento] {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  [data-hoja-documento] * {
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+}
