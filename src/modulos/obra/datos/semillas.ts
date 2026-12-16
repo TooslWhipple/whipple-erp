@@ -614,9 +614,14 @@ function sembrarCronograma(
     });
   }
 
+  // La entrega cierra después de la última obra y no antes de la fecha de fin del
+  // proyecto: en una obra en curso, el cronograma no puede entregar antes de su cierre.
   const finObra = contratos.reduce((m, c) => mayor(m, c.finPlan), inicioObra);
-  const inicioEntrega = sumarDias(finObra, 3);
-  const finEntrega = sumarDias(finObra, 17);
+  const finEntrega =
+    proyecto.estado !== "TERMINADO" && proyecto.fechaFinEstimada
+      ? mayor(sumarDias(finObra, 17), proyecto.fechaFinEstimada)
+      : sumarDias(finObra, 17);
+  const inicioEntrega = sumarDias(finEntrega, -14);
   actividad({
     fase: "ENTREGA",
     titulo: "Entrega al cliente",

@@ -104,6 +104,18 @@ export function formatNumero(valor: number): string {
   return numero.format(valor);
 }
 
+/**
+ * Cantidad con su sustantivo concordado: "1 día", "3 días", "1,250 piezas".
+ * El singular solo aplica a exactamente uno; el cero va en plural.
+ */
+export function formatCantidad(
+  cantidad: number,
+  singular: string,
+  varias: string,
+): string {
+  return `${formatNumero(cantidad)} ${cantidad === 1 ? singular : varias}`;
+}
+
 /** Recibe una fracción: 0.125 -> "12.5%". */
 export function formatPorcentaje(fraccion: number, decimales = 1): string {
   const formato = new Intl.NumberFormat(LOCALE, {

@@ -1,10 +1,26 @@
+import {
+  efectivoNetoAlDia,
+  saldoBancosAlDia,
+  saldoCarteraAlDia,
+  semillaCuentasBancarias,
+  semillaCuentasPorCobrar,
+  semillaCuentasPorPagar,
+  semillaMovimientosBancarios,
+  semillaPagos,
+  type CuentaBancaria,
+  type CuentaPorCobrar,
+  type CuentaPorPagar,
+  type MovimientoBancario,
+  type Pago,
+} from "@/modulos/finanzas";
 import { TASA_IVA, redondearCentavos, sumar } from "@/nucleo/dinero";
-import { inicioDeMes, mesDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
+import { finDeMes, inicioDeMes, mesDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
 import { siguienteFolio } from "@/nucleo/folios";
 import { crearPrng, type Prng } from "@/nucleo/prng";
 import { IDS_SUCURSALES_DEMO, semillaUsuarios } from "@/nucleo/sesion/semilla";
 import type { FechaISO, MomentoISO } from "@/nucleo/tipos";
 
+import { sumasPorCuenta } from "../dominio/balanza";
 import {
   fechaLimiteDe,
   inicioDeObligacion,
@@ -22,12 +38,15 @@ import type {
 import { CODIGOS_SEMILLA, idDeCodigo } from "./catalogo-de-cuentas";
 
 /*
- * Semilla contable (decisión 5): independiente del detalle de finanzas. Por
- * cada sucursal demo, una póliza de saldos iniciales y, por cada uno de los
- * 14 meses anteriores al mes en curso, de 7 a 8 pólizas resumen cuadradas.
- * El mes en curso no lleva pólizas: se generan desde finanzas (decisión 4).
+ * Semilla contable (decisión 5): por cada sucursal demo, una póliza de saldos
+ * iniciales y, por cada uno de los 14 meses anteriores al mes en curso, de 7
+ * a 8 pólizas resumen cuadradas, independientes del detalle de finanzas.
  * Bancos, clientes y proveedores se siguen mes a mes para que nunca cierren
- * en negativo. Pura y determinista.
+ * en negativo. El último mes cierra con una póliza de conciliación que lleva
+ * caja, bancos, clientes y proveedores a lo que dan las semillas de finanzas
+ * a esa fecha. El mes en curso no lleva pólizas: se generan desde finanzas
+ * (decisión 4), y con ellas los libros siguen cuadrando con finanzas.
+ * Pura y determinista.
  */
 
 const SEMILLA_POLIZAS = 2026_07_07;
@@ -38,8 +57,13 @@ const MESES_SEMBRADOS = 14;
 /** Venta mensual de referencia de la matriz (subtotal). */
 const VENTA_BASE = 1_800_000;
 
-/** Volumen de cada sucursal frente a la matriz, en el orden de `IDS_SUCURSALES_DEMO`. */
-const FACTORES_SUCURSAL: readonly number[] = [1, 0.55];
+/**
+ * Volumen de cada sucursal frente a la matriz, en el orden de
+ * `IDS_SUCURSALES_DEMO`. Sigue la cartera sembrada en finanzas, donde
+ * Guadalajara factura cerca de cuatro quintos de lo de la matriz: así los días
+ * de cobro de cada sucursal quedan en rango (sub-plan 07, decisión 20).
+ */
+const FACTORES_SUCURSAL: readonly number[] = [1, 0.8];
 
 /** Meses flojos (índice dentro de los 14) y su fracción de la venta normal. */
 const MESES_FLOJOS: ReadonlyMap<number, number> = new Map([
@@ -176,9 +200,95 @@ export function mesesSembrados(hoy: FechaISO): string[] {
   );
 }
 
+/** Las semillas de finanzas a la misma fecha de siembra que la contable. */
+interface SemillasDeFinanzas {
+  cuentasBancarias: readonly CuentaBancaria[];
+  movimientos: readonly MovimientoBancario[];
+  cuentasPorCobrar: readonly CuentaPorCobrar[];
+  cuentasPorPagar: readonly CuentaPorPagar[];
+  pagos: readonly Pago[];
+}
+
+function semillasDeFinanzas(hoy: FechaISO): SemillasDeFinanzas {
+  return {
+    cuentasBancarias: semillaCuentasBancarias(hoy),
+    movimientos: semillaMovimientosBancarios(hoy),
+    cuentasPorCobrar: semillaCuentasPorCobrar(hoy),
+    cuentasPorPagar: semillaCuentasPorPagar(hoy),
+    pagos: semillaPagos(hoy),
+  };
+}
+
+/**
+ * Renglones de la póliza que lleva caja, bancos, clientes y proveedores de la
+ * sucursal a lo que dan las semillas de finanzas al `cierre` (decisión 1 del
+ * sub-plan 06c). La diferencia va a utilidades retenidas, la misma cuenta que
+ * cuadra los saldos iniciales. Sin diferencias no hay renglones.
+ */
+function conciliacionConFinanzas(
+  propias: readonly Poliza[],
+  sucursalId: string,
+  cierre: FechaISO,
+  finanzas: SemillasDeFinanzas,
+): Renglon[] {
+  const sumas = sumasPorCuenta(propias, null, cierre);
+  const enLibros = (codigo: string): number => {
+    const suma = sumas.get(idDeCodigo(codigo));
+    return redondearCentavos((suma?.cargos ?? 0) - (suma?.abonos ?? 0));
+  };
+  // Saldo que debe quedar, con signo deudor (los pasivos, en negativo).
+  const objetivos: readonly [codigo: string, saldoDeudor: number][] = [
+    [
+      sistema("CAJA"),
+      efectivoNetoAlDia(
+        finanzas.cuentasPorCobrar,
+        finanzas.cuentasPorPagar,
+        finanzas.pagos,
+        sucursalId,
+        cierre,
+      ),
+    ],
+    [
+      sistema("BANCOS"),
+      saldoBancosAlDia(
+        finanzas.cuentasBancarias,
+        finanzas.movimientos,
+        sucursalId,
+        cierre,
+      ),
+    ],
+    [
+      sistema("CLIENTES"),
+      saldoCarteraAlDia(finanzas.cuentasPorCobrar, finanzas.pagos, sucursalId, cierre),
+    ],
+    [
+      sistema("PROVEEDORES"),
+      -saldoCarteraAlDia(finanzas.cuentasPorPagar, finanzas.pagos, sucursalId, cierre),
+    ],
+  ];
+  const ajustes = objetivos.map(([codigo, objetivo]): Renglon => {
+    const diferencia = redondearCentavos(objetivo - enLibros(codigo));
+    return diferencia >= 0 ? [codigo, diferencia, 0] : [codigo, 0, -diferencia];
+  });
+  if (ajustes.every(([, cargo, abono]) => cargo === 0 && abono === 0)) {
+    return [];
+  }
+  const neto = redondearCentavos(
+    sumar(ajustes.map(([, cargo]) => cargo)) - sumar(ajustes.map(([, , abono]) => abono)),
+  );
+  return [
+    ...ajustes,
+    neto >= 0
+      ? [CODIGOS_SEMILLA.UTILIDADES_RETENIDAS, 0, neto]
+      : [CODIGOS_SEMILLA.UTILIDADES_RETENIDAS, -neto, 0],
+  ];
+}
+
 export function semillaPolizas(hoy: FechaISO): Poliza[] {
   const prng = crearPrng(SEMILLA_POLIZAS);
   const meses = mesesSembrados(hoy);
+  const cierre = finDeMes(`${meses[meses.length - 1]}-01`);
+  const finanzas = semillasDeFinanzas(hoy);
   const armador = crearArmador();
 
   IDS_SUCURSALES_DEMO.forEach((sucursalId, indiceSucursal) => {
@@ -363,6 +473,23 @@ export function semillaPolizas(hoy: FechaISO): Poliza[] {
         saldo.bancos + rendimientos - amortizacion - intereses - comisiones,
       );
     });
+
+    // 9. Cierre del último mes conciliado con finanzas.
+    const conciliacion = conciliacionConFinanzas(
+      armador.polizas.filter((poliza) => poliza.sucursalId === sucursalId),
+      sucursalId,
+      cierre,
+      finanzas,
+    );
+    if (conciliacion.length > 0) {
+      armador.agregar(
+        sucursalId,
+        "DIARIO",
+        cierre,
+        "Conciliación con finanzas",
+        conciliacion,
+      );
+    }
   });
 
   return armador.polizas;

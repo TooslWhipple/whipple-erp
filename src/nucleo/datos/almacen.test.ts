@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { CLAVE_CONFIGURACION, CLAVE_MODO, CLAVE_SESION, PREFIJO_DATOS } from "../claves";
+import {
+  CLAVE_CONFIGURACION,
+  CLAVE_HUELLA,
+  CLAVE_MODO,
+  CLAVE_SESION,
+  PREFIJO_DATOS,
+} from "../claves";
 import { ErrorDeNegocio } from "../tipos";
 import {
   configurarAlmacen,
@@ -10,34 +16,7 @@ import {
   modoDatos,
   restablecerDatos,
 } from "./almacen";
-
-/** `Storage` en memoria; con `lleno` rechaza escribir, como un `localStorage` sin espacio. */
-class StorageEnMemoria implements Storage {
-  private datos = new Map<string, string>();
-  lleno = false;
-
-  get length() {
-    return this.datos.size;
-  }
-  clear() {
-    this.datos.clear();
-  }
-  getItem(clave: string) {
-    return this.datos.get(clave) ?? null;
-  }
-  key(indice: number) {
-    return [...this.datos.keys()][indice] ?? null;
-  }
-  removeItem(clave: string) {
-    this.datos.delete(clave);
-  }
-  setItem(clave: string, valor: string) {
-    if (this.lleno) {
-      throw new Error("QuotaExceededError");
-    }
-    this.datos.set(clave, valor);
-  }
-}
+import { StorageEnMemoria } from "./pruebas";
 
 describe("almacén del navegador", () => {
   let storage: StorageEnMemoria;
@@ -89,6 +68,13 @@ describe("almacén del navegador", () => {
     expect(modoDatos()).toBe("vacio");
     restablecerDatos("demo");
     expect(modoDatos()).toBe("demo");
+  });
+
+  it("restablecerDatos no borra la huella de datos", () => {
+    storage.setItem(CLAVE_HUELLA, "1-abc");
+    storage.setItem(`${PREFIJO_DATOS}a`, "[1]");
+    restablecerDatos("demo");
+    expect(storage.getItem(CLAVE_HUELLA)).toBe("1-abc");
   });
 
   it("la fecha de siembra queda fija hasta restablecer", () => {

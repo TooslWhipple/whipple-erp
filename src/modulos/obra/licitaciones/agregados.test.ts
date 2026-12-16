@@ -42,6 +42,19 @@ const precios = (a: number, b: number): PrecioConcepto[] => [
   { conceptoId: "k2", precioUnitario: b },
 ];
 
+/** Ronda abierta con precios de A; la licitación no tiene más rondas cerradas que la 1. */
+function conRondaAbiertaConPrecios(): Licitacion {
+  const soloUna = crearLicitacion({ rondas: [licitacion.rondas[0]] });
+  const abierta = conInvitaciones(
+    conCatalogo(soloUna, CONCEPTOS),
+    ["A", "C"],
+    "CORREO",
+    "2026-10-01",
+    "09:00",
+  );
+  return conRespuesta(abierta, "A", precios(4_000, 2_500), "CONTRATISTA", "2026-10-02");
+}
+
 /** Ronda 3 por precio unitario, respondida por A y C, y cerrada. */
 function conRondaDePrecios(): Licitacion {
   const abierta = conInvitaciones(
@@ -93,6 +106,12 @@ describe("comparativo por concepto", () => {
   it("sin rondas con precios no hay comparativo", () => {
     expect(comparativoVista(licitacion, proveedores)).toBeUndefined();
   });
+
+  it("marca como abierta la ronda del comparativo mientras recibe respuestas", () => {
+    expect(comparativoVista(conRondaDePrecios(), proveedores)?.abierta).toBe(false);
+    const vista = comparativoVista(conRondaAbiertaConPrecios(), proveedores);
+    expect(vista).toMatchObject({ ronda: 2, abierta: true });
+  });
 });
 
 describe("ahorro y resumen", () => {
@@ -141,6 +160,46 @@ describe("ahorro y resumen", () => {
       { ronda: "Ronda 1", mejor: 1_100_000, base: 1_000_000 },
       { ronda: "Ronda 2", mejor: 1_000_000, base: 1_000_000 },
     ]);
+  });
+});
+
+describe("ronda de referencia de la licitación", () => {
+  it("con la ronda 1 cerrada y la 2 abierta, la cifra sale de la ronda 1 y no cambia", () => {
+    const soloUna = crearLicitacion({ rondas: [licitacion.rondas[0]] });
+    const abierta = conInvitaciones(
+      conCatalogo(soloUna, CONCEPTOS),
+      ["A", "C"],
+      "CORREO",
+      "2026-10-01",
+      "09:00",
+    );
+    expect(resumenLicitacion(soloUna)).toMatchObject({
+      montoReferencia: 1_100_000,
+      rondaReferencia: 1,
+    });
+    expect(resumenLicitacion(abierta)).toMatchObject({
+      montoReferencia: 1_100_000,
+      rondaReferencia: 1,
+    });
+  });
+
+  it("adjudicada, no hay ronda de referencia", () => {
+    const cerrada = conLicitacionAdjudicada(
+      licitacion,
+      "A",
+      "Mejor precio",
+      "usr-007",
+      "2026-09-20",
+    );
+    expect(resumenLicitacion(cerrada).rondaReferencia).toBeUndefined();
+  });
+
+  it("sin rondas cerradas, no hay ronda de referencia", () => {
+    const sinRondas = crearLicitacion({ rondas: [] });
+    expect(resumenLicitacion(sinRondas)).toMatchObject({
+      montoReferencia: undefined,
+      rondaReferencia: undefined,
+    });
   });
 });
 

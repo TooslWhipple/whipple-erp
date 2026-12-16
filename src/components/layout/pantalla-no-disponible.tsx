@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Ban, Lock, PowerOff } from "lucide-react";
+import { Ban, Lock, PowerOff, ToggleLeft } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,7 +9,13 @@ const TEXTOS = {
     icono: PowerOff,
     titulo: "Este módulo no está disponible",
     descripcion:
-      "Está apagado para esta empresa. Un administrador puede encenderlo en Módulos y datos.",
+      "Está apagado para esta empresa. Un administrador puede prenderlo en el Catálogo de soluciones.",
+  },
+  "solucion-apagada": {
+    icono: ToggleLeft,
+    titulo: "Esta pantalla no está disponible",
+    descripcion:
+      "Su solución está apagada para esta empresa. Un administrador puede prenderla en el Catálogo de soluciones.",
   },
   "sin-permiso": {
     icono: Lock,

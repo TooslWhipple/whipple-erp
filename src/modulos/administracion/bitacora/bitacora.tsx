@@ -176,6 +176,7 @@ export function PantallaBitacora() {
       id: "descripcion",
       header: "Descripción",
       accessorFn: (evento) => evento.descripcion,
+      meta: { textoLargo: true },
     },
   ];
 

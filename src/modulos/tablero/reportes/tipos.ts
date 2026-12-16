@@ -9,6 +9,7 @@ import type { CuentaPorCobrar, CuentaPorPagar, Pago } from "@/modulos/finanzas";
 import type { ContratoObra, CorteSemanal, Estimacion } from "@/modulos/obra";
 import type { Proyecto } from "@/modulos/proyectos";
 import type { FacturaVenta, Pedido, VentaHistorica } from "@/modulos/ventas";
+import type { IdSolucion } from "@/nucleo/modulos/soluciones";
 import type { IdModulo } from "@/nucleo/modulos/tipos";
 import type { Usuario } from "@/nucleo/sesion/tipos";
 import type { FechaISO } from "@/nucleo/tipos";
@@ -118,6 +119,8 @@ export interface DefinicionReporte {
   grupo: GrupoReporte;
   /** Módulos que deben estar encendidos para listarlo. */
   modulos: readonly IdModulo[];
+  /** Solución que además debe estar prendida, si sus cifras no bastan con el módulo. */
+  solucion?: IdSolucion;
   /** Permiso `ver` de su pantalla de origen (contrato C3). */
   permiso: string;
   /** Pantalla de origen de sus cifras, para ir a ella desde un reporte vacío. */

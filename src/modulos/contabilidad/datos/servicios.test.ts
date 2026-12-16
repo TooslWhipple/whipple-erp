@@ -6,7 +6,6 @@ import { ErrorDeNegocio } from "@/nucleo/tipos";
 
 import { CUENTAS_DE_SISTEMA } from "../dominio/cuentas";
 import type { CuentaContable } from "../dominio/tipos";
-import { CODIGOS_SEMILLA } from "./catalogo-de-cuentas";
 import {
   repoCuentasContables,
   repoCumplimientos,
@@ -22,6 +21,9 @@ import {
   guardarPoliza,
   marcarPresentada,
 } from "./servicios";
+
+/** Subcuenta que no es de sistema y que la semilla de pólizas no mueve. */
+const CODIGO_DEUDORES_DIVERSOS = "1202";
 
 async function cuentaDe(codigo: string): Promise<CuentaContable> {
   const cuenta = (await repoCuentasContables.listar()).find((c) => c.codigo === codigo);
@@ -88,7 +90,7 @@ describe("servicios de contabilidad", () => {
 
   describe("pólizas manuales", () => {
     it("un borrador descuadrado se guarda pero no se aplica", async () => {
-      const caja = await cuentaDe(CODIGOS_SEMILLA.CAJA);
+      const caja = await cuentaDe(CUENTAS_DE_SISTEMA.CAJA);
       const bancos = await cuentaDe(CUENTAS_DE_SISTEMA.BANCOS);
       const borrador = await guardarPoliza({
         tipo: "DIARIO",
@@ -134,7 +136,7 @@ describe("servicios de contabilidad", () => {
     });
 
     it("se puede cancelar un borrador", async () => {
-      const caja = await cuentaDe(CODIGOS_SEMILLA.CAJA);
+      const caja = await cuentaDe(CUENTAS_DE_SISTEMA.CAJA);
       const borrador = await guardarPoliza({
         tipo: "EGRESO",
         fecha: "2026-12-05",
@@ -148,7 +150,7 @@ describe("servicios de contabilidad", () => {
 
   describe("guardarCuentaContable", () => {
     it("una cuenta con movimientos solo en otra sucursal tampoco cambia de tipo", async () => {
-      const caja = await cuentaDe(CODIGOS_SEMILLA.CAJA);
+      const deudores = await cuentaDe(CODIGO_DEUDORES_DIVERSOS);
       const bancos = await cuentaDe(CUENTAS_DE_SISTEMA.BANCOS);
       await repoPolizas.crear({
         sucursalId: "suc-002",
@@ -159,14 +161,14 @@ describe("servicios de contabilidad", () => {
         estado: "APLICADA",
         origen: "MANUAL",
         movimientos: [
-          { cuentaId: caja.id, cargo: 100, abono: 0 },
+          { cuentaId: deudores.id, cargo: 100, abono: 0 },
           { cuentaId: bancos.id, cargo: 0, abono: 100 },
         ],
       });
       await expect(
-        guardarCuentaContable({ ...caja, naturaleza: "ACREEDORA" }),
+        guardarCuentaContable({ ...deudores, naturaleza: "ACREEDORA" }),
       ).rejects.toThrow("Tiene movimientos: no cambia su tipo ni su naturaleza.");
-      await expect(guardarCuentaContable({ ...caja, activa: false })).rejects.toThrow(
+      await expect(guardarCuentaContable({ ...deudores, activa: false })).rejects.toThrow(
         /movimientos/,
       );
     });

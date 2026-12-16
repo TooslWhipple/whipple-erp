@@ -4,6 +4,7 @@ import {
   kpisBancos,
   movimientosConSaldo,
   saldoAlDia,
+  saldoBancosAlDia,
   saldoDeCuenta,
   saldoMinimo,
   saldosDiarios,
@@ -103,5 +104,21 @@ describe("kpisBancos", () => {
       sinConciliar: 2,
       fueraDeMoneda: 1,
     });
+  });
+});
+
+describe("saldoBancosAlDia", () => {
+  it("suma al cierre de la fecha solo las cuentas activas en pesos de la sucursal", () => {
+    const cuentas: CuentaBancaria[] = [
+      CUENTA,
+      { ...CUENTA, id: "cb-otra", saldoInicial: 0 },
+      { ...CUENTA, id: "cb-usd", moneda: "USD" },
+      { ...CUENTA, id: "cb-inactiva", activa: false },
+      { ...CUENTA, id: "cb-gdl", sucursalId: "suc-002", saldoInicial: 70 },
+    ];
+    expect(saldoBancosAlDia(cuentas, MOVIMIENTOS, "suc-001", "2026-12-02")).toBe(11499.1);
+    expect(saldoBancosAlDia(cuentas, MOVIMIENTOS, "suc-001", "2026-11-30")).toBe(1000);
+    expect(saldoBancosAlDia(cuentas, MOVIMIENTOS, "suc-002", "2026-12-07")).toBe(70);
+    expect(saldoBancosAlDia(cuentas, MOVIMIENTOS, "suc-003", "2026-12-07")).toBe(0);
   });
 });

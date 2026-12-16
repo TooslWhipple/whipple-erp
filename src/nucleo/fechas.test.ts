@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ahora,
+  anioDe,
   diasEntre,
   finDeMes,
   hoy,
@@ -51,6 +52,11 @@ describe("fechas", () => {
   it("mesDe e inicioDeMes", () => {
     expect(mesDe("2026-12-06")).toBe("2026-12");
     expect(inicioDeMes("2026-12-06")).toBe("2026-12-01");
+  });
+
+  it("anioDe da el año como número", () => {
+    expect(anioDe("2026-12-06")).toBe(2026);
+    expect(anioDe("2027-01-01")).toBe(2027);
   });
 
   it("hoy y ahora tienen la forma esperada", () => {

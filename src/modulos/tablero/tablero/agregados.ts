@@ -46,7 +46,8 @@ import {
   type VentaHistorica,
 } from "@/modulos/ventas";
 import { sumar } from "@/nucleo/dinero";
-import { finDeMes, inicioDeMes, mesDe, sumarMeses } from "@/nucleo/fechas";
+import { anioDe, finDeMes, inicioDeMes, mesDe, sumarMeses } from "@/nucleo/fechas";
+import type { IdSolucion } from "@/nucleo/modulos/soluciones";
 import type { IdModulo } from "@/nucleo/modulos/tipos";
 import { puede } from "@/nucleo/sesion/permisos";
 import type { Rol, Usuario } from "@/nucleo/sesion/tipos";
@@ -80,7 +81,7 @@ export const PERMISOS_TABLERO = {
   ordenes: "compras.ordenes.ver",
   existencias: "inventario.existencias.ver",
   estadosFinancieros: "contabilidad.estados-financieros.ver",
-  modulos: "administracion.modulos.ver",
+  modulos: "administracion.catalogo.ver",
   roles: "administracion.roles.ver",
 } as const;
 
@@ -96,7 +97,7 @@ export const RUTAS_TABLERO = {
   ordenes: "/compras/ordenes",
   existencias: "/inventario/existencias",
   estadosFinancieros: "/contabilidad/estados-financieros",
-  modulos: "/administracion/modulos",
+  modulos: "/administracion/catalogo",
   roles: "/administracion/roles",
 } as const;
 
@@ -114,12 +115,17 @@ export interface SeccionesTablero {
 /**
  * Secciones del tablero según los módulos encendidos y los permisos del rol
  * (decisión 1): cada una exige su módulo y el `ver` de su pantalla de origen.
+ * Con `soluciones`, la de Ventas exige además `ventas-y-crm`: el módulo puede
+ * estar activo solo por Avisos por WhatsApp (sub-plan 08 del catálogo 88).
+ * Sin ese argumento se comporta como antes.
  */
 export function seccionesDelTablero(
   activos: readonly IdModulo[],
   rol: RolDeSesion,
+  soluciones?: readonly IdSolucion[],
 ): SeccionesTablero {
   const activo = (id: IdModulo) => activos.includes(id);
+  const conVentasYCrm = soluciones === undefined || soluciones.includes("ventas-y-crm");
   const tiene = (codigo: string) => puede(rol, codigo);
 
   const finanzas = activo("finanzas") && tiene(PERMISOS_TABLERO.porCobrar);
@@ -140,7 +146,7 @@ export function seccionesDelTablero(
           ejercido: activo("finanzas") && tiene(PERMISOS_TABLERO.porPagar),
         }
       : null,
-    ventas: activo("ventas") && tiene(PERMISOS_TABLERO.ventasEquipo),
+    ventas: activo("ventas") && conVentasYCrm && tiene(PERMISOS_TABLERO.ventasEquipo),
     operacion: compras || inventario ? { compras, inventario } : null,
     contabilidad: activo("contabilidad") && tiene(PERMISOS_TABLERO.estadosFinancieros),
   };
@@ -175,10 +181,6 @@ export function enlaceSiPuede(
 }
 
 /* ------------------------------------------------------------------ fechas */
-
-function anioDe(fecha: FechaISO): number {
-  return Number(fecha.slice(0, 4));
-}
 
 /** Los `cuantos` meses ("AAAA-MM") que terminan en el de `hoy`, del más antiguo al más reciente. */
 export function ultimosMeses(hoy: FechaISO, cuantos: number): string[] {

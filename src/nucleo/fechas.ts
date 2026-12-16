@@ -91,6 +91,11 @@ export function mesDe(fecha: FechaISO): string {
   return fecha.slice(0, 7);
 }
 
+/** Año de la fecha, como número. */
+export function anioDe(fecha: FechaISO): number {
+  return Number(fecha.slice(0, 4));
+}
+
 /** Primer día del mes de la fecha. */
 export function inicioDeMes(fecha: FechaISO): FechaISO {
   return `${mesDe(fecha)}-01`;

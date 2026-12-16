@@ -15,6 +15,7 @@ import {
   type TonoSerie,
 } from "@/components/shared";
 import type { Cliente } from "@/modulos/catalogos";
+import { anioDe } from "@/nucleo/fechas";
 import {
   formatMoneda,
   formatMonedaCompacta,
@@ -26,7 +27,6 @@ import type { FechaISO } from "@/nucleo/tipos";
 import { cn } from "@/lib/utils";
 
 import {
-  anioDe,
   clientesPrincipales,
   facturacionYPedidosPorCliente,
   pedidosSinFacturar,

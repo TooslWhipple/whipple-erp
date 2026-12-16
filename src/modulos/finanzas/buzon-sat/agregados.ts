@@ -71,3 +71,29 @@ export function conteoPorEstadoFactura(
     DESCARTADA: contar("DESCARTADA"),
   };
 }
+
+/** Qué pasó con la póliza sugerida al registrar un CFDI (contabilidad automática). */
+export type PolizaAlRegistrar =
+  | { tipo: "SUGERIDA"; folio: string }
+  | { tipo: "SIN_POLIZA" }
+  | { tipo: "ERROR"; motivo: string };
+
+/**
+ * El aviso de éxito al registrar una factura del buzón: la cuenta que se
+ * creó y, con la contabilidad automática, el folio de la póliza sugerida o
+ * que no se pudo sugerir (la factura queda registrada igual).
+ */
+export function avisoDeRegistro(
+  recibida: boolean,
+  cuenta: { folio: string },
+  resultado: PolizaAlRegistrar,
+): string {
+  const registrada = `Factura registrada como cuenta ${recibida ? "por pagar" : "por cobrar"} ${cuenta.folio}.`;
+  if (resultado.tipo === "SUGERIDA") {
+    return `${registrada} Póliza sugerida ${resultado.folio}: confírmala en Pólizas por confirmar.`;
+  }
+  if (resultado.tipo === "ERROR") {
+    return `${registrada} La póliza no se pudo sugerir: ${resultado.motivo}`;
+  }
+  return registrada;
+}

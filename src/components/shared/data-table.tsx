@@ -143,6 +143,7 @@ export function DataTable<T>({
   const oculta = (id: string) => ocultarEnMovil?.includes(id) === true;
   const derecha = (id: string) =>
     tabla.getColumn(id)?.columnDef.meta?.alinear === "derecha";
+  const largo = (id: string) => tabla.getColumn(id)?.columnDef.meta?.textoLargo === true;
   const columnasVisibles = tabla.getVisibleLeafColumns();
 
   const sinDatos = !cargando && datos.length === 0 && !filtrosActivos;
@@ -227,8 +228,8 @@ export function DataTable<T>({
           }
         />
       ) : (
-        <div className="max-h-[min(70dvh,760px)] overflow-auto">
-          <Table>
+        <div className="barra-visible max-h-[min(70dvh,760px)] overflow-auto">
+          <Table desplazable={false}>
             <TableHeader className="sticky top-0 z-10">
               {tabla.getHeaderGroups().map((grupo) => (
                 <TableRow key={grupo.id}>
@@ -255,6 +256,7 @@ export function DataTable<T>({
                         className={cn(
                           derecha(id) && "text-right",
                           oculta(id) && "max-lg:hidden",
+                          largo(id) && "min-w-40 whitespace-normal",
                         )}
                       >
                         {ordenable && contenido !== null ? (
@@ -297,7 +299,10 @@ export function DataTable<T>({
                         {columnasVisibles.map((columna) => (
                           <TableCell
                             key={columna.id}
-                            className={cn(oculta(columna.id) && "max-lg:hidden")}
+                            className={cn(
+                              oculta(columna.id) && "max-lg:hidden",
+                              largo(columna.id) && "min-w-40 whitespace-normal",
+                            )}
                           >
                             <Skeleton
                               className={cn(
@@ -340,9 +345,19 @@ export function DataTable<T>({
                             className={cn(
                               derecha(celda.column.id) && "text-right tabular-nums",
                               oculta(celda.column.id) && "max-lg:hidden",
+                              largo(celda.column.id) && "min-w-40 whitespace-normal",
                             )}
                           >
-                            {flexRender(celda.column.columnDef.cell, celda.getContext())}
+                            {largo(celda.column.id) ? (
+                              <div className="max-w-72">
+                                {flexRender(
+                                  celda.column.columnDef.cell,
+                                  celda.getContext(),
+                                )}
+                              </div>
+                            ) : (
+                              flexRender(celda.column.columnDef.cell, celda.getContext())
+                            )}
                           </TableCell>
                         ))}
                       </TableRow>

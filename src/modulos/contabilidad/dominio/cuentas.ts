@@ -13,6 +13,7 @@ import type {
  * Ningún otro archivo escribe estos números: todos los leen de aquí.
  */
 export const CUENTAS_DE_SISTEMA = {
+  CAJA: "1101",
   BANCOS: "1102",
   CLIENTES: "1201",
   IVA_ACREDITABLE: "1203",

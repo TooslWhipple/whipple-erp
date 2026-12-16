@@ -47,6 +47,23 @@ export function saldoAlDia(
   );
 }
 
+/** Saldo al cierre de `fecha` de las cuentas activas en MXN de la sucursal (lo que lleva 1102). */
+export function saldoBancosAlDia(
+  cuentas: readonly CuentaBancaria[],
+  movimientos: readonly MovimientoParaSaldo[],
+  sucursalId: string,
+  fecha: FechaISO,
+): number {
+  return sumar(
+    cuentas
+      .filter(
+        (cuenta) =>
+          cuenta.activa && cuenta.moneda === "MXN" && cuenta.sucursalId === sucursalId,
+      )
+      .map((cuenta) => saldoAlDia(cuenta, movimientos, fecha)),
+  );
+}
+
 /** Saldo al cierre de cada día de `desde` a `hasta`; arrastra el saldo en los días sin movimientos. */
 export function saldosDiarios(
   cuenta: CuentaParaSaldo,

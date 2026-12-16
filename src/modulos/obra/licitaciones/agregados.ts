@@ -155,6 +155,11 @@ export interface ResumenLicitacion {
   ahorro?: number;
   /** Monto de referencia contra el base: lo adjudicado o la mejor propuesta vigente. */
   montoReferencia?: number;
+  /**
+   * Ronda cerrada de la que sale `montoReferencia` (decisión 8 del sub-plan 06c):
+   * solo existe si no hay monto adjudicado y hay al menos una ronda cerrada con propuesta.
+   */
+  rondaReferencia?: number;
   contraBase?: ComparacionBase;
 }
 
@@ -163,6 +168,8 @@ export function resumenLicitacion(licitacion: Licitacion): ResumenLicitacion {
   const primera = mejores[0];
   const ultima = mejores[mejores.length - 1];
   const montoReferencia = licitacion.montoAdjudicado ?? ultima?.monto;
+  const rondaReferencia =
+    licitacion.montoAdjudicado === undefined ? ultima?.ronda : undefined;
   const ahorro =
     ahorroNegociacion(licitacion) ??
     (primera && ultima && licitacion.estado === "EN_CURSO"
@@ -172,6 +179,7 @@ export function resumenLicitacion(licitacion: Licitacion): ResumenLicitacion {
     respuesta: tasaRespuesta(licitacion),
     ahorro,
     montoReferencia,
+    rondaReferencia,
     contraBase:
       compararAdjudicadoContraBase(licitacion) ??
       (montoReferencia === undefined
@@ -275,6 +283,8 @@ export interface FilaComparativoVista {
 
 export interface ComparativoVista {
   ronda: number;
+  /** La ronda mostrada todavía recibe respuestas: sus precios pueden cambiar. */
+  abierta: boolean;
   proveedores: ProveedorNombrado[];
   filas: FilaComparativoVista[];
   totales: { proveedorId: string; total: number; esMasBajo: boolean }[];
@@ -291,8 +301,10 @@ export function comparativoVista(
   const totalMasBajo = candidatoMasBajo(
     comparativo.proveedorIds.map((id) => ({ id, monto: comparativo.totales[id] ?? 0 })),
   );
+  const ronda = licitacion.rondas.find((r) => r.numero === comparativo.ronda);
   return {
     ronda: comparativo.ronda,
+    abierta: ronda?.estado === "ABIERTA",
     proveedores: comparativo.proveedorIds.map((id) => ({
       id,
       nombre: nombreProveedor(proveedores, id),

@@ -36,7 +36,6 @@ const RES = "RESULTADOS";
 
 /** Códigos de las cuentas que la semilla de pólizas usa además de las de sistema. */
 export const CODIGOS_SEMILLA = {
-  CAJA: "1101",
   INVENTARIO: "1301",
   ANTICIPOS_PROVEEDORES: "1401",
   SEGUROS_ANTICIPADOS: "1402",
@@ -68,7 +67,7 @@ const S = CUENTAS_DE_SISTEMA;
 
 const CATALOGO: readonly CuentaDelCatalogo[] = [
   { codigo: "1100", nombre: "Efectivo y equivalentes", tipo: "ACTIVO", rubro: AC },
-  { codigo: C.CAJA, nombre: "Caja", tipo: "ACTIVO", rubro: AC, padre: "1100" },
+  { codigo: S.CAJA, nombre: "Caja", tipo: "ACTIVO", rubro: AC, padre: "1100" },
   {
     codigo: S.BANCOS,
     nombre: "Bancos",

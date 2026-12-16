@@ -20,7 +20,7 @@ export function Entrar() {
   const router = useRouter();
   const { iniciar } = useSesion();
   const configuracionHidratada = useStoreHidratado(storeConfiguracion);
-  const { marca, modulosActivos } = useConfiguracion();
+  const { marca, modulosActivos, solucionesActivas } = useConfiguracion();
   const usuarios = useLista(repoUsuarios);
   const roles = useLista(repoRoles);
   const sucursales = useLista(repoSucursales);
@@ -32,7 +32,7 @@ export function Entrar() {
   const grupos = roles.datos
     .map((rol) => ({
       rol,
-      destino: rutaDeEntrada(rol, modulosActivos, MODULOS),
+      destino: rutaDeEntrada(rol, modulosActivos, solucionesActivas, MODULOS),
       usuarios: usuarios.datos.filter(
         (usuario) => usuario.activo && usuario.rolId === rol.id,
       ),
@@ -78,8 +78,8 @@ export function Entrar() {
           </div>
         </div>
         <p className="text-xs text-texto-terciario">
-          Los datos de la demo viven en este navegador. Puedes restablecerlos desde
-          Módulos y datos.
+          Los datos de la demo viven en este navegador. Puedes restablecerlos desde Datos
+          de la demo.
         </p>
       </aside>
 

@@ -6,9 +6,9 @@ import {
 } from "@/modulos/catalogos";
 import { semillaCuentasPorCobrar, type CuentaPorCobrar } from "@/modulos/finanzas";
 import { redondearCentavos, TASA_IVA } from "@/nucleo/dinero";
-import { diasEntre, mesDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
+import { anioDe, diasEntre, mesDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
 import { siguienteFolio } from "@/nucleo/folios";
-import { crearPrng, type Prng } from "@/nucleo/prng";
+import { crearPrng, semillaDeTexto, type Prng } from "@/nucleo/prng";
 import {
   IDS_SUCURSALES_DEMO,
   IDS_VENDEDORES_DEMO,
@@ -17,8 +17,7 @@ import {
 import type { Usuario } from "@/nucleo/sesion/tipos";
 import type { FechaISO, MomentoISO } from "@/nucleo/tipos";
 
-import { semillaDeTexto, totalesDeDocumento, uuidDeFactura } from "../dominio/documentos";
-import { anioDe } from "../dominio/reportes";
+import { totalesDeDocumento, uuidDeFactura } from "../dominio/documentos";
 import type {
   ActividadProspecto,
   Cotizacion,

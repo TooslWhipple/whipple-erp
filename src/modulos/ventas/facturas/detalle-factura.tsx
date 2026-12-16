@@ -21,6 +21,7 @@ import {
   ETIQUETA_ESTADO_CUENTA,
   TONO_ESTADO_CUENTA,
   repoCuentasPorCobrar,
+  repoPagos,
 } from "@/modulos/finanzas";
 import { RAIZ_CONSULTAS, useElemento, useLista, useMutacion } from "@/nucleo/datos/hooks";
 import { hoy as hoyReal } from "@/nucleo/fechas";
@@ -37,6 +38,7 @@ import {
   TONO_ESTADO_FACTURA,
   cuentasPorFactura,
 } from "../dominio/documentos";
+import { datosFiscales } from "../dominio/fiscal";
 import { visiblesPara } from "../dominio/visibilidad";
 import { estadoDeCobro } from "./agregados";
 
@@ -45,6 +47,7 @@ export function DetalleFactura({ facturaId }: { facturaId: string }) {
   const clienteConsultas = useQueryClient();
   const consulta = useElemento(repoFacturasVenta, facturaId);
   const cuentas = useLista(repoCuentasPorCobrar);
+  const pagos = useLista(repoPagos);
   const pedidos = useLista(repoPedidos);
   const clientes = useLista(repoClientes);
   const usuarios = useLista(repoUsuarios);
@@ -64,6 +67,7 @@ export function DetalleFactura({ facturaId }: { facturaId: string }) {
   const error =
     consulta.error ??
     cuentas.error ??
+    pagos.error ??
     pedidos.error ??
     clientes.error ??
     usuarios.error ??
@@ -72,6 +76,7 @@ export function DetalleFactura({ facturaId }: { facturaId: string }) {
   const cargando =
     consulta.cargando ||
     cuentas.cargando ||
+    pagos.cargando ||
     pedidos.cargando ||
     clientes.cargando ||
     usuarios.cargando ||
@@ -116,6 +121,11 @@ export function DetalleFactura({ facturaId }: { facturaId: string }) {
   const sucursal = sucursales.datos.find((s) => s.id === factura.sucursalId);
   const empresa =
     empresas.datos.find((e) => e.id === sucursal?.empresaId) ?? empresas.datos[0];
+  const fiscales = datosFiscales(
+    cliente,
+    cuenta,
+    pagos.datos.filter((pago) => pago.cuentaId === cuenta?.id),
+  );
   const vigente = factura.estado === "VIGENTE";
 
   return (
@@ -177,6 +187,8 @@ export function DetalleFactura({ facturaId }: { facturaId: string }) {
           },
           { etiqueta: "Fecha", valor: formatFecha(factura.fecha) },
           { etiqueta: "Vendedor", valor: vendedor?.nombre ?? "—" },
+          { etiqueta: "Método de pago", valor: fiscales.metodoPago },
+          { etiqueta: "Forma de pago", valor: fiscales.formaPago },
           ...(pedido
             ? [
                 {
@@ -207,6 +219,10 @@ export function DetalleFactura({ facturaId }: { facturaId: string }) {
             {cliente ? (
               <p className="font-mono text-xs text-texto-secundario">RFC {cliente.rfc}</p>
             ) : null}
+            <p className="text-xs text-texto-secundario">Uso CFDI: {fiscales.usoCfdi}</p>
+            <p className="text-xs text-texto-secundario">
+              Régimen fiscal: {fiscales.regimenReceptor}
+            </p>
           </section>
           <PartidasDeDocumento documento={factura} />
           <section className="space-y-1">

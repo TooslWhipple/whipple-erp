@@ -39,13 +39,13 @@ function TableroVacio({ rol }: { rol: Rol | undefined }) {
         titulo="Los módulos de tus indicadores están apagados"
         descripcion={
           enlace
-            ? "Enciende Finanzas, Proyectos, Ventas, Compras, Inventario o Contabilidad en Módulos y datos para ver sus cifras aquí."
+            ? "Prende Finanzas, Proyectos, Ventas, Compras, Inventario o Contabilidad en el Catálogo de soluciones para ver sus cifras aquí."
             : "Pide a un administrador que encienda Finanzas, Proyectos, Ventas, Compras, Inventario o Contabilidad."
         }
         accion={
           enlace ? (
             <Link href={enlace} className={buttonVariants({ variant: "outline" })}>
-              Ir a Módulos y datos
+              Ir al Catálogo de soluciones
             </Link>
           ) : undefined
         }
@@ -88,7 +88,7 @@ function EncabezadoCargando() {
  */
 export function PantallaTablero() {
   const { usuario, rol, cargando: cargandoSesion, sucursalActivaId } = useSesion();
-  const { modulosActivos } = useConfiguracion();
+  const { modulosActivos, solucionesActivas } = useConfiguracion();
   const sucursales = useLista(repoSucursales);
   const clienteConsultas = useQueryClient();
   const fechaHoy = hoy();
@@ -107,7 +107,7 @@ export function PantallaTablero() {
     );
   }
 
-  const secciones = seccionesDelTablero(modulosActivos, rol);
+  const secciones = seccionesDelTablero(modulosActivos, rol, solucionesActivas);
   const nombreSucursal =
     sucursalActivaId === null
       ? "Todas las sucursales"

@@ -263,6 +263,24 @@ describe("reportesVisibles", () => {
     expect(ids).toContain("antiguedad-cobrar");
   });
 
+  it("los tres de ventas exigen ventas-y-crm; con todo prendido siguen saliendo los diez", () => {
+    const DE_VENTAS = [
+      "ventas-por-vendedor",
+      "ventas-por-cliente",
+      "pedidos-sin-facturar",
+    ];
+    const soloAvisos = reportesVisibles(TODOS, todosLosPermisos, [
+      "avisos-por-whatsapp",
+    ]).map((r) => r.id);
+    for (const id of DE_VENTAS) {
+      expect(soloAvisos).not.toContain(id);
+    }
+    expect(soloAvisos).toContain("antiguedad-cobrar");
+    expect(
+      reportesVisibles(TODOS, todosLosPermisos, ["avisos-por-whatsapp", "ventas-y-crm"]),
+    ).toHaveLength(10);
+  });
+
   it("oculta un reporte sin su permiso", () => {
     const ids = reportesVisibles(TODOS, {
       permisos: ["finanzas.cuentas-por-cobrar.ver", "ventas.pedidos.ver"],

@@ -65,7 +65,13 @@ function porPagar(id: string, cambios: Partial<CuentaPorPagar> = {}): CuentaPorP
   return { ...BASE_CUENTA, id, folio: id, proveedorId: "prov-1", ...cambios };
 }
 
-function pago(id: string, tipo: Pago["tipo"], cuentaId: string, monto: number): Pago {
+function pago(
+  id: string,
+  tipo: Pago["tipo"],
+  cuentaId: string,
+  monto: number,
+  cambios: Partial<Pago> = {},
+): Pago {
   return {
     id,
     sucursalId: "suc-001",
@@ -74,9 +80,11 @@ function pago(id: string, tipo: Pago["tipo"], cuentaId: string, monto: number): 
     monto,
     fecha: "2026-12-05",
     metodo: "TRANSFERENCIA",
+    cuentaBancariaId: "cb-1",
     registradoPor: "usr-003",
     creadoEn: MOMENTO,
     actualizadoEn: MOMENTO,
+    ...cambios,
   };
 }
 
@@ -177,6 +185,26 @@ describe("polizasPorGenerar", () => {
       { cuentaId: "BANCOS", cargo: 0, abono: 300 },
     ]);
     expect(polizas.every(estaCuadrada)).toBe(true);
+  });
+
+  it("un cobro y un pago sin cuenta bancaria van contra caja", () => {
+    const efectivo = { metodo: "EFECTIVO" as const, cuentaBancariaId: undefined };
+    const { polizas } = generar({
+      cxc: [porCobrar("cxc-1", { fechaEmision: "2026-11-02" })],
+      cxp: [porPagar("cxp-1", { fechaEmision: "2026-10-02" })],
+      pagos: [
+        pago("pag-1", "COBRO", "cxc-1", 500, efectivo),
+        pago("pag-2", "PAGO", "cxp-1", 300, efectivo),
+      ],
+    });
+    expect(polizas[0].movimientos).toEqual([
+      { cuentaId: "CAJA", cargo: 500, abono: 0 },
+      { cuentaId: "CLIENTES", cargo: 0, abono: 500 },
+    ]);
+    expect(polizas[1].movimientos).toEqual([
+      { cuentaId: "PROVEEDORES", cargo: 300, abono: 0 },
+      { cuentaId: "CAJA", cargo: 0, abono: 300 },
+    ]);
   });
 
   it("una cuenta por cobrar con IVA cero genera dos movimientos", () => {

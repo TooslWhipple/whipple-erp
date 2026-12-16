@@ -69,6 +69,44 @@ describe("semillaObra", () => {
     }
   });
 
+  it.each(FECHAS)(
+    "la entrega de una obra en curso no termina antes que su proyecto y dura 14 días (%s)",
+    (hoy) => {
+      const semilla = semillaObra(hoy);
+      const proyectos = new Map(semillaProyectos(hoy).map((p) => [p.id, p]));
+      const entregas = semilla.cronograma.filter(
+        (a) =>
+          a.fase === "ENTREGA" && proyectos.get(a.proyectoId)?.estado !== "TERMINADO",
+      );
+      expect(entregas.length).toBeGreaterThan(0);
+      for (const entrega of entregas) {
+        const fin = proyectos.get(entrega.proyectoId)?.fechaFinEstimada;
+        expect(fin).toBeDefined();
+        expect(entrega.finPlan >= (fin ?? "")).toBe(true);
+        expect(sumarDias(entrega.inicioPlan, 14)).toBe(entrega.finPlan);
+      }
+    },
+  );
+
+  it("la entrega de una obra terminada sigue a 17 días del último contrato", () => {
+    const semilla = semillaObra(HOY);
+    const terminados = semillaProyectos(HOY).filter((p) => p.estado === "TERMINADO");
+    const conEntrega = terminados.filter((p) =>
+      semilla.cronograma.some((a) => a.fase === "ENTREGA" && a.proyectoId === p.id),
+    );
+    expect(conEntrega.length).toBeGreaterThan(0);
+    for (const proyecto of conEntrega) {
+      const ultimoFin = semilla.contratos
+        .filter((c) => c.proyectoId === proyecto.id)
+        .map((c) => c.finPlan)
+        .reduce((a, b) => (a > b ? a : b));
+      const entrega = semilla.cronograma.find(
+        (a) => a.fase === "ENTREGA" && a.proyectoId === proyecto.id,
+      );
+      expect(entrega?.finPlan).toBe(sumarDias(ultimoFin, 17));
+    }
+  });
+
   it("los folios de contratos y licitaciones son únicos y llevan la clave del proyecto", () => {
     const semilla = semillaObra(HOY);
     const claves = new Map(semillaProyectos(HOY).map((p) => [p.id, p.clave]));

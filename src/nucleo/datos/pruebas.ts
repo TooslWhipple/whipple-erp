@@ -15,3 +15,31 @@ export function prepararDatosDePrueba(opciones?: Partial<ContextoDatos>): void {
   const contexto: ContextoDatos = { ...CONTEXTO_DE_PRUEBA, ...opciones };
   configurarContextoDatos(() => contexto);
 }
+
+/** Solo para pruebas: `Storage` en memoria; con `lleno` rechaza escribir, como un `localStorage` sin espacio. */
+export class StorageEnMemoria implements Storage {
+  private datos = new Map<string, string>();
+  lleno = false;
+
+  get length() {
+    return this.datos.size;
+  }
+  clear() {
+    this.datos.clear();
+  }
+  getItem(clave: string) {
+    return this.datos.get(clave) ?? null;
+  }
+  key(indice: number) {
+    return [...this.datos.keys()][indice] ?? null;
+  }
+  removeItem(clave: string) {
+    this.datos.delete(clave);
+  }
+  setItem(clave: string, valor: string) {
+    if (this.lleno) {
+      throw new Error("QuotaExceededError");
+    }
+    this.datos.set(clave, valor);
+  }
+}

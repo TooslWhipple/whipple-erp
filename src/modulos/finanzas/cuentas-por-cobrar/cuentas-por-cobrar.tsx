@@ -82,9 +82,10 @@ interface FilaCuenta {
 
 /**
  * Cuentas por cobrar: indicadores de cartera, filtros, tabla con inspector y
- * la vista de antigüedad de saldos.
+ * la vista de antigüedad de saldos. `idInicial` abre el panel de
+ * `/finanzas/cuentas-por-cobrar?id=<cuentaId>`.
  */
-export function PantallaCuentasPorCobrar() {
+export function PantallaCuentasPorCobrar({ idInicial }: { idInicial?: string }) {
   const cuentas = useLista(repoCuentasPorCobrar);
   const clientes = useLista(repoClientes);
   const proyectos = useLista(repoProyectos);
@@ -101,7 +102,7 @@ export function PantallaCuentasPorCobrar() {
   const [filtros, setFiltros] = useState<FiltrosCuenta>(SIN_FILTROS);
   const [creando, setCreando] = useState(false);
   const [inspector, setInspector] = useState<{ id: string; abierto: boolean } | null>(
-    null,
+    idInicial ? { id: idInicial, abierto: true } : null,
   );
 
   const consultas = [

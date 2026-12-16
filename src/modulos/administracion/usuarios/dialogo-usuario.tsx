@@ -22,9 +22,9 @@ import { repoUsuarios } from "@/nucleo/sesion/repositorios";
 import type { Rol, Sucursal, Usuario } from "@/nucleo/sesion/tipos";
 
 import {
-  ID_ROL_CONTRATISTA,
   correoEnUso,
   puedeCambiarRol,
+  rolesSeleccionables,
   type ContextoUsuarios,
 } from "./agregados";
 import { esquemaUsuario, type UsuarioFormulario } from "./esquemas";
@@ -79,9 +79,7 @@ export function DialogoUsuario({
     }
   }, [abierto, usuario, form]);
 
-  const opcionesRol = roles.filter(
-    (rol) => rol.id !== ID_ROL_CONTRATISTA || rol.id === usuario?.rolId,
-  );
+  const opcionesRol = rolesSeleccionables(roles, usuario?.rolId);
   const opcionesSucursal = sucursales.filter(
     (sucursal) => sucursal.activa || sucursal.id === usuario?.sucursalId,
   );

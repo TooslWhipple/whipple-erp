@@ -19,8 +19,15 @@ export function esquemaRegistro(fechaFactura: FechaISO) {
 
 export type RegistroFormulario = z.input<ReturnType<typeof esquemaRegistro>>;
 
-export function registroVacio(vencimiento: FechaISO | undefined): RegistroFormulario {
-  return { categoriaId: "", proyectoId: "", fechaVencimiento: vencimiento ?? "" };
+export function registroVacio(
+  vencimiento: FechaISO | undefined,
+  categoriaId?: string,
+): RegistroFormulario {
+  return {
+    categoriaId: categoriaId ?? "",
+    proyectoId: "",
+    fechaVencimiento: vencimiento ?? "",
+  };
 }
 
 export function datosDeRegistro(valores: RegistroFormulario): DatosRegistroFactura {

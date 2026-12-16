@@ -349,8 +349,7 @@ function ContenidoRoles({
         <div className="flex min-w-0 flex-col gap-6">
           {rol.deSistema ? (
             <p className="rounded-lg border border-borde bg-superficie-hundida px-4 py-3 text-sm text-texto-secundario">
-              Solo lectura: un rol de sistema tiene todos los permisos y no se edita ni se
-              elimina.
+              Solo lectura: un rol de sistema no se edita ni se elimina.
             </p>
           ) : !puedeEditar ? (
             <p className="rounded-lg border border-borde bg-superficie-hundida px-4 py-3 text-sm text-texto-secundario">

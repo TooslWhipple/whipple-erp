@@ -5,10 +5,18 @@ import { MODULOS } from "@/modulos/registro";
 
 import { CLAVE_CONFIGURACION } from "../claves";
 import { tonosDeMarca, type TonosMarca } from "../tema/color";
-import { alEncender, modulosDePerfil, puedeApagarse, type IdPerfil } from "./perfiles";
+import { migrarConfiguracion, normalizarConfiguracion } from "./migracion";
+import {
+  alEncenderSolucion,
+  modulosActivosDe,
+  puedeApagarseSolucion,
+  solucionesDePaquete,
+  type IdPaquete,
+} from "./paquetes";
+import type { IdSolucion } from "./soluciones";
 import type { IdModulo } from "./tipos";
 
-export type { IdPerfil } from "./perfiles";
+export type { IdPaquete } from "./paquetes";
 
 export interface Marca {
   nombre: string;
@@ -40,8 +48,10 @@ export function tonosParaMarca(color: string): TonosMarcaPorTema {
 interface DatosConfiguracion {
   marca: Marca;
   tonosMarca: TonosMarcaPorTema;
+  solucionesActivas: readonly IdSolucion[];
+  paquete: IdPaquete | "personalizado";
+  /** Derivado de `solucionesActivas`; no se guarda, se recalcula al rehidratar. */
   modulosActivos: readonly IdModulo[];
-  perfil: IdPerfil | "personalizado";
   tema: Tema;
   densidad: Densidad;
   panelPlegado: boolean;
@@ -49,8 +59,9 @@ interface DatosConfiguracion {
 
 interface AccionesConfiguracion {
   fijarMarca(marca: Marca): void;
-  alternarModulo(id: IdModulo): void;
-  aplicarPerfil(id: IdPerfil): void;
+  /** Prende o apaga una solución; deja el paquete como «personalizado». */
+  alternarSolucion(id: IdSolucion): void;
+  aplicarPaquete(id: IdPaquete): void;
   fijarTema(tema: Tema): void;
   fijarDensidad(densidad: Densidad): void;
   /** Pliega o despliega el panel de navegación (⌘B). */
@@ -59,11 +70,18 @@ interface AccionesConfiguracion {
 
 export type EstadoConfiguracion = DatosConfiguracion & AccionesConfiguracion;
 
+/** Lo que se guarda en el navegador: todo menos los módulos activos, que se derivan. */
+type ConfiguracionGuardada = Omit<DatosConfiguracion, "modulosActivos">;
+
+const SOLUCIONES_INICIALES = solucionesDePaquete("completo", MODULOS);
+
+/** Un navegador nuevo arranca con el paquete completo: todas las soluciones disponibles. */
 const CONFIGURACION_INICIAL: DatosConfiguracion = {
   marca: MARCA_INICIAL,
   tonosMarca: tonosParaMarca(MARCA_INICIAL.colorPrimario),
-  modulosActivos: modulosDePerfil("constructora"),
-  perfil: "constructora",
+  solucionesActivas: SOLUCIONES_INICIALES,
+  paquete: "completo",
+  modulosActivos: modulosActivosDe(SOLUCIONES_INICIALES, MODULOS),
   tema: "claro",
   densidad: "comoda",
   panelPlegado: false,
@@ -80,24 +98,33 @@ export const storeConfiguracion = create<EstadoConfiguracion>()(
       fijarMarca(marca) {
         set({ marca, tonosMarca: tonosParaMarca(marca.colorPrimario) });
       },
-      alternarModulo(id) {
-        const { modulosActivos } = get();
-        if (modulosActivos.includes(id)) {
-          if (puedeApagarse(id, modulosActivos, MODULOS).puede) {
+      alternarSolucion(id) {
+        const { solucionesActivas } = get();
+        if (solucionesActivas.includes(id)) {
+          if (puedeApagarseSolucion(id, solucionesActivas, MODULOS).puede) {
+            const restantes = solucionesActivas.filter((s) => s !== id);
             set({
-              modulosActivos: modulosActivos.filter((m) => m !== id),
-              perfil: "personalizado",
+              solucionesActivas: restantes,
+              paquete: "personalizado",
+              modulosActivos: modulosActivosDe(restantes, MODULOS),
             });
           }
           return;
         }
+        const encendidas = alEncenderSolucion(id, solucionesActivas, MODULOS);
         set({
-          modulosActivos: alEncender(id, modulosActivos, MODULOS),
-          perfil: "personalizado",
+          solucionesActivas: encendidas,
+          paquete: "personalizado",
+          modulosActivos: modulosActivosDe(encendidas, MODULOS),
         });
       },
-      aplicarPerfil(id) {
-        set({ modulosActivos: modulosDePerfil(id), perfil: id });
+      aplicarPaquete(id) {
+        const soluciones = solucionesDePaquete(id, MODULOS);
+        set({
+          solucionesActivas: soluciones,
+          paquete: id,
+          modulosActivos: modulosActivosDe(soluciones, MODULOS),
+        });
       },
       fijarTema(tema) {
         set({ tema });
@@ -111,31 +138,39 @@ export const storeConfiguracion = create<EstadoConfiguracion>()(
     }),
     {
       name: CLAVE_CONFIGURACION,
-      version: 1,
+      version: 2,
       skipHydration: true,
       storage: createJSONStorage(() => localStorage),
       partialize: ({
         marca,
         tonosMarca,
-        modulosActivos,
-        perfil,
+        solucionesActivas,
+        paquete,
         tema,
         densidad,
         panelPlegado,
-      }): DatosConfiguracion => ({
+      }): ConfiguracionGuardada => ({
         marca,
         tonosMarca,
-        modulosActivos,
-        perfil,
+        solucionesActivas,
+        paquete,
         tema,
         densidad,
         panelPlegado,
+      }),
+      // La forma la valida `normalizarConfiguracion` en `merge`, que corre justo después.
+      migrate: (persistido, version) =>
+        migrarConfiguracion(persistido, version, MODULOS) as ConfiguracionGuardada,
+      merge: (persistido, actual) => ({
+        ...actual,
+        ...(persistido as Partial<ConfiguracionGuardada>),
+        ...normalizarConfiguracion(persistido, MODULOS),
       }),
     },
   ),
 );
 
-/** La configuración de la demo: marca, módulos, perfil, tema y densidad, con sus acciones. */
+/** La configuración de la demo: marca, soluciones, paquete, tema y densidad, con sus acciones. */
 export function useConfiguracion(): EstadoConfiguracion {
   return storeConfiguracion();
 }
@@ -143,4 +178,9 @@ export function useConfiguracion(): EstadoConfiguracion {
 /** `true` si el módulo está encendido. */
 export function useModuloActivo(id: IdModulo): boolean {
   return storeConfiguracion((estado) => estado.modulosActivos.includes(id));
+}
+
+/** `true` si la solución está prendida. */
+export function useSolucionActiva(id: IdSolucion): boolean {
+  return storeConfiguracion((estado) => estado.solucionesActivas.includes(id));
 }

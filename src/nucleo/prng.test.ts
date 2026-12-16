@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crearPrng } from "./prng";
+import { crearPrng, semillaDeTexto } from "./prng";
 
 describe("crearPrng", () => {
   it("misma semilla, misma secuencia", () => {
@@ -34,5 +34,22 @@ describe("crearPrng", () => {
     const b = crearPrng(9);
     expect(a.elegir(["x", "y", "z"])).toBe(b.elegir(["x", "y", "z"]));
     expect(a.prob(0.5)).toBe(b.prob(0.5));
+  });
+});
+
+describe("semillaDeTexto", () => {
+  it("es estable para el mismo texto", () => {
+    expect(semillaDeTexto("A-2026-0001")).toBe(semillaDeTexto("A-2026-0001"));
+  });
+
+  it("distingue textos distintos", () => {
+    expect(semillaDeTexto("A-2026-0001")).not.toBe(semillaDeTexto("A-2026-0002"));
+  });
+
+  it("devuelve un entero sin signo de 32 bits", () => {
+    const semilla = semillaDeTexto("cualquier cosa");
+    expect(Number.isInteger(semilla)).toBe(true);
+    expect(semilla).toBeGreaterThanOrEqual(0);
+    expect(semilla).toBeLessThan(2 ** 32);
   });
 });

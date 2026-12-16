@@ -92,9 +92,10 @@ interface FilaCuenta {
 
 /**
  * Cuentas por pagar: lo que se debe a proveedores, con indicadores, filtros
- * (incluida la clasificación del gasto), tabla con inspector y antigüedad.
+ * (incluida la clasificación del gasto), tabla con inspector y antigüedad. `idInicial` abre el panel de
+ * `/finanzas/cuentas-por-pagar?id=<cuentaId>`.
  */
-export function PantallaCuentasPorPagar() {
+export function PantallaCuentasPorPagar({ idInicial }: { idInicial?: string }) {
   const cuentas = useLista(repoCuentasPorPagar);
   const proveedores = useLista(repoProveedores);
   const proyectos = useLista(repoProyectos);
@@ -110,7 +111,7 @@ export function PantallaCuentasPorPagar() {
   const [filtros, setFiltros] = useState<FiltrosCuentaPorPagar>(SIN_FILTROS_PAGAR);
   const [creando, setCreando] = useState(false);
   const [inspector, setInspector] = useState<{ id: string; abierto: boolean } | null>(
-    null,
+    idInicial ? { id: idInicial, abierto: true } : null,
   );
 
   const consultas = [cuentas, proveedores, proyectos, categorias, pagos, bancos];

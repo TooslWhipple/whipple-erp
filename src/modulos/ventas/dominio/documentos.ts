@@ -56,16 +56,6 @@ export function subtotalNeto(
   return redondearCentavos(totales.subtotal - totales.descuento);
 }
 
-/** Semilla numérica estable a partir de un texto (FNV-1a), para derivar un UUID del folio. */
-export function semillaDeTexto(texto: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < texto.length; i++) {
-    hash ^= texto.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash >>> 0;
-}
-
 const HEXADECIMAL = "0123456789ABCDEF";
 
 /**

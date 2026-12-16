@@ -1,11 +1,10 @@
 import { sumar } from "@/nucleo/dinero";
-import { finDeMes, inicioDeMes, mesDe, sumarMeses } from "@/nucleo/fechas";
+import { anioDe, finDeMes, inicioDeMes, mesDe, sumarMeses } from "@/nucleo/fechas";
 import { formatMesAnio, formatPorcentaje } from "@/nucleo/formato";
 import type { Usuario } from "@/nucleo/sesion/tipos";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import {
-  anioDe,
   metaDelEquipo,
   resumenDeVentas,
   ritmoContraMeta,

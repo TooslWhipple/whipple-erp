@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
 
+import { semillaCategorias } from "@/modulos/catalogos";
+import {
+  saldoAlDia,
+  saldoDeCuenta,
+  semillaCuentasBancarias,
+  semillaCuentasPorCobrar,
+  semillaCuentasPorPagar,
+  semillaMovimientosBancarios,
+  semillaPagos,
+  type CuentaBase,
+  type Pago,
+} from "@/modulos/finanzas";
+import { sumar } from "@/nucleo/dinero";
 import { finDeMes, mesDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
 import { IDS_SUCURSALES_DEMO } from "@/nucleo/sesion/semilla";
+import type { FechaISO } from "@/nucleo/tipos";
 
+import { polizasPorGenerar } from "../dominio/automaticas";
 import { sumasPorCuenta } from "../dominio/balanza";
 import {
   estadoDeCumplimiento,
@@ -13,7 +28,8 @@ import {
 import { CUENTAS_DE_SISTEMA, esAfectable, esCuentaDeSistema } from "../dominio/cuentas";
 import { balanceGeneral, estadoDeResultados } from "../dominio/estados";
 import { estaCuadrada } from "../dominio/polizas";
-import { semillaCuentasContables } from "./catalogo-de-cuentas";
+import type { Poliza } from "../dominio/tipos";
+import { CODIGOS_SEMILLA, semillaCuentasContables } from "./catalogo-de-cuentas";
 import {
   mesesSembrados,
   semillaCumplimientos,
@@ -39,7 +55,7 @@ describe("catálogo de cuentas", () => {
       const cuenta = cuentas.find((candidata) => candidata.codigo === codigo);
       expect(cuenta && esAfectable(cuenta, cuentas)).toBe(true);
     }
-    expect(cuentas.filter(esCuentaDeSistema)).toHaveLength(9);
+    expect(cuentas.filter(esCuentaDeSistema)).toHaveLength(10);
   });
 });
 
@@ -122,6 +138,162 @@ describe("semilla de pólizas", () => {
     expect(Math.min(...margenes)).toBeLessThan(0.05);
     expect(Math.max(...margenes)).toBeGreaterThan(0.1);
   });
+});
+
+/** Saldo con signo deudor (cargos − abonos) de una cuenta de sistema al cierre de `fecha`. */
+function saldoDeudor(
+  polizas: readonly Poliza[],
+  codigo: string,
+  catalogo: ReturnType<typeof semillaCuentasContables>,
+  fecha: FechaISO,
+): number {
+  const id = catalogo.find((cuenta) => cuenta.codigo === codigo)?.id ?? "";
+  const suma = sumasPorCuenta(polizas, null, fecha).get(id);
+  return (suma?.cargos ?? 0) - (suma?.abonos ?? 0);
+}
+
+/** Cartera en MXN vigente de la sucursal emitida hasta `fecha`, menos sus pagos hasta `fecha`. */
+function carteraAl(
+  cuentas: readonly CuentaBase[],
+  pagos: readonly Pago[],
+  sucursalId: string,
+  fecha: FechaISO,
+): number {
+  return sumar(
+    cuentas
+      .filter(
+        (cuenta) =>
+          cuenta.sucursalId === sucursalId &&
+          cuenta.moneda === "MXN" &&
+          !cuenta.cancelada &&
+          cuenta.fechaEmision <= fecha,
+      )
+      .map(
+        (cuenta) =>
+          cuenta.total -
+          sumar(
+            pagos
+              .filter((pago) => pago.cuentaId === cuenta.id && pago.fecha <= fecha)
+              .map((pago) => pago.monto),
+          ),
+      ),
+  );
+}
+
+describe("los libros sembrados cuadran con finanzas", () => {
+  for (const fecha of ["2026-12-02", "2026-12-17", "2026-12-30", "2027-01-03"]) {
+    const catalogo = semillaCuentasContables(fecha);
+    const sembradas = semillaPolizas(fecha);
+    const meses = mesesSembrados(fecha);
+    const cierre = finDeMes(`${meses[meses.length - 1]}-01`);
+    const cobrar = semillaCuentasPorCobrar(fecha);
+    const pagar = semillaCuentasPorPagar(fecha);
+    const pagos = semillaPagos(fecha);
+    const bancos = semillaCuentasBancarias(fecha);
+    const movimientos = semillaMovimientosBancarios(fecha);
+
+    for (const sucursalId of IDS_SUCURSALES_DEMO) {
+      const deSucursal = <T extends { sucursalId: string }>(filas: readonly T[]) =>
+        filas.filter((fila) => fila.sucursalId === sucursalId);
+      const bancosEnPesos = deSucursal(bancos).filter(
+        (banco) => banco.activa && banco.moneda === "MXN",
+      );
+      const propias = deSucursal(sembradas);
+      const generadas = polizasPorGenerar(
+        deSucursal(cobrar),
+        deSucursal(pagar),
+        deSucursal(pagos),
+        semillaCategorias(fecha),
+        catalogo,
+        sembradas,
+        mesDe(fecha),
+      ).polizas.map((poliza, indice): Poliza => ({
+        ...poliza,
+        id: `gen-${indice}`,
+        folio: `G-${indice}`,
+        estado: "APLICADA",
+        origen: "AUTOMATICA",
+        creadoEn: `${poliza.fecha}T12:00:00`,
+        actualizadoEn: `${poliza.fecha}T12:00:00`,
+      }));
+      const despues = [...propias, ...generadas];
+      const saldo = (polizas: readonly Poliza[], codigo: string, al: FechaISO) =>
+        saldoDeudor(polizas, codigo, catalogo, al);
+
+      it(`${sucursalId} sembrada el ${fecha}: al cierre del último mes sembrado coincide con finanzas`, () => {
+        expect(saldo(propias, CUENTAS_DE_SISTEMA.BANCOS, cierre)).toBeCloseTo(
+          sumar(bancosEnPesos.map((banco) => saldoAlDia(banco, movimientos, cierre))),
+          2,
+        );
+        expect(saldo(propias, CUENTAS_DE_SISTEMA.CLIENTES, cierre)).toBeCloseTo(
+          carteraAl(cobrar, pagos, sucursalId, cierre),
+          2,
+        );
+        expect(-saldo(propias, CUENTAS_DE_SISTEMA.PROVEEDORES, cierre)).toBeCloseTo(
+          carteraAl(pagar, pagos, sucursalId, cierre),
+          2,
+        );
+      });
+
+      it(`${sucursalId} sembrada el ${fecha}: tras generar el mes en curso coincide con finanzas`, () => {
+        expect(generadas.every(estaCuadrada)).toBe(true);
+        expect(saldo(despues, CUENTAS_DE_SISTEMA.BANCOS, fecha)).toBeCloseTo(
+          sumar(bancosEnPesos.map((banco) => saldoDeCuenta(banco, movimientos))),
+          2,
+        );
+        const saldoVigente = (cuentas: readonly CuentaBase[]) =>
+          sumar(
+            deSucursal(cuentas)
+              .filter((cuenta) => cuenta.moneda === "MXN" && !cuenta.cancelada)
+              .map((cuenta) => cuenta.saldo),
+          );
+        expect(saldo(despues, CUENTAS_DE_SISTEMA.CLIENTES, fecha)).toBeCloseTo(
+          saldoVigente(cobrar),
+          2,
+        );
+        expect(-saldo(despues, CUENTAS_DE_SISTEMA.PROVEEDORES, fecha)).toBeCloseTo(
+          saldoVigente(pagar),
+          2,
+        );
+      });
+
+      it(`${sucursalId} sembrada el ${fecha}: caja, bancos, clientes y proveedores sin saldo contrario`, () => {
+        for (const [polizas, al] of [
+          [propias, cierre],
+          [despues, fecha],
+        ] as const) {
+          for (const codigo of [
+            CUENTAS_DE_SISTEMA.CAJA,
+            CUENTAS_DE_SISTEMA.BANCOS,
+            CUENTAS_DE_SISTEMA.CLIENTES,
+          ]) {
+            expect(saldo(polizas, codigo, al)).toBeGreaterThanOrEqual(0);
+          }
+          expect(
+            -saldo(polizas, CUENTAS_DE_SISTEMA.PROVEEDORES, al),
+          ).toBeGreaterThanOrEqual(0);
+        }
+      });
+    }
+
+    it(`sembrada el ${fecha}: la conciliación cierra el último mes de cada sucursal, cuadrada y aplicada`, () => {
+      const conciliaciones = sembradas.filter(
+        (poliza) => poliza.concepto === "Conciliación con finanzas",
+      );
+      expect(conciliaciones.map((poliza) => poliza.sucursalId).sort()).toEqual(
+        [...IDS_SUCURSALES_DEMO].sort(),
+      );
+      const retenidas = catalogo.find(
+        (cuenta) => cuenta.codigo === CODIGOS_SEMILLA.UTILIDADES_RETENIDAS,
+      )?.id;
+      for (const poliza of conciliaciones) {
+        expect(poliza.fecha).toBe(cierre);
+        expect(poliza.estado).toBe("APLICADA");
+        expect(estaCuadrada(poliza)).toBe(true);
+        expect(poliza.movimientos.some((m) => m.cuentaId === retenidas)).toBe(true);
+      }
+    });
+  }
 });
 
 describe("semilla de cumplimiento", () => {

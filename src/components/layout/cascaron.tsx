@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { MODULOS } from "@/modulos/registro";
-import { useConfiguracion } from "@/nucleo/modulos/configuracion";
+import { useConfiguracion, useSolucionActiva } from "@/nucleo/modulos/configuracion";
 import { useSesion } from "@/nucleo/sesion/use-sesion";
 
 import { BarraSuperior } from "./barra-superior";
@@ -13,6 +13,7 @@ import { moduloDeRuta, seccionesVisibles } from "./navegacion";
 import { PaletaComandos } from "./paleta-comandos";
 import { PanelNavegacion } from "./panel-navegacion";
 import { RielModulos } from "./riel-modulos";
+import { useBandeja } from "./use-bandeja";
 
 /**
  * Cascarón del ERP: riel de módulos, panel de navegación plegable (⌘B), barra
@@ -21,11 +22,20 @@ import { RielModulos } from "./riel-modulos";
 export function Cascaron({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const { rol } = useSesion();
-  const { modulosActivos, panelPlegado, alternarPanel } = useConfiguracion();
+  const { modulosActivos, solucionesActivas, panelPlegado, alternarPanel } =
+    useConfiguracion();
   const [cajonAbierto, setCajonAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
 
-  const secciones = seccionesVisibles(MODULOS, modulosActivos, rol);
+  // El número de la bandeja se calcula con la solución prendida, aunque el módulo siga activo por otro.
+  const conBandeja = useSolucionActiva("alertas-y-mi-bandeja");
+  const { contador: pendientesBandeja, cargando: cargandoBandeja } =
+    useBandeja(conBandeja);
+  // Mientras cargan las alertas el número aún no es el real: mejor sin insignia que con una falsa.
+  const contadores =
+    conBandeja && !cargandoBandeja ? { bandeja: pendientesBandeja } : undefined;
+
+  const secciones = seccionesVisibles(MODULOS, modulosActivos, solucionesActivas, rol);
   const moduloActivo = moduloDeRuta(ruta, MODULOS)?.id;
   const seccionActiva =
     secciones.find((s) => s.modulo.id === moduloActivo) ?? secciones[0];
@@ -51,7 +61,11 @@ export function Cascaron({ children }: { children: ReactNode }) {
   return (
     <div data-cascaron className="flex h-dvh overflow-hidden bg-fondo">
       <div data-cascaron-navegacion className="flex max-lg:hidden">
-        <RielModulos secciones={secciones} moduloActivo={moduloActivo} />
+        <RielModulos
+          secciones={secciones}
+          moduloActivo={moduloActivo}
+          contadores={contadores}
+        />
         {panelPlegado ? null : (
           <PanelNavegacion seccion={seccionActiva} onPlegar={alternarPanel} />
         )}
@@ -86,6 +100,7 @@ export function Cascaron({ children }: { children: ReactNode }) {
             secciones={secciones}
             moduloActivo={moduloActivo}
             onNavegar={cerrarCajon}
+            contadores={contadores}
           />
           <PanelNavegacion seccion={seccionActiva} onNavegar={cerrarCajon} />
         </SheetContent>

@@ -200,6 +200,6 @@ describe("opciones", () => {
     const ids = cuentasAfectables(CUENTAS).map((cuenta) => cuenta.id);
     expect(ids).not.toContain("grupo");
     expect(ids).not.toContain("GASTOS_GENERALES");
-    expect(ids).toHaveLength(8);
+    expect(ids).toHaveLength(9);
   });
 });

@@ -35,6 +35,8 @@ export interface OpcionesRepositorio<T extends Entidad> {
   esencial?: boolean;
   /** Texto para la bitácora. */
   describir?: (fila: T) => string;
+  /** Conserva solo las `maximoFilas` más recientes: `crear` recorta sin escribir evento por fila borrada. */
+  maximoFilas?: number;
   /** Interno: lo usa solo la propia bitácora. */
   sinBitacora?: true;
 }
@@ -137,7 +139,13 @@ export function crearRepositorio<T extends Entidad>(
         creadoEn: contexto.ahora,
         actualizadoEn: contexto.ahora,
       } as unknown as T;
-      almacenActivo().escribir(coleccion, [...todas, fila]);
+      const conservadas = [...todas, fila];
+      almacenActivo().escribir(
+        coleccion,
+        opciones.maximoFilas === undefined
+          ? conservadas
+          : conservadas.slice(-opciones.maximoFilas),
+      );
       registrar("CREAR", fila);
       return fila;
     },

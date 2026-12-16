@@ -1,3 +1,4 @@
+import type { IdSolucion } from "@/nucleo/modulos/soluciones";
 import type { IdModulo } from "@/nucleo/modulos/tipos";
 import { puede } from "@/nucleo/sesion/permisos";
 import type { Rol } from "@/nucleo/sesion/tipos";
@@ -104,6 +105,7 @@ export const REPORTES: readonly DefinicionReporte[] = [
     id: "ventas-por-vendedor",
     grupo: "ventas",
     modulos: ["ventas"],
+    solucion: "ventas-y-crm",
     permiso: "ventas.vendedores.ver-equipo",
     origen: { ruta: "/ventas/vendedores", pantalla: "Vendedores y metas" },
     titulo: "Ventas por vendedor",
@@ -116,6 +118,7 @@ export const REPORTES: readonly DefinicionReporte[] = [
     id: "ventas-por-cliente",
     grupo: "ventas",
     modulos: ["ventas"],
+    solucion: "ventas-y-crm",
     permiso: "ventas.vendedores.ver-equipo",
     origen: { ruta: "/ventas/vendedores", pantalla: "Vendedores y metas" },
     titulo: "Ventas por cliente",
@@ -128,6 +131,7 @@ export const REPORTES: readonly DefinicionReporte[] = [
     id: "pedidos-sin-facturar",
     grupo: "ventas",
     modulos: ["ventas"],
+    solucion: "ventas-y-crm",
     permiso: "ventas.pedidos.ver",
     origen: { ruta: "/ventas/pedidos", pantalla: "Pedidos" },
     titulo: "Pedidos sin facturar",
@@ -163,14 +167,22 @@ export const REPORTES: readonly DefinicionReporte[] = [
   },
 ];
 
-/** Reportes que se listan: con sus módulos encendidos y el permiso de su pantalla. */
+/**
+ * Reportes que se listan: con sus módulos encendidos y el permiso de su
+ * pantalla. Con `soluciones`, el que declara una solución la exige prendida
+ * (los de ventas, `ventas-y-crm`); sin ese argumento se comporta como antes.
+ */
 export function reportesVisibles(
   activos: readonly IdModulo[],
   rol: Pick<Rol, "permisos"> | undefined,
+  soluciones?: readonly IdSolucion[],
 ): DefinicionReporte[] {
   return REPORTES.filter(
     (reporte) =>
       reporte.modulos.every((modulo) => activos.includes(modulo)) &&
+      (soluciones === undefined ||
+        reporte.solucion === undefined ||
+        soluciones.includes(reporte.solucion)) &&
       puede(rol, reporte.permiso),
   );
 }

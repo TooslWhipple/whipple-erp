@@ -49,3 +49,22 @@ export {
   repoObligaciones,
   repoPolizas,
 } from "./datos/repositorios";
+
+/* Contabilidad automática: de la factura a la póliza (sub-plan 09 del catálogo 88). */
+
+export {
+  esSugerida,
+  motivoParaNoConfirmar,
+  textoDeContabilidadAutomatica,
+  type ResultadoContabilidadAutomatica,
+} from "./dominio/sugeridas";
+
+export {
+  confirmarPolizaSugerida,
+  confirmarPolizasSugeridas,
+  descartarPolizaSugerida,
+  ejecutarContabilidadAutomatica,
+  proponerPolizaDeCuenta,
+  sugerirPolizasDeCfdi,
+  type ResultadoConfirmacion,
+} from "./datos/servicios-automaticas";

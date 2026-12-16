@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 
+import { semillaRoles, semillaUsuarios } from "@/nucleo/sesion/semilla";
 import type { Rol, Sucursal, Usuario } from "@/nucleo/sesion/tipos";
 
 import {
+  IDS_ROLES_CON_PROVEEDOR,
   correoEnUso,
   filtrarUsuarios,
   puedeActivarse,
   puedeCambiarRol,
   puedeDesactivarse,
+  rolesSeleccionables,
   type ContextoUsuarios,
 } from "./agregados";
 
 const MOMENTO = "2026-12-07T08:00:00";
+const HOY = "2026-12-07";
 
 function rol(id: string, deSistema: boolean): Rol {
   return {
@@ -185,5 +189,31 @@ describe("filtrarUsuarios", () => {
     expect(filtrarUsuarios(usuarios, { estado: "inactivos" }).map((u) => u.id)).toEqual([
       "u-2",
     ]);
+  });
+});
+
+describe("rolesSeleccionables", () => {
+  const roles = semillaRoles(HOY);
+
+  it("en el alta no ofrece ni el rol contratista ni el proveedor", () => {
+    const ids = rolesSeleccionables(roles).map((r) => r.id);
+    expect(ids).not.toContain("rol-contratista");
+    expect(ids).not.toContain("rol-proveedor");
+    expect(ids).toHaveLength(roles.length - 2);
+  });
+
+  it("al editar conserva el rol que el usuario ya tiene", () => {
+    const ids = rolesSeleccionables(roles, "rol-proveedor").map((r) => r.id);
+    expect(ids).toContain("rol-proveedor");
+    expect(ids).not.toContain("rol-contratista");
+  });
+
+  it("cubre exactamente los roles de la semilla cuyos usuarios tienen proveedor ligado", () => {
+    const conProveedor = new Set(
+      semillaUsuarios(HOY)
+        .filter((u) => u.proveedorId !== undefined)
+        .map((u) => u.rolId),
+    );
+    expect([...conProveedor].sort()).toEqual([...IDS_ROLES_CON_PROVEEDOR].sort());
   });
 });

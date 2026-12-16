@@ -1,5 +1,5 @@
-import { PantallaBuzonSat } from "@/modulos/finanzas/buzon-sat/buzon-sat";
+import { BuzonSatConPoliza } from "@/modulos/finanzas/buzon-sat/buzon-con-poliza";
 
 export default function PaginaBuzonSat() {
-  return <PantallaBuzonSat />;
+  return <BuzonSatConPoliza />;
 }

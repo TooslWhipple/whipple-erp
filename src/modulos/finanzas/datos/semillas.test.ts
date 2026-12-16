@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { semillaClientes } from "@/modulos/catalogos";
 import { semillaProyectos } from "@/modulos/proyectos";
 import { TASA_IVA, redondearCentavos } from "@/nucleo/dinero";
-import { sumarDias, sumarMeses } from "@/nucleo/fechas";
+import { inicioDeMes, mesDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
 import { semillaUsuarios } from "@/nucleo/sesion/semilla";
 
 import { saldosDiarios } from "../dominio/bancos";
@@ -161,6 +161,25 @@ describe("semillas de finanzas", () => {
     );
   });
 
+  it("a los proveedores se les paga desde el banco, nunca en efectivo", () => {
+    const aProveedores = pagos.filter((p) => p.tipo === "PAGO");
+    expect(aProveedores.length).toBeGreaterThan(0);
+    for (const pago of aProveedores) {
+      expect(pago.metodo).not.toBe("EFECTIVO");
+      expect(pago.cuentaBancariaId).toBeDefined();
+    }
+  });
+
+  it("ningún movimiento bancario manual cae en el mes en curso", () => {
+    for (const fecha of [HOY, "2026-12-02", "2026-12-17", "2026-12-30", "2027-01-03"]) {
+      const manuales = semillaMovimientosBancarios(fecha).filter(
+        (m) => m.pagoId === undefined,
+      );
+      expect(manuales).toHaveLength(15);
+      expect(manuales.every((m) => mesDe(m.fecha) < mesDe(fecha))).toBe(true);
+    }
+  });
+
   it("cada factura registrada enlaza a una cuenta del buzón con su UUID y su id", () => {
     const registradas = facturas.filter((f) => f.estado === "REGISTRADA");
     expect(registradas).toHaveLength(6);
@@ -227,4 +246,48 @@ describe("semillas de finanzas", () => {
       expect(semillaCuentasPorCobrar(fecha)).toHaveLength(120);
     }
   });
+});
+
+describe("CFDI del Buzón SAT en el mes en curso (sub-plan 09 del catálogo 88)", () => {
+  for (const fecha of [
+    "2026-12-02",
+    "2026-12-07",
+    "2026-12-15",
+    "2026-12-17",
+    "2026-12-30",
+    "2027-01-03",
+  ]) {
+    it(`${fecha}: al menos 3 cuentas del buzón de la Matriz se emitieron este mes`, () => {
+      const delBuzon = [
+        ...semillaCuentasPorCobrar(fecha),
+        ...semillaCuentasPorPagar(fecha),
+      ].filter((cuenta) => cuenta.origen === "BUZON_SAT");
+      const delMes = delBuzon.filter(
+        (cuenta) =>
+          cuenta.sucursalId === "suc-001" &&
+          cuenta.moneda === "MXN" &&
+          !cuenta.cancelada &&
+          cuenta.fechaEmision >= inicioDeMes(fecha) &&
+          cuenta.fechaEmision <= fecha,
+      );
+      expect(delMes.length).toBeGreaterThanOrEqual(3);
+      const porId = new Map(
+        semillaFacturasSat(fecha).map((factura) => [factura.id, factura]),
+      );
+      const abonos = semillaPagos(fecha);
+      for (const cuenta of delBuzon) {
+        const factura = porId.get(cuenta.origenId ?? "");
+        // La factura no es posterior a su sincronización, ni esta al registro, ni el registro a hoy.
+        expect(factura && factura.fecha <= factura.creadoEn.slice(0, 10)).toBe(true);
+        expect(factura && factura.creadoEn <= cuenta.creadoEn).toBe(true);
+        expect(cuenta.creadoEn.slice(0, 10) <= fecha).toBe(true);
+        expect(
+          !cuenta.fechaVencimiento || cuenta.fechaVencimiento >= cuenta.fechaEmision,
+        ).toBe(true);
+        for (const abono of abonos.filter((pago) => pago.cuentaId === cuenta.id)) {
+          expect(abono.fecha >= cuenta.fechaEmision, abono.id).toBe(true);
+        }
+      }
+    });
+  }
 });

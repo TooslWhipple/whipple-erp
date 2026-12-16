@@ -124,10 +124,15 @@ export const esquemaCotizacion = z
 
 export type CotizacionFormulario = z.infer<typeof esquemaCotizacion>;
 
-export function cotizacionVacia(hoy: FechaISO, vendedorId: string): CotizacionFormulario {
+/** Formulario de una cotización nueva; con `clienteId`, ese cliente queda elegido. */
+export function cotizacionVacia(
+  hoy: FechaISO,
+  vendedorId: string,
+  clienteId?: string,
+): CotizacionFormulario {
   return {
     destinatario: "cliente",
-    clienteId: "",
+    clienteId: clienteId ?? "",
     prospectoId: "",
     vendedorId,
     fecha: hoy,

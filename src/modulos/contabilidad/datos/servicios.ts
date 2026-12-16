@@ -52,7 +52,7 @@ function exigir(errores: readonly string[]): void {
 }
 
 /** Siguiente folio "I-|E-|D-AAAA-NNNN" entre las pólizas de la sucursal (decisión 3). */
-function folioDePoliza(
+export function folioDePoliza(
   tipo: TipoPoliza,
   fecha: FechaISO,
   sucursalId: string,

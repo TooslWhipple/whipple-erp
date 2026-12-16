@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { repoClientes, repoProveedores } from "@/modulos/catalogos";
+import { USUARIO_SISTEMA } from "@/nucleo/datos/contexto";
 import { RAIZ_CONSULTAS, useLista } from "@/nucleo/datos/hooks";
 import { finDeMes, hoy, inicioDeMes } from "@/nucleo/fechas";
 import { formatFecha, formatMonedaCompacta, formatNumero } from "@/nucleo/formato";
@@ -29,6 +30,7 @@ import type { Moneda } from "@/nucleo/tipos";
 
 import { nombreDeBanco } from "../comun/dialogo-pago";
 import { SelectFiltro } from "../comun/piezas";
+import { ETIQUETA_REGISTRO_AUTOMATICO } from "../dominio/conciliacion";
 import { ETIQUETA_METODO_PAGO, METODOS_PAGO } from "../dominio/cuentas";
 import type { MetodoPago, Pago } from "../dominio/tipos";
 import {
@@ -113,7 +115,10 @@ export function PantallaPagos() {
         banco: pago.cuentaBancariaId
           ? (nombreBanco.get(pago.cuentaBancariaId) ?? "")
           : "",
-        registro: nombreUsuario.get(pago.registradoPor) ?? pago.registradoPor,
+        registro:
+          pago.registradoPor === USUARIO_SISTEMA
+            ? ETIQUETA_REGISTRO_AUTOMATICO
+            : (nombreUsuario.get(pago.registradoPor) ?? pago.registradoPor),
       };
     });
   }, [

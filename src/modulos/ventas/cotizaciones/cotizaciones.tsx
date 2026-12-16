@@ -53,8 +53,12 @@ import {
 } from "./agregados";
 import { DialogoCotizacion } from "./dialogo-cotizacion";
 
-/** Pantalla de Cotizaciones: lista con estados, búsqueda, exportación y alta de borradores. */
-export function PantallaCotizaciones() {
+/**
+ * Pantalla de Cotizaciones: lista con estados, búsqueda, exportación y alta de
+ * borradores. Con `?cliente=` de un cliente activo, y si el usuario puede
+ * crear, abre el alta con ese cliente elegido.
+ */
+export function PantallaCotizaciones({ clienteInicial }: { clienteInicial?: string }) {
   const router = useRouter();
   const cotizaciones = useLista(repoCotizaciones);
   const prospectos = useLista(repoProspectos);
@@ -69,6 +73,7 @@ export function PantallaCotizaciones() {
   const [estado, setEstado] = useState<FiltroEstadoCotizacion>("TODAS");
   const [vendedorId, setVendedorId] = useState(CUALQUIER_VENDEDOR);
   const [creando, setCreando] = useState(false);
+  const [inicialCerrado, setInicialCerrado] = useState(false);
 
   const nombreUsuario = useMemo(
     () => new Map(usuarios.datos.map((u) => [u.id, u.nombre])),
@@ -87,6 +92,13 @@ export function PantallaCotizaciones() {
   const conteo = conteoPorEstado(visibles, hoy);
   const hayFiltros = estado !== "TODAS" || vendedorId !== CUALQUIER_VENDEDOR;
   const vendedorInicial = vendedorPorOmision(vendedores, usuarioId);
+  const clienteDePartida =
+    clienteInicial !== undefined &&
+    puedeCrear &&
+    clientes.datos.some((c) => c.id === clienteInicial && c.activo)
+      ? clienteInicial
+      : undefined;
+  const abiertoConCliente = clienteDePartida !== undefined && !inicialCerrado;
 
   const error =
     cotizaciones.error ??
@@ -280,8 +292,12 @@ export function PantallaCotizaciones() {
 
       {vendedorInicial ? (
         <DialogoCotizacion
-          abierto={creando}
-          onAbiertoChange={setCreando}
+          abierto={creando || abiertoConCliente}
+          onAbiertoChange={(abrir) => {
+            setCreando(abrir);
+            if (!abrir) setInicialCerrado(true);
+          }}
+          clienteIdInicial={abiertoConCliente ? clienteDePartida : undefined}
           clientes={clientes.datos.filter((c) => c.activo)}
           prospectos={visiblesPara(prospectos.datos, usuarioId, verEquipo).filter(
             prospectoActivo,

@@ -23,11 +23,11 @@ import { VisorReporte } from "./visor-reporte";
  */
 export function PantallaReportes() {
   const { rol, sucursalActivaId } = useSesion();
-  const { modulosActivos } = useConfiguracion();
+  const { modulosActivos, solucionesActivas } = useConfiguracion();
   const [elegidoId, setElegidoId] = useState<IdReporte | null>(null);
   const fechaHoy = hoy();
 
-  const visibles = reportesVisibles(modulosActivos, rol);
+  const visibles = reportesVisibles(modulosActivos, rol, solucionesActivas);
   const elegido = visibles.find((reporte) => reporte.id === elegidoId) ?? visibles[0];
   const grupos = GRUPOS_REPORTE.map((grupo) => ({
     ...grupo,
@@ -54,7 +54,7 @@ export function PantallaReportes() {
                   href={RUTAS_TABLERO.modulos}
                   className={buttonVariants({ variant: "outline" })}
                 >
-                  Ir a Módulos y datos
+                  Ir al Catálogo de soluciones
                 </Link>
               ) : undefined
             }
