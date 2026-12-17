@@ -5,6 +5,7 @@ import { contextoDatos } from "@/nucleo/datos/contexto";
 import { redondearCentavos } from "@/nucleo/dinero";
 import { siguienteFolio } from "@/nucleo/folios";
 import { formatMesAnio } from "@/nucleo/formato";
+import { esEnteroEntre } from "@/nucleo/numeros";
 import { ErrorDeNegocio, type DatosNuevos, type FechaISO } from "@/nucleo/tipos";
 
 import { esMesGenerable, polizasPorGenerar } from "../dominio/automaticas";
@@ -301,10 +302,6 @@ export interface EntradaObligacion {
   diasGracia: number;
   responsableId: string;
   mesLimite?: number;
-}
-
-function esEnteroEntre(valor: number, minimo: number, maximo: number): boolean {
-  return Number.isInteger(valor) && valor >= minimo && valor <= maximo;
 }
 
 /**

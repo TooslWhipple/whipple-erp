@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   esLigaPagable,
   estadoDeLiga,
+  montoAPagarDeLiga,
   tokenDeLiga,
   urlDeLiga,
   vencimientoDeLiga,
@@ -37,6 +38,14 @@ describe("estadoDeLiga", () => {
     expect(estadoDeLiga(LIGA, HOY, 0)).toBe("SIN_SALDO");
     expect(estadoDeLiga(LIGA, HOY, 0.004)).toBe("SIN_SALDO");
     expect(esLigaPagable(LIGA, HOY, 0)).toBe(false);
+  });
+});
+
+describe("montoAPagarDeLiga", () => {
+  it("cobra el monto de la liga, o el saldo de la cuenta si ya es menor", () => {
+    expect(montoAPagarDeLiga({ monto: 1_000 }, 2_500)).toBe(1_000);
+    expect(montoAPagarDeLiga({ monto: 1_000 }, 400)).toBe(400);
+    expect(montoAPagarDeLiga({ monto: 1_000 }, 1_000)).toBe(1_000);
   });
 });
 

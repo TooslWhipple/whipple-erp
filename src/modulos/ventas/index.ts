@@ -67,6 +67,7 @@ export {
   ventasPorAnio,
   ventasPorMes,
   ventasPorTrimestre,
+  vendedoresDeSucursal,
   ventasPorVendedor,
   type FacturacionDeCliente,
   type FilaVentaContraMeta,
@@ -86,9 +87,11 @@ export {
 
 export {
   cancelarFactura,
+  crearPedido,
   cuentaDeFactura,
   emitirFactura,
   fijarMeta,
+  type EntradaPedido,
 } from "./datos/servicios";
 
 export {
@@ -173,3 +176,43 @@ export {
 } from "./datos/servicios-comercial";
 
 export { agendaDelDia } from "./datos/agenda";
+
+/*
+ * Comercial (sub-plan 13 del catálogo 88): lo que leen las licitaciones (13b),
+ * el punto de venta (14) y la ficha de Cliente 360. Las pantallas no salen de
+ * aquí; las cargan sus páginas.
+ */
+
+export {
+  MARGEN_OBJETIVO,
+  MARGEN_PISO,
+  TIPO_DE_CAMBIO_POR_OMISION,
+  precioDeReferencia,
+} from "./dominio/cotizador";
+
+export {
+  TIPO_AUTORIZACION_DESCUENTO,
+  tipoDeVentaDeCliente,
+  type TipoDeVenta,
+} from "./dominio/descuentos";
+
+export {
+  departamentoDeProducto,
+  mejorPromocion,
+  type ContextoDePromocion,
+  type PartidaPromocionable,
+  type Promocion,
+} from "./dominio/promociones";
+
+export { fechaDeCaducidad, valorDeCanje } from "./dominio/puntos";
+
+export { repoPromociones } from "./datos/repositorios-promociones-y-puntos";
+
+export {
+  acumularPuntos,
+  canjearPuntos,
+  reglasDePuntos,
+  saldoDePuntos,
+} from "./datos/servicios-puntos";
+
+export { solicitarDescuento } from "./datos/servicios-descuentos";

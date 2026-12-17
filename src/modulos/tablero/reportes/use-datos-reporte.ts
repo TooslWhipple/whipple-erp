@@ -2,89 +2,13 @@
 
 import { useMemo } from "react";
 
-import {
-  repoCategorias,
-  repoClientes,
-  repoProductos,
-  repoProveedores,
-} from "@/modulos/catalogos";
-import { repoOrdenesCompra } from "@/modulos/compras";
-import { repoCuentasPorCobrar, repoCuentasPorPagar, repoPagos } from "@/modulos/finanzas";
-import { repoAlmacenes, repoMovimientosInventario } from "@/modulos/inventario";
-import { repoContratosObra, repoCortes, repoEstimaciones } from "@/modulos/obra";
-import { repoProyectos } from "@/modulos/proyectos";
-import { repoFacturasVenta, repoPedidos, repoVentasHistoricas } from "@/modulos/ventas";
+import { repoClientes, repoProveedores } from "@/modulos/catalogos";
 import { useConsulta, useLista } from "@/nucleo/datos/hooks";
-import type { Repositorio } from "@/nucleo/datos/repositorio";
 import { repoUsuarios } from "@/nucleo/sesion/repositorios";
-import type { Entidad, FechaISO } from "@/nucleo/tipos";
+import type { FechaISO } from "@/nucleo/tipos";
 
-import type {
-  ClaveColeccion,
-  ColeccionesReporte,
-  DatosReporte,
-  DefinicionReporte,
-} from "./tipos";
-
-/** Lee las colecciones que pide el reporte; las demás van vacías. */
-async function cargarColecciones(
-  necesita: readonly ClaveColeccion[],
-): Promise<ColeccionesReporte> {
-  const leer = <T extends Entidad>(
-    clave: ClaveColeccion,
-    repo: Repositorio<T>,
-  ): Promise<T[]> => (necesita.includes(clave) ? repo.listar() : Promise.resolve([]));
-  const [
-    cobrar,
-    pagar,
-    pagos,
-    proyectos,
-    categorias,
-    contratos,
-    cortes,
-    estimaciones,
-    facturas,
-    historicas,
-    pedidos,
-    ordenes,
-    movimientos,
-    productos,
-    almacenes,
-  ] = await Promise.all([
-    leer("cobrar", repoCuentasPorCobrar),
-    leer("pagar", repoCuentasPorPagar),
-    leer("pagos", repoPagos),
-    leer("proyectos", repoProyectos),
-    leer("categorias", repoCategorias),
-    leer("contratos", repoContratosObra),
-    leer("cortes", repoCortes),
-    leer("estimaciones", repoEstimaciones),
-    leer("facturas", repoFacturasVenta),
-    leer("historicas", repoVentasHistoricas),
-    leer("pedidos", repoPedidos),
-    leer("ordenes", repoOrdenesCompra),
-    leer("movimientos", repoMovimientosInventario),
-    leer("productos", repoProductos),
-    leer("almacenes", repoAlmacenes),
-  ]);
-  return {
-    cobrar,
-    pagar,
-    pagos,
-    proyectos,
-    categorias,
-    contratos,
-    cortes,
-    estimaciones,
-    facturas,
-    historicas,
-    pedidos,
-    ordenes,
-    movimientos,
-    productos,
-    almacenes,
-  };
-}
+import { cargarColecciones } from "./cargar-datos";
+import type { DatosReporte, DefinicionReporte } from "./tipos";
 
 /**
  * Datos de un reporte: los nombres (clientes, proveedores, usuarios) con

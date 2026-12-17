@@ -4,8 +4,12 @@ import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { UserX } from "lucide-react";
 
-import { EmptyState, EstadoError, PageHeader } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
+import {
+  EmptyState,
+  EstadoError,
+  InsigniaDemostracion,
+  PageHeader,
+} from "@/components/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ETAPAS_DE_PEDIDO, ETIQUETA_ETAPA_PEDIDO } from "@/modulos/compras";
@@ -15,11 +19,6 @@ import { formatFecha } from "@/nucleo/formato";
 import { ETIQUETA_TIPO_DE_ENTREGA } from "../dominio/pedidos";
 import type { DatosDelPortal, EtapaDeFila, FilaDePedido } from "../dominio/tipos";
 import type { EstadoDelPortal } from "./use-portal";
-
-/** La insignia de C1.8: el acceso y los avisos del portal son simulados. */
-export function InsigniaDemostracion() {
-  return <Badge variant="outline">Conexión de demostración</Badge>;
-}
 
 /**
  * Marco de cada pantalla del portal: el encabezado con el nombre del

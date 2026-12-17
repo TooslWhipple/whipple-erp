@@ -3,7 +3,8 @@
  * catálogo. El `origen` de una solución solo lo ve quien tiene
  * `administracion.catalogo.ver-origen`; ningún texto que se enseña a
  * cualquiera (nombre y descripción de una solución, textos del recorrido) los
- * nombra (decisión 14 del paraguas del catálogo 88).
+ * nombra (decisión 14 del paraguas del catálogo 88). También lista nombres de
+ * cliente que ningún texto visible debe nombrar (decisión 37).
  */
 export const SISTEMAS_DE_ORIGEN: readonly string[] = [
   "Acerotam",
@@ -21,6 +22,11 @@ export const SISTEMAS_DE_ORIGEN: readonly string[] = [
   "Coworking",
   "Nexo 120",
   "Finco",
+  "Luenser",
+  "Maja",
+  "Club Campestre",
+  "MERE",
+  "Vittae",
 ];
 
 /**

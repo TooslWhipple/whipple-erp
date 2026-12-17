@@ -45,7 +45,7 @@ export function Entrar() {
   }
 
   return (
-    <div className="grid min-h-dvh bg-fondo lg:grid-cols-[minmax(360px,420px)_1fr]">
+    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-fondo lg:grid-cols-[minmax(360px,420px)_1fr]">
       <aside className="flex flex-col justify-between gap-10 border-b border-borde bg-superficie p-10 max-lg:p-6 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
         <div className="space-y-8">
           <div className="flex items-center gap-3">
@@ -116,9 +116,9 @@ export function Entrar() {
                   </h2>
                   <p className="text-xs text-texto-secundario">{rol.descripcion}</p>
                 </div>
-                <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {miembros.map((usuario) => (
-                    <li key={usuario.id}>
+                    <li key={usuario.id} className="min-w-0">
                       <button
                         type="button"
                         disabled={!destino}

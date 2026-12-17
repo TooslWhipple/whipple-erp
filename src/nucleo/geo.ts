@@ -84,6 +84,25 @@ export function coordenadasCercanas(base: Coordenadas, semilla: string): Coorden
   };
 }
 
+/** Radio medio de la Tierra en kilómetros. */
+const RADIO_TIERRA_KM = 6371;
+
+const aRadianes = (grados: number) => (grados * Math.PI) / 180;
+
+/**
+ * Distancia en línea recta entre dos puntos, en kilómetros, por la fórmula
+ * haversine. El argumento de la raíz se limita a 1 para que dos puntos
+ * antípodas no den `NaN` por el redondeo de punto flotante.
+ */
+export function distanciaKm(a: Coordenadas, b: Coordenadas): number {
+  const dLat = aRadianes(b.lat - a.lat);
+  const dLng = aRadianes(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(aRadianes(a.lat)) * Math.cos(aRadianes(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * RADIO_TIERRA_KM * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+
 /** Esquinas suroeste y noreste que encierran todos los puntos; `null` sin puntos. */
 export function limitesDe(
   puntos: readonly PuntoMapa[],

@@ -5,6 +5,8 @@ import { esRfcValido, normalizarRfc, tipoPersonaDeRfc } from "@/nucleo/rfc";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import { GIROS } from "../../dominio/ocupacion";
+import { ORIGENES_DE_PROSPECTO, campanaVigente } from "../../operacion/dominio/campanas";
+import type { Campana } from "../../operacion/dominio/tipos";
 import type { Giro, ReglaActualizacion } from "../../dominio/tipos";
 import type { EntradaCotizacion } from "../datos/servicios";
 import {
@@ -64,6 +66,10 @@ export const esquemaCotizacion = z
     prospectoRfc: z.string().trim(),
     prospectoTipoPersona: z.enum(["FISICA", "MORAL"]),
     prospectoContacto: z.string().trim().max(120, "Usa hasta 120 caracteres."),
+    /** Vacío: sin origen (es opcional). */
+    prospectoOrigen: z.union([z.enum(ORIGENES_DE_PROSPECTO), z.literal("")]),
+    /** Vacío: sin campaña. La campaña no restringe el origen. */
+    prospectoCampanaId: z.string(),
     giro: z.enum(GIROS),
     nombreComercial: z
       .string()
@@ -136,6 +142,8 @@ export function cotizacionVacia(
     prospectoRfc: "",
     prospectoTipoPersona: "MORAL",
     prospectoContacto: "",
+    prospectoOrigen: "",
+    prospectoCampanaId: "",
     giro,
     nombreComercial: "",
     rentaMensual: local ? local.precioVigente : Number.NaN,
@@ -163,6 +171,8 @@ export function formularioDeCotizacion(
     prospectoRfc: prospecto?.rfc ?? "",
     prospectoTipoPersona: prospecto?.tipoPersona ?? "MORAL",
     prospectoContacto: prospecto?.contacto ?? "",
+    prospectoOrigen: prospecto?.origen ?? "",
+    prospectoCampanaId: prospecto?.campanaId ?? "",
     giro: cotizacion.giro,
     nombreComercial: cotizacion.nombreComercial,
     rentaMensual: cotizacion.rentaMensual,
@@ -196,6 +206,10 @@ export function entradaDeFormulario(
               ...(valores.prospectoContacto
                 ? { contacto: valores.prospectoContacto }
                 : {}),
+              ...(valores.prospectoOrigen ? { origen: valores.prospectoOrigen } : {}),
+              ...(valores.prospectoCampanaId
+                ? { campanaId: valores.prospectoCampanaId }
+                : {}),
             },
           },
     giro: valores.giro,
@@ -209,6 +223,24 @@ export function entradaDeFormulario(
     vendedorId: valores.vendedorId,
     aval: valores.aval || undefined,
   };
+}
+
+/**
+ * Campañas que ofrece el selector de una cotización a prospecto: las vigentes
+ * de la sucursal de la cotización más la que ya trae, aunque haya terminado,
+ * para no perderla al editar (sub-plan 12, decisión 21f).
+ */
+export function opcionesDeCampana(
+  campanas: readonly Campana[],
+  sucursalId: string | undefined,
+  hoy: FechaISO,
+  actualId: string,
+): Campana[] {
+  return campanas.filter(
+    (campana) =>
+      campana.id === actualId ||
+      (campana.sucursalId === sucursalId && campanaVigente(campana, hoy)),
+  );
 }
 
 /** Renegociación: renta, plazo y gracia de la oferta nueva. */

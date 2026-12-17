@@ -18,6 +18,35 @@ export interface PinMapa extends PuntoMapa {
   forma?: "circulo" | "rombo";
 }
 
+/** Una línea que une puntos del mapa (una ruta), en el tono de su estado. */
+export interface TrayectoMapa {
+  id: string;
+  /** Nombre accesible del trayecto. */
+  etiqueta: string;
+  /** En el orden en que se recorren. */
+  puntos: Coordenadas[];
+  tono: TonoChip;
+  /** Trazo discontinuo, para distinguir un tipo de ruta de otro. */
+  punteado?: boolean;
+  /** Más grueso que los demás: la ruta elegida. */
+  resaltado?: boolean;
+}
+
+/** Clase de color de trazo de cada tono (líneas del mapa); `FONDO_TONO` da el de fondo. */
+export const TRAZO_TONO: Record<TonoChip, string> = {
+  verde: "stroke-exito",
+  ambar: "stroke-atencion",
+  rojo: "stroke-peligro",
+  azul: "stroke-informacion",
+  morado: "stroke-nuevo",
+  neutro: "stroke-neutro",
+};
+
+/** Patrón del trazo de un trayecto: discontinuo si es punteado, continuo si no. */
+export function dashArrayDe(punteado: boolean | undefined): string | undefined {
+  return punteado ? "6 8" : undefined;
+}
+
 /** Orden de gravedad de los tonos, del más grave al más leve: un grupo toma el primero que contenga. */
 export const ORDEN_GRAVEDAD_TONOS: readonly TonoChip[] = [
   "morado",

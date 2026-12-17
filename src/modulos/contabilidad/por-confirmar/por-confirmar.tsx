@@ -17,8 +17,8 @@ import {
   PageHeader,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { repoClientes, repoProveedores } from "@/modulos/catalogos";
 import {
@@ -255,7 +255,7 @@ export function PantallaPolizasPorConfirmar({ idInicial }: { idInicial?: string 
       />
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-texto-secundario">
-        <Badge variant="outline">Conexión de demostración</Badge>
+        <InsigniaDemostracion />
         <span>Los CFDI del Buzón SAT son simulados.</span>
       </div>
 

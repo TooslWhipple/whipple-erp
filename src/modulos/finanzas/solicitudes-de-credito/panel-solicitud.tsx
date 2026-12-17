@@ -9,8 +9,8 @@ import {
   PanelDetalle,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useMutacion } from "@/nucleo/datos/hooks";
 import { formatFecha, formatMoneda, formatMomento } from "@/nucleo/formato";
@@ -119,7 +119,7 @@ export function PanelSolicitud({
             titulo: "Validación de identidad y crédito",
             contenido: (
               <div className="flex flex-col gap-3">
-                <Badge variant="outline">Conexión de demostración</Badge>
+                <InsigniaDemostracion />
                 <ul className="flex flex-col gap-1.5">
                   {(
                     [

@@ -1,4 +1,10 @@
 import { formatFecha, formatMoneda } from "@/nucleo/formato";
+import {
+  ANCHO_TICKET,
+  centrarTexto,
+  partirTexto,
+  renglonDeTicket,
+} from "@/nucleo/texto-de-ticket";
 import type { EntidadDeSucursal, FechaISO, MomentoISO } from "@/nucleo/tipos";
 
 import { ETIQUETA_FORMA_DE_COBRO, type FormaDeCobro } from "./cobro";
@@ -12,8 +18,7 @@ import { ETIQUETA_FORMA_DE_COBRO, type FormaDeCobro } from "./cobro";
 
 export const SERIE_TICKET = "TK";
 
-/** Columnas de una impresora térmica de 58 mm. */
-export const ANCHO_TICKET = 32;
+export { ANCHO_TICKET };
 
 export interface TicketDeCobro extends EntidadDeSucursal {
   folio: string;
@@ -42,51 +47,6 @@ export interface DatosDeImpresion {
   saldoRestante: number;
 }
 
-function centrar(texto: string, ancho: number): string {
-  const recortado = texto.slice(0, ancho);
-  const margen = Math.floor((ancho - recortado.length) / 2);
-  return `${" ".repeat(margen)}${recortado}`;
-}
-
-/** Etiqueta a la izquierda e importe completo a la derecha; si no cabe, el importe baja. */
-function renglon(etiqueta: string, valor: string, ancho: number): string[] {
-  const espacio = ancho - valor.length - 1;
-  if (espacio < 1) {
-    return [...partir(etiqueta, ancho), valor.padStart(ancho)];
-  }
-  if (etiqueta.length > espacio) {
-    return [...partir(etiqueta, ancho), valor.padStart(ancho)];
-  }
-  return [`${etiqueta}${" ".repeat(ancho - etiqueta.length - valor.length)}${valor}`];
-}
-
-/** Parte un texto en líneas del ancho, por palabras; una palabra más larga se corta. */
-function partir(texto: string, ancho: number): string[] {
-  const lineas: string[] = [];
-  let actual = "";
-  for (const palabra of texto.split(/\s+/).filter(Boolean)) {
-    let resto = palabra;
-    while (resto.length > ancho) {
-      if (actual) {
-        lineas.push(actual);
-        actual = "";
-      }
-      lineas.push(resto.slice(0, ancho));
-      resto = resto.slice(ancho);
-    }
-    if (!actual) {
-      actual = resto;
-    } else if (actual.length + 1 + resto.length <= ancho) {
-      actual = `${actual} ${resto}`;
-    } else {
-      lineas.push(actual);
-      actual = resto;
-    }
-  }
-  if (actual) lineas.push(actual);
-  return lineas;
-}
-
 /** El ticket como texto para la impresora térmica: ninguna línea pasa del ancho. */
 export function lineasDeTicket(
   ticket: TicketDeCobro,
@@ -95,27 +55,31 @@ export function lineasDeTicket(
 ): string[] {
   const separador = "-".repeat(ancho);
   return [
-    ...partir(datos.empresa, ancho).map((linea) => centrar(linea, ancho)),
-    ...partir(datos.sucursal, ancho).map((linea) => centrar(linea, ancho)),
+    ...partirTexto(datos.empresa, ancho).map((linea) => centrarTexto(linea, ancho)),
+    ...partirTexto(datos.sucursal, ancho).map((linea) => centrarTexto(linea, ancho)),
     separador,
-    ...renglon("Ticket", ticket.folio, ancho),
-    ...renglon("Fecha", formatFecha(ticket.fecha), ancho),
-    ...partir(`Cliente: ${datos.cliente}`, ancho),
-    ...renglon("Cuenta", datos.folioCuenta, ancho),
+    ...renglonDeTicket("Ticket", ticket.folio, ancho),
+    ...renglonDeTicket("Fecha", formatFecha(ticket.fecha), ancho),
+    ...partirTexto(`Cliente: ${datos.cliente}`, ancho),
+    ...renglonDeTicket("Cuenta", datos.folioCuenta, ancho),
     separador,
-    ...renglon(ETIQUETA_FORMA_DE_COBRO[ticket.forma], formatMoneda(ticket.monto), ancho),
+    ...renglonDeTicket(
+      ETIQUETA_FORMA_DE_COBRO[ticket.forma],
+      formatMoneda(ticket.monto),
+      ancho,
+    ),
     ...(ticket.recibido === undefined
       ? []
-      : renglon("Recibido", formatMoneda(ticket.recibido), ancho)),
+      : renglonDeTicket("Recibido", formatMoneda(ticket.recibido), ancho)),
     ...(ticket.cambio === undefined
       ? []
-      : renglon("Cambio", formatMoneda(ticket.cambio), ancho)),
-    ...(ticket.referencia ? partir(ticket.referencia, ancho) : []),
-    ...renglon("Saldo restante", formatMoneda(datos.saldoRestante), ancho),
+      : renglonDeTicket("Cambio", formatMoneda(ticket.cambio), ancho)),
+    ...(ticket.referencia ? partirTexto(ticket.referencia, ancho) : []),
+    ...renglonDeTicket("Saldo restante", formatMoneda(datos.saldoRestante), ancho),
     separador,
-    ...partir(`Cobró: ${datos.cobrador}`, ancho),
-    ...(ticket.impresiones > 1 ? [centrar("REIMPRESIÓN", ancho)] : []),
-    centrar("Gracias por su pago", ancho),
+    ...partirTexto(`Cobró: ${datos.cobrador}`, ancho),
+    ...(ticket.impresiones > 1 ? [centrarTexto("REIMPRESIÓN", ancho)] : []),
+    centrarTexto("Gracias por su pago", ancho),
   ];
 }
 

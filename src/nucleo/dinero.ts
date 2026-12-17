@@ -1,3 +1,5 @@
+import type { Moneda } from "./tipos";
+
 /** Tasa general del IVA en México, como fracción. */
 export const TASA_IVA = 0.16;
 
@@ -13,4 +15,9 @@ export function redondearCentavos(valor: number): number {
  */
 export function sumar(valores: readonly number[]): number {
   return redondearCentavos(valores.reduce((total, v) => total + v, 0));
+}
+
+/** Un monto de `moneda` en pesos: en USD lo multiplica por `tipoCambio`; en MXN lo deja como está. Redondea a centavos. */
+export function aPesos(monto: number, moneda: Moneda, tipoCambio: number): number {
+  return redondearCentavos(moneda === "USD" ? monto * tipoCambio : monto);
 }

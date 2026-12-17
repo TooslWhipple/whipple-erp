@@ -1,6 +1,7 @@
 import {
   PAQUETES,
   modulosActivosDe,
+  paqueteDeSoluciones,
   solucionesDePaquete,
   solucionesSiempreActivas,
   type IdPaquete,
@@ -85,8 +86,9 @@ export function migrarConfiguracion(
 /**
  * Deja las soluciones de un estado guardado consistentes con el registro: con
  * un paquete elegido las recalcula (así aparece lo recién construido); si es
- * «personalizado», descarta las que no están disponibles y agrega las que
- * siempre van prendidas. `modulosActivos` se recalcula siempre.
+ * «personalizado», descarta las que no están disponibles, agrega las que
+ * siempre van prendidas y deriva el paquete del conjunto que queda
+ * (`paqueteDeSoluciones`). `modulosActivos` se recalcula siempre.
  */
 export function normalizarConfiguracion(
   persistido: unknown,
@@ -96,7 +98,6 @@ export function normalizarConfiguracion(
   let paquete: IdPaquete | "personalizado" = "completo";
   let solucionesActivas: IdSolucion[];
   if (estado.paquete === "personalizado" && Array.isArray(estado.solucionesActivas)) {
-    paquete = "personalizado";
     const disponibles = new Set(solucionesDisponibles(modulos));
     const guardadas = new Set(
       textos(estado.solucionesActivas)
@@ -107,6 +108,7 @@ export function normalizarConfiguracion(
       guardadas.add(fija);
     }
     solucionesActivas = SOLUCIONES.map((s) => s.id).filter((id) => guardadas.has(id));
+    paquete = paqueteDeSoluciones(solucionesActivas, modulos);
   } else {
     if (esPaquete(estado.paquete)) {
       paquete = estado.paquete;

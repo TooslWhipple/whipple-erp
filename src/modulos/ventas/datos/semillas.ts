@@ -6,7 +6,14 @@ import {
 } from "@/modulos/catalogos";
 import { semillaCuentasPorCobrar, type CuentaPorCobrar } from "@/modulos/finanzas";
 import { redondearCentavos, TASA_IVA } from "@/nucleo/dinero";
-import { anioDe, diasEntre, mesDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
+import {
+  anioDe,
+  diasEntre,
+  menorFecha,
+  mesDe,
+  sumarDias,
+  sumarMeses,
+} from "@/nucleo/fechas";
 import { siguienteFolio } from "@/nucleo/folios";
 import { crearPrng, semillaDeTexto, type Prng } from "@/nucleo/prng";
 import {
@@ -58,10 +65,6 @@ function momento(fecha: FechaISO, hora = "10:00:00"): MomentoISO {
 
 function idDe(prefijo: string, indice: number): string {
   return `${prefijo}-${String(indice + 1).padStart(4, "0")}`;
-}
-
-function menorFecha(a: FechaISO, b: FechaISO): FechaISO {
-  return a < b ? a : b;
 }
 
 /** Folios `<prefijo>-AAAA-NNNN` consecutivos por año, en orden de fecha. */

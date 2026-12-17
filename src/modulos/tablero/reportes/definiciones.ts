@@ -168,9 +168,26 @@ export const REPORTES: readonly DefinicionReporte[] = [
 ];
 
 /**
- * Reportes que se listan: con sus módulos encendidos y el permiso de su
- * pantalla. Con `soluciones`, el que declara una solución la exige prendida
- * (los de ventas, `ventas-y-crm`); sin ese argumento se comporta como antes.
+ * Si el reporte se puede calcular con lo que está prendido: sus módulos
+ * encendidos y, con `soluciones`, la solución que declare (los de ventas,
+ * `ventas-y-crm`). No mira el rol: lo usan también los reportes programados.
+ */
+export function reporteDisponible(
+  reporte: Pick<DefinicionReporte, "modulos" | "solucion">,
+  activos: readonly IdModulo[],
+  soluciones?: readonly IdSolucion[],
+): boolean {
+  return (
+    reporte.modulos.every((modulo) => activos.includes(modulo)) &&
+    (soluciones === undefined ||
+      reporte.solucion === undefined ||
+      soluciones.includes(reporte.solucion))
+  );
+}
+
+/**
+ * Reportes que se listan: disponibles con lo que está prendido y con el
+ * permiso de su pantalla. Sin `soluciones` se comporta como antes.
  */
 export function reportesVisibles(
   activos: readonly IdModulo[],
@@ -179,10 +196,6 @@ export function reportesVisibles(
 ): DefinicionReporte[] {
   return REPORTES.filter(
     (reporte) =>
-      reporte.modulos.every((modulo) => activos.includes(modulo)) &&
-      (soluciones === undefined ||
-        reporte.solucion === undefined ||
-        soluciones.includes(reporte.solucion)) &&
-      puede(rol, reporte.permiso),
+      reporteDisponible(reporte, activos, soluciones) && puede(rol, reporte.permiso),
   );
 }

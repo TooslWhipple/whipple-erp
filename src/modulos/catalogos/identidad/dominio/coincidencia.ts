@@ -100,8 +100,11 @@ const PUNTAJE_RFC = 100;
 const SIMILITUD_MUY_PARECIDO = 0.8;
 const SIMILITUD_PARECIDO = 0.5;
 
+/** RFC genérico del SAT para las ventas a público en general. */
+export const RFC_PUBLICO_EN_GENERAL = "XAXX010101000";
+
 /** RFC genéricos del SAT (público en general y extranjeros): no identifican a nadie. */
-export const RFC_GENERICOS: readonly string[] = ["XAXX010101000", "XEXX010101000"];
+export const RFC_GENERICOS: readonly string[] = [RFC_PUBLICO_EN_GENERAL, "XEXX010101000"];
 
 /** Sufijos de sociedad que no distinguen un nombre, ya sin puntuación. */
 const SUFIJOS_DE_SOCIEDAD = /\b(?:s de r l|de c v|de cv|sapi|srl|sa)\b/g;

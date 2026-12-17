@@ -70,6 +70,17 @@ export function esLigaPagable(
   return estadoDeLiga(liga, hoy, saldoDeCuenta) === "ACTIVA";
 }
 
+/**
+ * Lo que cobra el pago de una liga: su monto, o el saldo de la cuenta si ya es
+ * menor (un abono posterior a la emisión no se vuelve a cobrar).
+ */
+export function montoAPagarDeLiga(
+  liga: Pick<LigaDePago, "monto">,
+  saldoDeCuenta: number,
+): number {
+  return Math.min(liga.monto, saldoDeCuenta);
+}
+
 export function urlDeLiga(liga: Pick<LigaDePago, "token">): string {
   return `${DOMINIO_LIGAS}/${liga.token}`;
 }

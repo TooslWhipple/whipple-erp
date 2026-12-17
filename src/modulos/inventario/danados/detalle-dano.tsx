@@ -10,8 +10,8 @@ import {
   MoneyAmount,
   PanelDetalle,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -179,7 +179,7 @@ export function DetalleDano({
       contenido: (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">Conexión de demostración</Badge>
+            <InsigniaDemostracion />
             <span className="text-texto-secundario">Correo simulado: no sale nada.</span>
           </div>
           {ultimoAviso ? (

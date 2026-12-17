@@ -17,8 +17,8 @@ import {
   PillsFiltro,
   SegmentedControl,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -165,7 +165,7 @@ export function PantallaPlaneacion() {
             entrega. Predicción simulada con el consumo real de la demo. Diseño propio,
             por validar con Allan.
           </span>
-          <Badge variant="outline">Conexión de demostración</Badge>
+          <InsigniaDemostracion />
         </span>
       }
       acciones={

@@ -2,12 +2,22 @@ import { describe, expect, it } from "vitest";
 
 import { semillaCategorias } from "@/modulos/catalogos";
 import {
+  comoFacturable,
+  contratosVigentesDeOficina,
+  semillaContratosDeOficina,
+} from "@/modulos/espacios";
+import {
   kpisCartera,
   semillaCuentasPorCobrar,
   semillaCuentasPorPagar,
   semillaMovimientosBancarios,
   semillaPagos,
 } from "@/modulos/finanzas";
+import {
+  contratosQueEmiten,
+  primeraCorrida,
+  semillaContratos,
+} from "@/modulos/inmuebles";
 import { mesDe } from "@/nucleo/fechas";
 import { semillaDeTexto } from "@/nucleo/prng";
 import { IDS_SUCURSALES_DEMO } from "@/nucleo/sesion/semilla";
@@ -25,7 +35,11 @@ import { semillaPolizas } from "./semillas";
  * entre 40 y 65 y el saldo vencido en 20% del saldo o menos, por sucursal y en
  * global, en las mismas fechas de siembra que la prueba «los libros sembrados
  * cuadran con finanzas». Los días se miden en sus dos momentos: solo con las
- * pólizas sembradas, y con ellas más las que se generan del mes en curso.
+ * pólizas sembradas, y con ellas más las que se generan del mes en curso. Las
+ * cuentas por cobrar incluyen las rentas que emite la primera corrida de la
+ * tarea de inmuebles (sub-plan 12, decisión 4) y las mensualidades de oficina
+ * de la tarea de espacios (sub-plan 12b): no se siembran, pero una demo nueva
+ * las trae al abrir.
  */
 
 const FECHAS: readonly FechaISO[] = [
@@ -38,6 +52,8 @@ const FECHAS: readonly FechaISO[] = [
 const DIAS_MINIMOS = 40;
 const DIAS_MAXIMOS = 65;
 const VENCIDO_MAXIMO = 0.2;
+/** Tope de filas de una colección (C1.6): las cuentas por cobrar tras la primera corrida. */
+const MAXIMO_FILAS = 300;
 
 /*
  * Huella de lo que la cartera sana no debe mover: las cuentas por pagar que no
@@ -57,7 +73,17 @@ for (const fecha of FECHAS) {
   describe(`cartera sana sembrada el ${fecha}`, () => {
     const catalogo = semillaCuentasContables(fecha);
     const sembradas = semillaPolizas(fecha);
-    const cobrar = semillaCuentasPorCobrar(fecha);
+    const cobrar = [
+      ...semillaCuentasPorCobrar(fecha),
+      ...primeraCorrida(contratosQueEmiten(semillaContratos(fecha), fecha), [], fecha),
+      ...primeraCorrida(
+        contratosVigentesDeOficina(semillaContratosDeOficina(fecha), fecha).map(
+          comoFacturable,
+        ),
+        [],
+        fecha,
+      ),
+    ];
     const pagar = semillaCuentasPorPagar(fecha);
     const pagos = semillaPagos(fecha);
     const deSucursal =
@@ -112,6 +138,10 @@ for (const fecha of FECHAS) {
         expect(vencido / saldo).toBeLessThanOrEqual(VENCIDO_MAXIMO);
       });
     }
+
+    it(`las cuentas por cobrar con las rentas y mensualidades de la primera corrida caben en ${MAXIMO_FILAS} filas`, () => {
+      expect(cobrar.length).toBeLessThanOrEqual(MAXIMO_FILAS);
+    });
 
     it("las cuentas por pagar fuera del Buzón SAT, los pagos a proveedores y los egresos no cambian", () => {
       const huella = semillaDeTexto(

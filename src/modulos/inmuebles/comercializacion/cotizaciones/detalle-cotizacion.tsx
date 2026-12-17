@@ -58,6 +58,11 @@ import { usePermiso } from "@/nucleo/sesion/use-sesion";
 import { cn } from "@/lib/utils";
 
 import { ETIQUETA_GIRO } from "../../dominio/ocupacion";
+import {
+  ETIQUETA_ORIGEN_DE_PROSPECTO,
+  campanaDeCotizacion,
+} from "../../operacion/dominio/campanas";
+import { repoCampanas } from "../../operacion/datos/repositorios";
 import { describirRegla } from "../../dominio/precios";
 import { TIPO_EXCEPCION } from "../dominio/excepcion";
 import { repoCotizaciones } from "../datos/repositorios";
@@ -427,6 +432,7 @@ export function DetalleCotizacion({ folio }: { folio: string }) {
   const clientes = useLista(repoClientes);
   const usuarios = useLista(repoUsuarios);
   const autorizaciones = useLista(repoAutorizaciones);
+  const campanas = useLista(repoCampanas);
   const [dialogo, setDialogo] = useState<
     "editar" | "oferta" | "excepcion" | "generar" | "enviar" | "cancelar" | null
   >(null);
@@ -448,6 +454,7 @@ export function DetalleCotizacion({ folio }: { folio: string }) {
     clientes,
     usuarios,
     autorizaciones,
+    campanas,
   ];
   const error = listas.find((l) => l.error)?.error ?? null;
   if (error) return <ErrorDeDatos error={error} />;
@@ -522,6 +529,8 @@ export function DetalleCotizacion({ folio }: { folio: string }) {
       : undefined;
   const rfc =
     destinatario.tipo === "PROSPECTO" ? destinatario.prospecto.rfc : cliente?.rfc;
+  const campanaId = campanaDeCotizacion(cotizacion);
+  const campana = campanas.datos.find((c) => c.id === campanaId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -696,9 +705,21 @@ export function DetalleCotizacion({ folio }: { folio: string }) {
                 {rfc ? <span className="font-mono">{rfc}</span> : <SinDato />}
               </Dato>
               {destinatario.tipo === "PROSPECTO" ? (
-                <Dato etiqueta="Contacto">
-                  {destinatario.prospecto.contacto ?? <SinDato />}
-                </Dato>
+                <>
+                  <Dato etiqueta="Contacto">
+                    {destinatario.prospecto.contacto ?? <SinDato />}
+                  </Dato>
+                  <Dato etiqueta="Origen">
+                    {destinatario.prospecto.origen ? (
+                      ETIQUETA_ORIGEN_DE_PROSPECTO[destinatario.prospecto.origen]
+                    ) : (
+                      <SinDato />
+                    )}
+                  </Dato>
+                  <Dato etiqueta="Campaña">
+                    {campana?.nombre ?? campanaId ?? <SinDato />}
+                  </Dato>
+                </>
               ) : null}
               <Dato etiqueta="Nombre comercial">{cotizacion.nombreComercial}</Dato>
               <Dato etiqueta="Giro">{ETIQUETA_GIRO[cotizacion.giro]}</Dato>

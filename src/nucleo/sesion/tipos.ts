@@ -34,4 +34,6 @@ export interface Usuario extends Entidad {
   activo: boolean;
   esVendedor: boolean;
   proveedorId?: string;
+  /** El cliente de un usuario del portal del cliente (sub-plan 12b). */
+  clienteId?: string;
 }

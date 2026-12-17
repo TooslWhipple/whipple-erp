@@ -17,7 +17,8 @@ export interface Almacen extends EntidadDeSucursal {
 export type TipoMovimiento = "ENTRADA" | "SALIDA";
 
 /** De dónde viene el movimiento; no repite el sentido, que va en `tipo`. */
-export type OrigenMovimiento = "MANUAL" | "ORDEN_COMPRA" | "TRASPASO" | "AJUSTE";
+export type OrigenMovimiento =
+  "MANUAL" | "ORDEN_COMPRA" | "TRASPASO" | "AJUSTE" | "VENTA";
 
 /** Un ajuste de aumento es una entrada de origen `AJUSTE`; uno de disminución, una salida. */
 export type SentidoAjuste = "AUMENTO" | "DISMINUCION";
@@ -32,7 +33,10 @@ export type SentidoAjuste = "AUMENTO" | "DISMINUCION";
 export interface MovimientoInventario extends EntidadDeSucursal {
   tipo: TipoMovimiento;
   origen: OrigenMovimiento;
-  /** En las entradas por recepción, el id de la orden de compra. */
+  /**
+   * En las entradas por recepción, el id de la orden de compra; en una salida
+   * por venta (origen `VENTA`), el id de la factura.
+   */
   origenId?: string;
   productoId: string;
   almacenId: string;

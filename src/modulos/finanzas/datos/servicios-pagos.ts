@@ -29,6 +29,7 @@ import {
 import {
   estadoDeLiga,
   esLigaPagable,
+  montoAPagarDeLiga,
   tokenDeLiga,
   urlDeLiga,
   vencimientoDeLiga,
@@ -575,7 +576,7 @@ export async function pagarLigaDeDemostracion(
       : undefined;
   const deposito = await registrarDeposito({
     cuentaBancariaId: banco.id,
-    monto: Math.min(liga.monto, cuenta.saldo),
+    monto: montoAPagarDeLiga(liga, cuenta.saldo),
     ordenante: (cliente?.nombre ?? "Cliente").toUpperCase(),
     origen: forma === "TARJETA" ? "TARJETA_LIGA" : "SPEI_STP",
     ...(clabe ? { clabe } : {}),

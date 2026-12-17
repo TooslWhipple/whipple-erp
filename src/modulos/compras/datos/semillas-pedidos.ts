@@ -1,4 +1,4 @@
-import { sumarDias } from "@/nucleo/fechas";
+import { menorFecha, sumarDias } from "@/nucleo/fechas";
 import { crearPrng, semillaDeTexto } from "@/nucleo/prng";
 import type { FechaISO, MomentoISO } from "@/nucleo/tipos";
 
@@ -40,10 +40,6 @@ const ETAPAS_ABIERTAS: readonly EtapaDePedido[] = ETAPAS_DE_PEDIDO.slice(0, 5);
 
 function momento(fecha: FechaISO, hora: string): MomentoISO {
   return `${fecha}T${hora}:00`;
-}
-
-function menorFecha(a: FechaISO, b: FechaISO): FechaISO {
-  return a < b ? a : b;
 }
 
 /** Plazo y fuente de cada proveedor, calculados de su id. */

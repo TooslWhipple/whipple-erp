@@ -11,8 +11,8 @@ import {
   PageHeader,
   SegmentedControl,
   SoloConPermiso,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { repoClientes } from "@/modulos/catalogos";
 import { RAIZ_CONSULTAS, useLista, useMutacion } from "@/nucleo/datos/hooks";
@@ -136,7 +136,7 @@ export function PantallaCobranzaAutomatica() {
         }
       />
       <div className="flex flex-wrap items-center gap-3 text-sm text-texto-secundario">
-        <Badge variant="outline">Conexión de demostración</Badge>
+        <InsigniaDemostracion />
         <span>WhatsApp y correo son simulados: nada sale de la aplicación.</span>
       </div>
       {sinSucursal ? (

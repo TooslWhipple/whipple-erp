@@ -106,6 +106,9 @@ export {
 
 export { repoSeguimientosDePedido } from "./datos/repositorios-abasto";
 
+/** Para semillas de otros módulos que ligan órdenes por su etapa (sub-plan 15). */
+export { semillaSeguimientos } from "./datos/semillas-pedidos";
+
 export { registrarAvisoDePedido } from "./datos/servicios-pedidos";
 
 export { scorecardsDeProveedores } from "./datos/scorecard-datos";

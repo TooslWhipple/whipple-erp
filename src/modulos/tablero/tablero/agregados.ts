@@ -190,15 +190,6 @@ export function ultimosMeses(hoy: FechaISO, cuantos: number): string[] {
   );
 }
 
-/** Los meses ("AAAA-MM") que toca el periodo, en orden. */
-export function mesesDelPeriodo(desde: FechaISO, hasta: FechaISO): string[] {
-  const meses: string[] = [];
-  for (let mes = inicioDeMes(desde); mes <= hasta; mes = sumarMeses(mes, 1)) {
-    meses.push(mesDe(mes));
-  }
-  return meses;
-}
-
 /* ---------------------------------------------------------------- finanzas */
 
 /** Lo que el flujo necesita de un pago: su moneda sale de su cuenta. */

@@ -8,8 +8,8 @@ import {
   PanelDetalle,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Proveedor } from "@/modulos/catalogos";
 import { useMutacion } from "@/nucleo/datos/hooks";
@@ -239,7 +239,7 @@ export function PanelOrden({
                         Pide al proveedor una nota de crédito por correo.
                       </p>
                       <span>
-                        <Badge variant="outline">Conexión de demostración</Badge>
+                        <InsigniaDemostracion />
                       </span>
                     </div>
                   ),

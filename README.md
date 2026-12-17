@@ -1,7 +1,7 @@
 # Whipple ERP
 
 ERP modular y de marca blanca, con un catálogo de 88 soluciones, de las que
-44 están construidas y se prenden por solución o por paquete (Constructora,
+76 están construidas y se prenden por solución o por paquete (Constructora,
 Distribuidora, Plazas e inmobiliarias, Servicios industriales y Completo). Es
 una **demo sin servidor**: todo corre en el navegador, con usuarios de un clic y datos de
 ejemplo que se guardan en `localStorage`. No necesita base de datos ni
@@ -98,11 +98,14 @@ El guion para presentar la demo está en **Administración → Recorrido de demo
 que solo ven el Director general y el Administrador. Por paquete, enseña sus
 flujos en orden: cada paso dice qué pantalla abrir, con qué usuario demo
 entrar, qué hacer y qué decir; desde ahí se aplica el paquete y se marcan los
-pasos vistos. Sus datos viven en `src/modulos/administracion/recorrido/`
-(`flujos-oleada-1.ts`, `flujos-oleada-2.ts` y `datos.ts`), y `datos.test.ts`
-impide que un paso apunte a una pantalla que no existe, a otra solución o a un
-usuario sin el permiso de esa pantalla, y exige que el recorrido Completo cite
-toda solución con pantalla.
+pasos vistos. Sus datos viven en `src/modulos/administracion/recorrido/`:
+cada oleada tiene su archivo de flujos (`flujos-oleada-1.ts` y
+`flujos-oleada-2.ts`), cada sub-plan de la oleada 3 el suyo
+(`flujos-<hijo>.ts`, p. ej. `flujos-logistica.ts`) y `datos.ts` los ordena por
+paquete. `datos.test.ts` impide que un paso apunte a una pantalla que no
+existe, a otra solución o a un usuario sin el permiso de esa pantalla, exige
+que el recorrido Completo cite toda solución con pantalla y que cada paquete
+tenga un paso de cada solución de la oleada 3 que prende.
 
 ### Reglas para manifiestos y aportes
 

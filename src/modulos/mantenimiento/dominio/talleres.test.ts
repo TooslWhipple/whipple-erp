@@ -13,6 +13,7 @@ import {
   ingresar,
   resumenDeTaller,
   semaforo,
+  tarifaDeActivo,
   ultimoAlmacen,
   vencimientos,
 } from "./talleres";
@@ -173,6 +174,16 @@ describe("antigüedad, semáforo y riesgo diario", () => {
     });
     const todas = filasDeTaller(activos, ingresos, [], HOY);
     expect(resumenDeTaller(todas, tipos).riesgoDiario, "las piezas no suman").toBe(2_000);
+  });
+
+  it("la tarifa de un activo es la de su tipo; una pieza suelta o un tipo sin tarifa valen 0", () => {
+    const tipos = [
+      crearTipo({ clave: "GEN", tarifaDiaria: 1_000 }),
+      crearTipo({ id: "teq-2", clave: "BOM", tarifaDiaria: undefined }),
+    ];
+    expect(tarifaDeActivo(crearActivo(), tipos)).toBe(1_000);
+    expect(tarifaDeActivo(crearActivo({ tipoClave: "BOM" }), tipos)).toBe(0);
+    expect(tarifaDeActivo(crearActivo({ componenteClave: "cilindro" }), tipos)).toBe(0);
   });
 
   it("un taller sin equipos da ceros", () => {

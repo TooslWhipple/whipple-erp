@@ -79,6 +79,18 @@ describe("normalizarConfiguracion", () => {
     ]);
   });
 
+  it("personalizado con exactamente las soluciones de un paquete pasa a ese paquete", () => {
+    const normal = normalizarConfiguracion(
+      {
+        paquete: "personalizado",
+        solucionesActivas: solucionesDePaquete("completo", MODULOS),
+      },
+      MODULOS,
+    );
+    expect(normal.paquete).toBe("completo");
+    expect(normal.solucionesActivas).toEqual(solucionesDePaquete("completo", MODULOS));
+  });
+
   it("recalcula siempre modulosActivos", () => {
     const normal = normalizarConfiguracion(
       {

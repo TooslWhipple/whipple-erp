@@ -4,7 +4,11 @@ import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 
-import { AccionesFormulario, CampoFormulario } from "@/components/shared";
+import {
+  AccionesFormulario,
+  CampoFormulario,
+  InsigniaDemostracion,
+} from "@/components/shared";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +28,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { ETIQUETA_ETAPA_PEDIDO, type EtapaDePedido } from "@/modulos/compras";
 import { useMutacion } from "@/nucleo/datos/hooks";
 
-import { InsigniaDemostracion } from "../comun/piezas";
 import { avisarEtapaDePedido } from "../datos/servicios";
 import {
   AVISO_INICIAL,

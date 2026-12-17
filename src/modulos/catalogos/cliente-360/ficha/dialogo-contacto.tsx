@@ -9,8 +9,8 @@ import {
   AccionesFormulario,
   CampoFormulario,
   SegmentedControl,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -127,7 +127,7 @@ export function DialogoContacto({
               <span className="tabular-nums">
                 {cliente.telefono ?? "El cliente no tiene teléfono capturado"}
               </span>
-              <Badge variant="outline">Conexión de demostración</Badge>
+              <InsigniaDemostracion />
             </div>
           ) : null}
           <CampoFormulario

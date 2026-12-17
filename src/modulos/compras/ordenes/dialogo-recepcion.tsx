@@ -121,7 +121,12 @@ export function DialogoRecepcion({
                     readOnly={pendiente === 0}
                     className="tabular-nums"
                     aria-invalid={error ? true : undefined}
-                    {...form.register(`cantidades.${i}`, { valueAsNumber: true })}
+                    {...form.register(`cantidades.${i}`, {
+                      valueAsNumber: true,
+                      /* La regla «al menos una partida con cantidad» vive en el arreglo:
+                         sin revalidarlo, su aviso seguiría visible tras capturarla. */
+                      deps: "cantidades",
+                    })}
                   />
                 </div>
               );

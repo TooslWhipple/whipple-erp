@@ -41,6 +41,7 @@ const MODULOS_CON_API = [
   "inventario",
   "contabilidad",
   "inmuebles",
+  "tablero",
 ];
 
 function paginaDe(ruta: string): string {

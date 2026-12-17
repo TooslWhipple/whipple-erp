@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { semillaClientes } from "@/modulos/catalogos";
+import { TASA_IVA } from "@/nucleo/dinero";
 import { sumarMeses } from "@/nucleo/fechas";
 import { prepararDatosDePrueba } from "@/nucleo/datos/pruebas";
 
@@ -116,7 +117,7 @@ describe("semillaProyectos", () => {
 
   it("la venta lleva IVA al 16% y el presupuesto queda entre 70 y 90% de la venta sin IVA", () => {
     for (const proyecto of proyectos) {
-      expect(proyecto.ivaVenta).toBeCloseTo(proyecto.subtotalVenta * 0.16, 2);
+      expect(proyecto.ivaVenta).toBeCloseTo(proyecto.subtotalVenta * TASA_IVA, 2);
       expect(proyecto.valorVenta).toBeCloseTo(
         proyecto.subtotalVenta + proyecto.ivaVenta,
         2,

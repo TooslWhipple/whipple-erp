@@ -12,8 +12,8 @@ import {
   SectionCard,
   SelectorBuscable,
   SoloConPermiso,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { repoProveedores } from "@/modulos/catalogos";
@@ -124,10 +124,7 @@ export function BloqueRecall() {
   );
 
   return (
-    <SectionCard
-      titulo="Recall de proveedor"
-      extra={<Badge variant="outline">Conexión de demostración</Badge>}
-    >
+    <SectionCard titulo="Recall de proveedor" extra={<InsigniaDemostracion />}>
       <div className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <CampoFormulario etiqueta="Proveedor" htmlFor="recall-proveedor">

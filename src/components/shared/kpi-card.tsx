@@ -7,7 +7,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-type TonoKpi = "neutro" | "positivo" | "alerta" | "peligro";
+export type TonoKpi = "neutro" | "positivo" | "alerta" | "peligro";
 
 const TEXTO_TONO: Record<TonoKpi, string> = {
   neutro: "text-texto-secundario",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { MODULOS_ORIGINALES } from "@/modulos/pruebas";
 import { MODULOS } from "@/modulos/registro";
+import { modulosActivosDe, solucionesDePaquete } from "@/nucleo/modulos/paquetes";
 import { solucionesDisponibles } from "@/nucleo/modulos/soluciones";
 import { semillaRoles } from "@/nucleo/sesion/semilla";
 
@@ -40,6 +41,12 @@ describe("navegación", () => {
       "catalogos",
       "bandeja",
       "inmuebles",
+      "logistica",
+    ]);
+    const logistica = secciones.find((s) => s.modulo.id === "logistica");
+    expect(logistica?.items.map((i) => i.etiqueta)).toEqual([
+      "Ruta del día",
+      "App de asesores",
     ]);
     const ventas = secciones.find((s) => s.modulo.id === "ventas");
     expect(ventas?.items.map((i) => i.etiqueta)).toEqual([
@@ -51,6 +58,10 @@ describe("navegación", () => {
       "Solicitudes de cliente",
       "Agenda del día",
       "Avisos por WhatsApp",
+      "Cotizador",
+      "Solicitudes de descuento",
+      "Promociones",
+      "Programa de puntos",
     ]);
   });
 
@@ -207,6 +218,113 @@ describe("navegación", () => {
     ).toBe("PASAR");
   });
 
+  it("el Cliente entra a su portal, ve solo las cinco pantallas de Portales y el resto le da SIN_PERMISO (sub-plan 12b)", () => {
+    const cliente = rol("rol-cliente-portal");
+    expect(rutaDeEntrada(cliente, MODULOS_COMPLETOS, TODAS, MODULOS)).toBe(
+      "/portales/cliente",
+    );
+    const secciones = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, cliente);
+    expect(secciones.map((s) => s.modulo.id)).toEqual(["portales"]);
+    expect(secciones[0].items.map((i) => i.ruta)).toEqual([
+      "/portales/cliente",
+      "/portales/cliente/rentas",
+      "/portales/cliente/estado-de-cuenta",
+      "/portales/cliente/casos",
+      "/portales/cliente/salas",
+    ]);
+    const sesion = { usuario: activo, rol: cliente };
+    for (const ruta of [
+      "/inmuebles/plazas",
+      "/finanzas/cuentas-por-cobrar",
+      "/tablero",
+      "/portales/proveedor",
+      "/espacios/plano",
+    ]) {
+      expect(decidirAcceso(ruta, sesion, MODULOS_COMPLETOS, TODAS, MODULOS), ruta).toBe(
+        "SIN_PERMISO",
+      );
+    }
+    expect(
+      decidirAcceso("/portales/cliente/salas", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("PASAR");
+  });
+
+  it("la Cajera entra a su caja, ve Punto de venta sin Balanceo y no ve Ventas (sub-plan 14)", () => {
+    const cajero = rol("rol-cajero");
+    expect(rutaDeEntrada(cajero, MODULOS_COMPLETOS, TODAS, MODULOS)).toBe(
+      "/punto-de-venta/caja",
+    );
+    const secciones = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, cajero);
+    const modulos = secciones.map((s) => s.modulo.id);
+    expect(modulos).toContain("punto-de-venta");
+    expect(modulos).not.toContain("ventas");
+    expect(
+      secciones.find((s) => s.modulo.id === "punto-de-venta")?.items.map((i) => i.ruta),
+    ).toEqual([
+      "/punto-de-venta/caja",
+      "/punto-de-venta/mostrador",
+      "/punto-de-venta/venta-rapida",
+    ]);
+    const sesion = { usuario: activo, rol: cajero };
+    for (const ruta of [
+      "/punto-de-venta/balanceo",
+      "/ventas/pedidos",
+      "/finanzas/cuentas-por-cobrar",
+    ]) {
+      expect(decidirAcceso(ruta, sesion, MODULOS_COMPLETOS, TODAS, MODULOS), ruta).toBe(
+        "SIN_PERMISO",
+      );
+    }
+    expect(
+      decidirAcceso(
+        "/punto-de-venta/mostrador",
+        sesion,
+        MODULOS_COMPLETOS,
+        TODAS,
+        MODULOS,
+      ),
+    ).toBe("PASAR");
+  });
+
+  it("el Operador de reparto entra a su app, ve solo Logística con una pantalla y el resto le da SIN_PERMISO", () => {
+    const operador = rol("rol-operador-campo");
+    expect(rutaDeEntrada(operador, MODULOS_COMPLETOS, TODAS, MODULOS)).toBe(
+      "/logistica/reparto",
+    );
+    const secciones = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, operador);
+    expect(secciones.map((s) => s.modulo.id)).toEqual(["logistica"]);
+    expect(secciones[0].items.map((i) => i.ruta)).toEqual(["/logistica/reparto"]);
+    const sesion = { usuario: activo, rol: operador };
+    for (const ruta of ["/ventas/pedidos", "/tablero", "/logistica/planeador"]) {
+      expect(decidirAcceso(ruta, sesion, MODULOS_COMPLETOS, TODAS, MODULOS), ruta).toBe(
+        "SIN_PERMISO",
+      );
+    }
+    expect(
+      decidirAcceso("/logistica/reparto", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("PASAR");
+  });
+
+  it("con Constructora, el Gerente comercial ve Control de obra solo con licitaciones de venta y contratos marco; Control de obra, además de lo suyo (sub-plan 13b)", () => {
+    const soluciones = solucionesDePaquete("constructora", MODULOS);
+    const activos = modulosActivosDe(soluciones, MODULOS);
+    const obraDe = (rolId: string) =>
+      seccionesVisibles(MODULOS, activos, soluciones, rol(rolId)).find(
+        (s) => s.modulo.id === "obra",
+      );
+    const delGerente = obraDe("rol-gerente-ventas");
+    expect(delGerente?.modulo.nombre).toBe("Control de obra");
+    expect(delGerente?.items.map((i) => i.etiqueta)).toEqual([
+      "Licitaciones de venta",
+      "Contratos marco",
+    ]);
+    expect(obraDe("rol-control-obra")?.items.map((i) => i.ruta)).toEqual([
+      "/obra",
+      "/obra/licitaciones-de-venta",
+      "/obra/contratos-marco",
+    ]);
+  });
+
   it("iniciales", () => {
     expect(iniciales("Alejandro Garza Treviño")).toBe("AG");
     expect(iniciales("martín")).toBe("M");
@@ -292,5 +410,46 @@ describe("navegación", () => {
     expect(secciones.map((s) => s.modulo.id)).toEqual(
       MODULOS_ORIGINALES.map((m) => m.id),
     );
+  });
+
+  it("el Jefe de mantenimiento ve Personal solo con Capacitación y la Plantilla le da SIN_PERMISO (sub-plan 16b)", () => {
+    const mantenimiento = rol("rol-mantenimiento");
+    const secciones = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, mantenimiento);
+    expect(
+      secciones.find((s) => s.modulo.id === "personal")?.items.map((i) => i.ruta),
+    ).toEqual(["/personal/capacitacion"]);
+    const sesion = { usuario: activo, rol: mantenimiento };
+    expect(
+      decidirAcceso("/personal/capacitacion", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("PASAR");
+    expect(
+      decidirAcceso("/personal/plantilla", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("SIN_PERMISO");
+    const director = { usuario: activo, rol: rol("rol-director") };
+    expect(
+      decidirAcceso("/personal/plantilla", director, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("PASAR");
+  });
+
+  it("el Director ve el tablero operativo, por sucursal y los reportes programados en su menú de Tablero; un rol de negocio no (sub-plan 17)", () => {
+    const nuevas = ["/tablero/operativo", "/tablero/sucursales", "/tablero/programados"];
+    const director = rol("rol-director");
+    const tablero = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, director).find(
+      (s) => s.modulo.id === "tablero",
+    );
+    expect(tablero?.items.map((i) => i.ruta)).toEqual(expect.arrayContaining(nuevas));
+    for (const id of ["rol-gerente-ventas", "rol-finanzas", "rol-control-obra"]) {
+      const sesion = { usuario: activo, rol: rol(id) };
+      const delRol = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, rol(id))
+        .flatMap((s) => s.items)
+        .map((i) => i.ruta);
+      for (const ruta of nuevas) {
+        expect(delRol, `${id}: ${ruta}`).not.toContain(ruta);
+        expect(
+          decidirAcceso(ruta, sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+          `${id}: ${ruta}`,
+        ).toBe("SIN_PERMISO");
+      }
+    }
   });
 });

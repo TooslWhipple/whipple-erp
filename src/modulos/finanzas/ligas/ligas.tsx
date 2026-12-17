@@ -16,8 +16,8 @@ import {
   SegmentedControl,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { repoClientes } from "@/modulos/catalogos";
 import { RAIZ_CONSULTAS, useLista, useMutacion } from "@/nucleo/datos/hooks";
@@ -244,7 +244,7 @@ export function PantallaLigasDePago() {
           <span className="inline-flex flex-wrap items-center gap-2">
             Cobra con una liga por el saldo de la cuenta; cada cliente paga por SPEI a su
             CLABE única y el pago se aplica solo.
-            <Badge variant="outline">Conexión de demostración</Badge>
+            <InsigniaDemostracion />
           </span>
         }
         acciones={

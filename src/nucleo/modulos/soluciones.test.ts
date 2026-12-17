@@ -74,6 +74,31 @@ describe("catálogo de soluciones", () => {
     expect(new Set(SOLUCIONES.map((s) => s.area)).size).toBe(AREAS.length);
   });
 
+  it("los cinco nombres sin cliente y ningún nombre con paréntesis", () => {
+    expect(solucionDe("gestion-fiscal").nombre).toBe("Gestión fiscal con IA");
+    expect(solucionDe("punto-de-venta-rapido").nombre).toBe("Punto de venta rápido");
+    expect(solucionDe("centro-de-inteligencia").nombre).toBe(
+      "Centro de inteligencia de socios",
+    );
+    expect(solucionDe("balanceo-entre-tiendas").nombre).toBe(
+      "Balanceo entre tiendas con IA",
+    );
+    expect(solucionDe("app-de-salud").nombre).toBe("App de salud para pacientes");
+    expect(SOLUCIONES.filter((s) => s.nombre.includes("(")).map((s) => s.id)).toEqual([]);
+  });
+
+  it("las seis soluciones reubicadas están en su área y las 13 áreas siguen usadas", () => {
+    const areaDe = (id: IdSolucion) => solucionDe(id).area;
+    expect(areaDe("cobranza-de-rentas")).toBe("Inmobiliario y terrenos");
+    expect(areaDe("recepcion-y-check-in")).toBe("Inmobiliario y terrenos");
+    expect(areaDe("licitaciones-y-contratos")).toBe("Proyectos y obra");
+    expect(areaDe("riesgo-economico")).toBe("Proyectos y obra");
+    expect(areaDe("programa-de-puntos")).toBe("Ventas y CRM");
+    expect(areaDe("costos-logisticos")).toBe("Campo y logística");
+    expect(AREAS).toHaveLength(13);
+    expect(new Set(SOLUCIONES.map((s) => s.area)).size).toBe(13);
+  });
+
   it("IdSolucion es una unión literal, no string", () => {
     expectTypeOf<IdSolucion>().not.toEqualTypeOf<string>();
     expectTypeOf<"buzon-sat">().toExtend<IdSolucion>();

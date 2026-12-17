@@ -4,10 +4,16 @@ import type { ReactNode } from "react";
 
 import { BarraProgreso, MoneyAmount, SectionCard, StatusChip } from "@/components/shared";
 import { repoContratos } from "@/modulos/inmuebles";
-import { DIAS_TOPE_SIN_CONTACTO, ETIQUETA_ESTADO_RECOMPRA } from "@/modulos/ventas";
+import {
+  DIAS_TOPE_SIN_CONTACTO,
+  ETIQUETA_ESTADO_RECOMPRA,
+  fechaDeCaducidad,
+  saldoDePuntos,
+} from "@/modulos/ventas";
 import { useConsulta } from "@/nucleo/datos/hooks";
-import { formatFecha, formatNumero } from "@/nucleo/formato";
-import { useModuloActivo } from "@/nucleo/modulos/configuracion";
+import { anioDe, hoy } from "@/nucleo/fechas";
+import { formatCantidad, formatFecha, formatNumero } from "@/nucleo/formato";
+import { useModuloActivo, useSolucionActiva } from "@/nucleo/modulos/configuracion";
 
 import { contratosVigentes, textoDeRecompra, textoSinContacto } from "../agregados";
 import type { FichaDeCliente } from "../dominio/ficha";
@@ -33,6 +39,7 @@ export function ResumenFicha({
   const conVentas = useModuloActivo("ventas");
   const conFinanzas = useModuloActivo("finanzas");
   const conInmuebles = useModuloActivo("inmuebles");
+  const conPuntos = useSolucionActiva("programa-de-puntos");
   const { cliente, recompra, diasSinContacto } = ficha;
 
   return (
@@ -93,6 +100,7 @@ export function ResumenFicha({
                 </>
               ) : null}
             </Tarjeta>
+            {conPuntos ? <TarjetaPuntos clienteId={cliente.id} /> : null}
             {ficha.motivos.length > 0 ? (
               <Tarjeta etiqueta="Situación">
                 <ul className="list-disc space-y-0.5 pl-4">
@@ -117,6 +125,30 @@ export function ResumenFicha({
         {conInmuebles ? <TarjetaContratos clienteId={cliente.id} /> : null}
       </div>
     </div>
+  );
+}
+
+/** Saldo vigente del programa de puntos (sub-plan 13), de todas las sucursales. */
+function TarjetaPuntos({ clienteId }: { clienteId: string }) {
+  const saldo = useConsulta(["ventas.movimientos-de-puntos", "saldo", clienteId], () =>
+    saldoDePuntos(clienteId),
+  );
+  const vence = formatFecha(fechaDeCaducidad(anioDe(hoy())));
+  return (
+    <Tarjeta etiqueta="Puntos">
+      {saldo.datos === undefined ? (
+        <p className="text-texto-secundario">
+          {saldo.error ? "No se pudo leer el saldo." : "Leyendo el saldo…"}
+        </p>
+      ) : (
+        <>
+          <p className="font-medium tabular-nums">
+            {formatCantidad(saldo.datos, "punto vigente", "puntos vigentes")}
+          </p>
+          <p className="text-xs text-texto-secundario">vence el {vence}</p>
+        </>
+      )}
+    </Tarjeta>
   );
 }
 

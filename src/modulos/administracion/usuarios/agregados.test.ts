@@ -4,7 +4,7 @@ import { semillaRoles, semillaUsuarios } from "@/nucleo/sesion/semilla";
 import type { Rol, Sucursal, Usuario } from "@/nucleo/sesion/tipos";
 
 import {
-  IDS_ROLES_CON_PROVEEDOR,
+  IDS_ROLES_LIGADOS_A_UNA_ENTIDAD,
   correoEnUso,
   filtrarUsuarios,
   puedeActivarse,
@@ -195,11 +195,12 @@ describe("filtrarUsuarios", () => {
 describe("rolesSeleccionables", () => {
   const roles = semillaRoles(HOY);
 
-  it("en el alta no ofrece ni el rol contratista ni el proveedor", () => {
+  it("en el alta no ofrece el rol contratista, el proveedor ni el cliente del portal", () => {
     const ids = rolesSeleccionables(roles).map((r) => r.id);
     expect(ids).not.toContain("rol-contratista");
     expect(ids).not.toContain("rol-proveedor");
-    expect(ids).toHaveLength(roles.length - 2);
+    expect(ids).not.toContain("rol-cliente-portal");
+    expect(ids).toHaveLength(roles.length - 3);
   });
 
   it("al editar conserva el rol que el usuario ya tiene", () => {
@@ -208,12 +209,12 @@ describe("rolesSeleccionables", () => {
     expect(ids).not.toContain("rol-contratista");
   });
 
-  it("cubre exactamente los roles de la semilla cuyos usuarios tienen proveedor ligado", () => {
-    const conProveedor = new Set(
+  it("cubre exactamente los roles de la semilla cuyos usuarios tienen proveedor o cliente ligado", () => {
+    const conEntidad = new Set(
       semillaUsuarios(HOY)
-        .filter((u) => u.proveedorId !== undefined)
+        .filter((u) => u.proveedorId !== undefined || u.clienteId !== undefined)
         .map((u) => u.rolId),
     );
-    expect([...conProveedor].sort()).toEqual([...IDS_ROLES_CON_PROVEEDOR].sort());
+    expect([...conEntidad].sort()).toEqual([...IDS_ROLES_LIGADOS_A_UNA_ENTIDAD].sort());
   });
 });

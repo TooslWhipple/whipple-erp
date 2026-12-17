@@ -16,8 +16,8 @@ import {
   SectionCard,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { repoProductos, repoProveedores } from "@/modulos/catalogos";
 import {
@@ -285,10 +285,7 @@ export function PantallaInventarioVisual({
           </SectionCard>
 
           {veReposicion ? (
-            <SectionCard
-              titulo="Reposición sugerida"
-              extra={<Badge variant="outline">Conexión de demostración</Badge>}
-            >
+            <SectionCard titulo="Reposición sugerida" extra={<InsigniaDemostracion />}>
               <p className="mb-3 text-sm text-texto-secundario">
                 Predicción simulada con el consumo real de la demo: lo que cubre menos de{" "}
                 {DIAS_REPONER} días y cuánto pedir para cubrir {OBJETIVO_COBERTURA_DIAS}.

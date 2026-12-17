@@ -79,7 +79,23 @@ export {
   consumoDelCentro,
   montoDeOrden,
   nivelPresupuesto,
+  rutaDeOrden,
   TIPO_AUTORIZACION_SOBREGIRO,
   type NivelPresupuesto,
 } from "./dominio/presupuesto";
-export { ETIQUETA_ESTATUS_ACTIVO, TONO_ESTATUS_ACTIVO } from "./dominio/activos";
+export {
+  ESTATUS_EN_TALLER,
+  ETIQUETA_ESTATUS_ACTIVO,
+  TONO_ESTATUS_ACTIVO,
+  esComponente,
+  estaEnTaller,
+  etiquetaDeActivo,
+  tipoDe,
+  type EstatusEnTaller,
+} from "./dominio/activos";
+export {
+  filasDeTaller,
+  resumenDeTaller,
+  tarifaDeActivo,
+  type FilaTaller,
+} from "./dominio/talleres";

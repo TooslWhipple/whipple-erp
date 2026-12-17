@@ -9,6 +9,7 @@ import { migrarConfiguracion, normalizarConfiguracion } from "./migracion";
 import {
   alEncenderSolucion,
   modulosActivosDe,
+  paqueteDeSoluciones,
   puedeApagarseSolucion,
   solucionesDePaquete,
   type IdPaquete,
@@ -59,7 +60,10 @@ interface DatosConfiguracion {
 
 interface AccionesConfiguracion {
   fijarMarca(marca: Marca): void;
-  /** Prende o apaga una solución; deja el paquete como «personalizado». */
+  /**
+   * Prende o apaga una solución; el paquete se deriva del conjunto que queda
+   * (`paqueteDeSoluciones`): el que coincide exactamente o «personalizado».
+   */
   alternarSolucion(id: IdSolucion): void;
   aplicarPaquete(id: IdPaquete): void;
   fijarTema(tema: Tema): void;
@@ -105,7 +109,7 @@ export const storeConfiguracion = create<EstadoConfiguracion>()(
             const restantes = solucionesActivas.filter((s) => s !== id);
             set({
               solucionesActivas: restantes,
-              paquete: "personalizado",
+              paquete: paqueteDeSoluciones(restantes, MODULOS),
               modulosActivos: modulosActivosDe(restantes, MODULOS),
             });
           }
@@ -114,7 +118,7 @@ export const storeConfiguracion = create<EstadoConfiguracion>()(
         const encendidas = alEncenderSolucion(id, solucionesActivas, MODULOS);
         set({
           solucionesActivas: encendidas,
-          paquete: "personalizado",
+          paquete: paqueteDeSoluciones(encendidas, MODULOS),
           modulosActivos: modulosActivosDe(encendidas, MODULOS),
         });
       },

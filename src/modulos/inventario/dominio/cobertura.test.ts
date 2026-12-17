@@ -9,6 +9,7 @@ import {
   coberturaPorSucursal,
   combinarCobertura,
   consumoDiario,
+  esConsumo,
   nivelDeCobertura,
 } from "./cobertura";
 import { unMovimiento } from "./fixtures";
@@ -56,6 +57,27 @@ describe("consumo diario", () => {
     ];
     expect(consumoDiario(movimientos, "prod-1", HOY)).toBe(150 / VENTANA_CONSUMO_DIAS);
     expect(consumoDiario(movimientos, "prod-1", HOY, 300)).toBe(225 / 300);
+  });
+
+  it("las salidas por venta también son consumo; traspasos y ajustes siguen sin serlo", () => {
+    const venta = unMovimiento({
+      id: "v",
+      cantidad: 30,
+      origen: "VENTA",
+      origenId: "fac-1",
+    });
+    expect(esConsumo(unMovimiento())).toBe(true);
+    expect(esConsumo(venta)).toBe(true);
+    expect(esConsumo(unMovimiento({ origen: "TRASPASO" }))).toBe(false);
+    expect(esConsumo(unMovimiento({ origen: "AJUSTE" }))).toBe(false);
+    expect(esConsumo(unMovimiento({ origen: "VENTA", tipo: "ENTRADA" }))).toBe(false);
+    const movimientos = [
+      unMovimiento({ id: "1", cantidad: 150, fecha: "2026-12-01" }),
+      venta,
+      unMovimiento({ id: "3", cantidad: 30, origen: "TRASPASO" }),
+      unMovimiento({ id: "4", cantidad: 30, origen: "AJUSTE" }),
+    ];
+    expect(consumoDiario(movimientos, "prod-1", HOY)).toBe(180 / VENTANA_CONSUMO_DIAS);
   });
 });
 

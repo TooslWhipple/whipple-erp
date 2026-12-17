@@ -38,7 +38,8 @@ import {
 import { RAIZ_CONSULTAS, useLista, useMutacion } from "@/nucleo/datos/hooks";
 import { hoy as hoyReal } from "@/nucleo/fechas";
 import { formatFecha, formatNumero } from "@/nucleo/formato";
-import { usePermiso, useSesion } from "@/nucleo/sesion/use-sesion";
+import { usePorSucursal } from "@/nucleo/sesion/use-por-sucursal";
+import { usePermiso } from "@/nucleo/sesion/use-sesion";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import {
@@ -140,7 +141,6 @@ const COLUMNA_DIAS: ColumnDef<FilaTaller> = {
  */
 export function PantallaTalleres() {
   const clienteConsultas = useQueryClient();
-  const { sucursalActivaId } = useSesion();
   const puedeOperar = usePermiso("mantenimiento.talleres.operar");
   const sedes = useLista(repoSedes);
   const activos = useLista(repoActivos);
@@ -151,11 +151,11 @@ export function PantallaTalleres() {
   const hoy = hoyReal();
 
   const [pestana, setPestana] = useState<PestanaTaller>("sede");
-  const [eleccion, setEleccion] = useState<{
-    sucursalId: string | null;
+  // La zona y el taller elegidos valen solo en la sucursal en que se eligieron.
+  const [eleccion, setEleccion] = usePorSucursal<{
     zona: string | Todos;
     tallerId?: string;
-  }>({ sucursalId: sucursalActivaId, zona: TODOS });
+  }>({ zona: TODOS });
   const [ingresando, setIngresando] = useState(false);
   const [diagnosticando, setDiagnosticando] = useState<Activo | undefined>(undefined);
   const [abriendo, setAbriendo] = useState<FilaTaller | undefined>(undefined);
@@ -165,10 +165,8 @@ export function PantallaTalleres() {
   const error = listas.find((l) => l.error)?.error ?? null;
   const cargando = listas.some((l) => l.cargando);
 
-  // La zona y el taller elegidos valen solo en la sucursal en que se eligieron.
   const zonas = zonasDeTalleres(sedes.datos);
-  const vigente = eleccion.sucursalId === sucursalActivaId;
-  const zona = vigente && zonas.includes(eleccion.zona) ? eleccion.zona : TODOS;
+  const zona = zonas.includes(eleccion.zona) ? eleccion.zona : TODOS;
   const sedesZona = sedesDeZona(sedes.datos, zona);
   const filas = useMemo(
     () =>
@@ -177,10 +175,9 @@ export function PantallaTalleres() {
   );
   const filasZona = filas.filter((f) => sedesZona.some((s) => s.id === f.ingreso.sedeId));
   const talleres = talleresConConteo(sedesZona, filasZona);
-  const tallerId =
-    vigente && talleres.some((t) => t.sede.id === eleccion.tallerId)
-      ? eleccion.tallerId
-      : talleres[0]?.sede.id;
+  const tallerId = talleres.some((t) => t.sede.id === eleccion.tallerId)
+    ? eleccion.tallerId
+    : talleres[0]?.sede.id;
   const vista = tallerId
     ? vistaDeTaller(tallerId, filasZona, ingresos.datos, tipos.datos, hoy)
     : undefined;
@@ -188,7 +185,7 @@ export function PantallaTalleres() {
   const activosZona = activosDeZona(activos.datos, zona);
 
   const elegir = (cambio: { zona?: string | Todos; tallerId?: string }) =>
-    setEleccion({ sucursalId: sucursalActivaId, zona, tallerId, ...cambio });
+    setEleccion({ zona, tallerId, ...cambio });
 
   const columnaOrden: ColumnDef<FilaTaller> = {
     id: "orden",

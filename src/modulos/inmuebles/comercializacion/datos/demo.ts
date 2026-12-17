@@ -3,6 +3,7 @@ import { anioDe, sumarDias } from "@/nucleo/fechas";
 import type { FechaISO, MomentoISO } from "@/nucleo/tipos";
 
 import type { Giro } from "../../dominio/tipos";
+import { campanasDemoDe } from "../../operacion/datos/campanas-demo";
 import { PASOS_EXCEPCION, TIPO_EXCEPCION } from "../dominio/excepcion";
 import type { ProspectoRenta } from "../dominio/tipos";
 
@@ -41,6 +42,9 @@ export interface ExcepcionDemo {
   diasDesdeSolicitud: number;
 }
 
+/** Las dos campañas de la Matriz a las que llegaron los prospectos de demostración. */
+const [CAMPANA_REDES, CAMPANA_REFERIDOS] = campanasDemoDe(SUCURSAL_DEMO);
+
 /** La primera ya está autorizada y aplicada; la segunda espera a Dirección. */
 export const EXCEPCIONES_DEMO: readonly ExcepcionDemo[] = [
   {
@@ -53,6 +57,8 @@ export const EXCEPCIONES_DEMO: readonly ExcepcionDemo[] = [
       rfc: "CRM190514AB3",
       tipoPersona: "MORAL",
       contacto: "81 4120 3388",
+      origen: "REDES",
+      campanaId: CAMPANA_REDES,
     },
     giro: "alimentos",
     nombreComercial: "Café Raíz",
@@ -75,6 +81,8 @@ export const EXCEPCIONES_DEMO: readonly ExcepcionDemo[] = [
       rfc: "TELM900312QW5",
       tipoPersona: "FISICA",
       contacto: "mariana.trevino@correo.ejemplo.mx",
+      origen: "REFERIDO",
+      campanaId: CAMPANA_REFERIDOS,
     },
     giro: "bienestar",
     nombreComercial: "Estudio Lumbre",

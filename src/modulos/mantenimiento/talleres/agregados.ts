@@ -1,7 +1,7 @@
+import { zonasDe } from "@/modulos/proyectos";
 import { formatFecha } from "@/nucleo/formato";
 import type { FechaISO } from "@/nucleo/tipos";
 
-import { zonasDe } from "../dominio/armables";
 import {
   entradasPorSemana,
   resumenDeTaller,

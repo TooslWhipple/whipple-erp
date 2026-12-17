@@ -7,23 +7,37 @@ import { manifiestoBandeja } from "./bandeja/manifiesto";
 import { aporteCliente360 } from "./catalogos/aporte-cliente-360";
 import { manifiestoCatalogos } from "./catalogos/manifiesto";
 import { aporteComprasAbasto } from "./compras/aporte-abasto";
+import { manifiestoComercioExterior } from "./comercio-exterior/manifiesto";
 import { manifiestoCompras } from "./compras/manifiesto";
 import { aporteContabilidadAutomatica } from "./contabilidad/aporte-automatica";
 import { manifiestoContabilidad } from "./contabilidad/manifiesto";
 import { aporteFinanzasCartera } from "./finanzas/aporte-cartera";
 import { aporteFinanzasPagos } from "./finanzas/aporte-pagos";
 import { manifiestoFinanzas } from "./finanzas/manifiesto";
+import { manifiestoEspacios } from "./espacios/manifiesto";
 import { aporteComercializacion } from "./inmuebles/aporte-comercializacion";
+import { aporteOperacionDePlazas } from "./inmuebles/aporte-operacion-de-plazas";
 import { manifiestoInmuebles } from "./inmuebles/manifiesto";
 import { aporteInventarioAbasto } from "./inventario/aporte-abasto";
 import { manifiestoInventario } from "./inventario/manifiesto";
+import { aporteAppDeCampo } from "./logistica/aporte-app-de-campo";
+import { aporteRecoleccion } from "./logistica/aporte-recoleccion";
+import { manifiestoLogistica } from "./logistica/manifiesto";
 import { manifiestoMantenimiento } from "./mantenimiento/manifiesto";
 import { manifiestoMapas } from "./mapas/manifiesto";
+import { aporteLicitacionesYContratos } from "./obra/aporte-licitaciones-y-contratos";
 import { manifiestoObra } from "./obra/manifiesto";
+import { aporteCliente } from "./portales/aporte-cliente";
 import { manifiestoPortales } from "./portales/manifiesto";
+import { manifiestoPersonal } from "./personal/manifiesto";
+import { aporteServicios } from "./proyectos/aporte-servicios";
 import { manifiestoProyectos } from "./proyectos/manifiesto";
+import { manifiestoPuntoDeVenta } from "./punto-de-venta/manifiesto";
+import { aporteDireccion } from "./tablero/aporte-direccion";
+import { aporteEficiencia } from "./tablero/aporte-eficiencia";
 import { manifiestoTablero } from "./tablero/manifiesto";
 import { aporteAgendaYAvisos } from "./ventas/aporte-agenda-y-avisos";
+import { aporteComercial } from "./ventas/aporte-comercial";
 import { manifiestoVentas } from "./ventas/manifiesto";
 
 /**
@@ -40,6 +54,15 @@ export const APORTES: readonly AporteDeModulo[] = [
   aporteAgendaYAvisos,
   aporteInventarioAbasto,
   aporteComprasAbasto,
+  aporteAppDeCampo,
+  aporteRecoleccion,
+  aporteOperacionDePlazas,
+  aporteCliente,
+  aporteComercial,
+  aporteLicitacionesYContratos,
+  aporteServicios,
+  aporteEficiencia,
+  aporteDireccion,
 ];
 
 /**
@@ -62,7 +85,12 @@ export const MODULOS: readonly ManifiestoModulo[] = combinarManifiestos(
     manifiestoMapas,
     manifiestoInmuebles,
     manifiestoMantenimiento,
+    manifiestoLogistica,
     manifiestoPortales,
+    manifiestoEspacios,
+    manifiestoPuntoDeVenta,
+    manifiestoComercioExterior,
+    manifiestoPersonal,
   ],
   APORTES,
 );

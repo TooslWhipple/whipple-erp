@@ -34,6 +34,7 @@ import type {
   OfertaRenta,
   ProspectoRenta,
 } from "../dominio/tipos";
+import { campanasDemoDe } from "../../operacion/datos/campanas-demo";
 import { EXCEPCIONES_DEMO, folioDemo, momentoDemo, type ExcepcionDemo } from "./demo";
 
 /*
@@ -50,24 +51,33 @@ const PROSPECTOS: readonly ProspectoRenta[] = [
     rfc: "OVC180925KD2",
     tipoPersona: "MORAL",
     contacto: "81 3344 1290",
+    origen: "REDES",
   },
-  { nombre: "Héctor Salinas Ibarra", tipoPersona: "FISICA", contacto: "81 2210 5567" },
+  {
+    nombre: "Héctor Salinas Ibarra",
+    tipoPersona: "FISICA",
+    contacto: "81 2210 5567",
+    origen: "REFERIDO",
+  },
   {
     nombre: "Panadería La Espiga Dorada, S.A. de C.V.",
     rfc: "PED200611LM8",
     tipoPersona: "MORAL",
     contacto: "33 1567 8821",
+    origen: "EVENTO",
   },
   {
     nombre: "Laura Gutiérrez Pineda",
     rfc: "GUPL880704HT1",
     tipoPersona: "FISICA",
     contacto: "laura.gutierrez@correo.ejemplo.mx",
+    origen: "SITIO_WEB",
   },
   {
     nombre: "Mascotas Felices del Bajío",
     tipoPersona: "MORAL",
     contacto: "33 4410 2276",
+    origen: "LLAMADA",
   },
 ];
 
@@ -250,6 +260,27 @@ function cotizacionDemo(ctx: Contexto, excepcion: ExcepcionDemo): CotizacionRent
   };
 }
 
+/** Cada tercer prospecto sembrado no vino de ninguna campaña. */
+const CADA_CUANTOS_SIN_CAMPANA = 3;
+
+/**
+ * El n-ésimo prospecto de las cotizaciones propias con su campaña: una de la
+ * sucursal de la cotización, por turno, salvo cada tercero, que llega sin
+ * campaña. No usa el generador aleatorio, para no mover el resto de la semilla.
+ */
+function conCampana(
+  prospecto: ProspectoRenta,
+  sucursalId: string,
+  n: number,
+): ProspectoRenta {
+  const campanas = campanasDemoDe(sucursalId);
+  const campanaId = campanas.at(n % campanas.length);
+  return n % CADA_CUANTOS_SIN_CAMPANA === CADA_CUANTOS_SIN_CAMPANA - 1 ||
+    campanaId === undefined
+    ? prospecto
+    : { ...prospecto, campanaId };
+}
+
 /** Una cotización propia sobre un local disponible, siempre en el mínimo o arriba. */
 function cotizacionPropia(
   ctx: Contexto,
@@ -264,7 +295,10 @@ function cotizacionPropia(
   const prospecto =
     indice % 2 === 0 ? PROSPECTOS[(indice / 2) % PROSPECTOS.length] : undefined;
   const destinatario: DestinatarioCotizacion = prospecto
-    ? { tipo: "PROSPECTO", prospecto }
+    ? {
+        tipo: "PROSPECTO",
+        prospecto: conCampana(prospecto, local.sucursalId, indice / 2),
+      }
     : { tipo: "CLIENTE", clienteId: prng.elegir(ctx.clientes).id };
   const giro = prng.elegir(GIROS);
   const terminos = {

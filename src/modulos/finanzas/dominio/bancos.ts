@@ -2,7 +2,27 @@ import { redondearCentavos, sumar } from "@/nucleo/dinero";
 import { mesDe, sumarDias } from "@/nucleo/fechas";
 import type { FechaISO } from "@/nucleo/tipos";
 
-import type { CuentaBancaria, MovimientoBancario } from "./tipos";
+import type { CuentaBancaria, CuentaBase, MovimientoBancario } from "./tipos";
+
+/** "BBVA · Operación Monterrey · 4821" */
+export function nombreDeBanco(
+  banco: Pick<CuentaBancaria, "banco" | "alias" | "terminacion">,
+): string {
+  return `${banco.banco} · ${banco.alias} · ${banco.terminacion}`;
+}
+
+/** Bancos donde puede caer el pago: activos, de la sucursal y la moneda de la cuenta (decisión 11). */
+export function bancosParaCuenta(
+  bancos: readonly CuentaBancaria[],
+  cuenta: Pick<CuentaBase, "sucursalId" | "moneda">,
+): CuentaBancaria[] {
+  return bancos.filter(
+    (banco) =>
+      banco.activa &&
+      banco.sucursalId === cuenta.sucursalId &&
+      banco.moneda === cuenta.moneda,
+  );
+}
 
 type CuentaParaSaldo = Pick<CuentaBancaria, "id" | "saldoInicial">;
 type MovimientoParaSaldo = Pick<

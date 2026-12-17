@@ -11,8 +11,8 @@ import {
   PanelDetalle,
   StatusChip,
   Timeline,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -190,7 +190,7 @@ export function PanelPedido({
             <div className="flex flex-wrap justify-end gap-2">
               {puedeActualizar ? (
                 <>
-                  <Badge variant="outline">Conexión de demostración</Badge>
+                  <InsigniaDemostracion />
                   <Button
                     variant="outline"
                     disabled={pedirAviso.pendiente}

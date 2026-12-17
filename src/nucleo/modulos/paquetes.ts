@@ -177,6 +177,26 @@ export function solucionesDePaquete(
 }
 
 /**
+ * El paquete que corresponde a un conjunto de soluciones prendidas: el primero
+ * de `PAQUETES` cuyas soluciones son exactamente esas, o «personalizado» si
+ * ninguno coincide. Así, apagar una solución y volver a prenderla regresa al
+ * paquete del que se partió.
+ */
+export function paqueteDeSoluciones(
+  activas: readonly IdSolucion[],
+  modulos: readonly ManifiestoModulo[],
+): IdPaquete | "personalizado" {
+  const conjunto = new Set(activas);
+  const coincide = PAQUETES.find((paquete) => {
+    const delPaquete = solucionesDePaquete(paquete.id, modulos);
+    return (
+      delPaquete.length === conjunto.size && delPaquete.every((id) => conjunto.has(id))
+    );
+  });
+  return coincide?.id ?? "personalizado";
+}
+
+/**
  * Los módulos activos, en el orden del registro: los esenciales, los que
  * tienen alguna solución activa y los que estos requieren.
  */

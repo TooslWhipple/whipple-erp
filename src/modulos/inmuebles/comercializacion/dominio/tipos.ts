@@ -3,6 +3,7 @@ import type { ArchivoAdjunto } from "@/nucleo/archivos";
 import type { EntidadDeSucursal, FechaISO, MomentoISO } from "@/nucleo/tipos";
 
 import type { Giro, ReglaActualizacion } from "../../dominio/tipos";
+import type { OrigenDeProspecto } from "../../operacion/dominio/tipos";
 
 /** Prospecto capturado en la propia cotización (decisión 3); su giro es el de la cotización. */
 export interface ProspectoRenta {
@@ -12,6 +13,10 @@ export interface ProspectoRenta {
   tipoPersona: TipoPersona;
   /** Teléfono o correo de quien atiende la negociación. */
   contacto?: string;
+  /** Por dónde llegó (sub-plan 12, decisión 15). */
+  origen?: OrigenDeProspecto;
+  /** La campaña que lo trajo; siempre de la sucursal de la cotización. */
+  campanaId?: string;
 }
 
 /** A quién se le cotiza: un cliente del catálogo o un prospecto. */

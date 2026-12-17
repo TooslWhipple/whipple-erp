@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { SOLUCIONES_OLEADA_3 } from "@/modulos/pruebas";
 import { MODULOS } from "@/modulos/registro";
 import { sistemasEn } from "@/nucleo/modulos/fixtures-origen";
-import { PAQUETES } from "@/nucleo/modulos/paquetes";
+import { PAQUETES, solucionesDePaquete } from "@/nucleo/modulos/paquetes";
 import { resolverRuta } from "@/nucleo/modulos/rutas";
 import {
   SOLUCIONES,
@@ -11,9 +12,19 @@ import {
 } from "@/nucleo/modulos/soluciones";
 import { semillaRoles, semillaUsuarios } from "@/nucleo/sesion/semilla";
 
+import { vistaDeRecorrido } from "./agregados";
 import { RECORRIDOS, recorridoDe } from "./datos";
+import { FLUJOS_APP_DE_CAMPO } from "./flujos-app-de-campo";
+import { FLUJOS_COMERCIO_EXTERIOR } from "./flujos-comercio-exterior";
+import { FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE } from "./flujos-espacios-y-portal-del-cliente";
+import { FLUJOS_LOGISTICA } from "./flujos-logistica";
 import { FLUJOS_OLEADA_1 } from "./flujos-oleada-1";
 import { FLUJOS_OLEADA_2 } from "./flujos-oleada-2";
+import { FLUJOS_OPERACION_DE_PLAZAS } from "./flujos-operacion-de-plazas";
+import { FLUJOS_PERSONAL } from "./flujos-personal";
+import { FLUJOS_PUNTO_DE_VENTA } from "./flujos-punto-de-venta";
+import { FLUJOS_RECOLECCION } from "./flujos-recoleccion";
+import { FLUJOS_SERVICIOS } from "./flujos-servicios";
 import type { FlujoDeRecorrido, PasoDeRecorrido, RecorridoDePaquete } from "./tipos";
 
 const HOY = "2026-12-15";
@@ -117,9 +128,9 @@ function solucionesSinPaso(recorrido: RecorridoDePaquete): IdSolucion[] {
   return [...conPantalla].filter((id) => !citadas.has(id));
 }
 
+/** Los flujos de todos los recorridos, sin repetir el mismo objeto que comparten varios paquetes. */
 const TODOS_LOS_FLUJOS: readonly FlujoDeRecorrido[] = [
-  ...Object.values(FLUJOS_OLEADA_1),
-  ...Object.values(FLUJOS_OLEADA_2),
+  ...new Set(RECORRIDOS.flatMap((recorrido) => recorrido.flujos)),
 ];
 
 /** Un paso válido de la oleada 1, para fabricar los casos que deben fallar. */
@@ -226,6 +237,16 @@ describe("recorridos por paquete", () => {
     }
   });
 
+  it("todo flujo de las oleadas 1 y 2 está en los recorridos y se valida", () => {
+    for (const flujo of [
+      ...Object.values(FLUJOS_OLEADA_1),
+      ...Object.values(FLUJOS_OLEADA_2),
+    ]) {
+      expect(TODOS_LOS_FLUJOS, flujo.id).toContain(flujo);
+      expect(problemasDeFlujo(flujo), flujo.id).toEqual([]);
+    }
+  });
+
   it("los ids de flujo no se repiten entre las dos oleadas ni dentro de un recorrido", () => {
     const ids = TODOS_LOS_FLUJOS.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -268,8 +289,144 @@ describe("recorridos por paquete", () => {
     }
   });
 
+  it("el flujo de logística (sub-plan 11) es válido y va en los paquetes con Campo y logística", () => {
+    const flujo = FLUJOS_LOGISTICA.logistica;
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => p.ruta)).toEqual([
+      "/logistica/planeador",
+      "/logistica/ruta-del-dia",
+      "/logistica/monitor",
+    ]);
+    for (const paquete of PAQUETES) {
+      expect(recorridoDe(paquete.id).flujos, paquete.id).toEqual(
+        paquete.areas.includes("Campo y logística")
+          ? expect.arrayContaining([flujo])
+          : expect.not.arrayContaining([flujo]),
+      );
+    }
+    const citadas = recorridoDe("completo").flujos.flatMap((f) =>
+      f.pasos.map((p) => p.solucion),
+    );
+    expect(citadas).toEqual(
+      expect.arrayContaining([
+        "planeador-de-rutas",
+        "ruta-del-dia",
+        "logistica-con-mapa",
+      ]),
+    );
+  });
+
+  it("el flujo de la app de campo (sub-plan 11b) es válido y va en los paquetes con Campo y logística", () => {
+    const flujo = FLUJOS_APP_DE_CAMPO["app-de-campo"];
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => [p.ruta, p.usuarioId])).toEqual([
+      ["/logistica/reparto", "usr-017"],
+      ["/logistica/seguimiento", "usr-009"],
+      ["/logistica/asesores", "usr-010"],
+    ]);
+    expect(flujo.pasos.every((p) => p.porValidar)).toBe(true);
+    for (const paquete of PAQUETES) {
+      expect(recorridoDe(paquete.id).flujos, paquete.id).toEqual(
+        paquete.areas.includes("Campo y logística")
+          ? expect.arrayContaining([flujo])
+          : expect.not.arrayContaining([flujo]),
+      );
+    }
+    const citadas = recorridoDe("completo").flujos.flatMap((f) =>
+      f.pasos.map((p) => p.solucion),
+    );
+    expect(citadas).toEqual(
+      expect.arrayContaining(["app-de-reparto", "reparto-con-aviso", "app-de-asesores"]),
+    );
+  });
+
+  it("el flujo de recolección (sub-plan 11c) es válido y va en Constructora, Distribuidora, Servicios industriales y Completo", () => {
+    const flujo = FLUJOS_RECOLECCION.recoleccion;
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId])).toEqual([
+      ["/logistica/recoleccion", "rutas-de-recoleccion", "usr-009"],
+    ]);
+    expect(flujo.pasos.every((p) => p.porValidar)).toBe(true);
+    const conRecoleccion = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(conRecoleccion).toEqual([
+      "constructora",
+      "distribuidora",
+      "servicios-industriales",
+      "completo",
+    ]);
+    expect(
+      recorridoDe("completo").flujos.flatMap((f) => f.pasos.map((p) => p.solucion)),
+    ).toContain("rutas-de-recoleccion");
+  });
+
+  it("los flujos de la operación de plazas (sub-plan 12) son válidos; la cobranza de rentas va en Constructora, Plazas y Completo y el servicio a clientes en Plazas y Completo", () => {
+    const rentas = FLUJOS_OPERACION_DE_PLAZAS["cobranza-de-rentas"];
+    const servicio = FLUJOS_OPERACION_DE_PLAZAS["servicio-a-clientes"];
+    for (const [clave, flujo] of Object.entries(FLUJOS_OPERACION_DE_PLAZAS)) {
+      expect(flujo.id, clave).toBe(clave);
+      expect(problemasDeFlujo(flujo), flujo.id).toEqual([]);
+      expect(flujo.pasos.every((p) => p.porValidar)).toBe(true);
+    }
+    expect(
+      [...rentas.pasos, ...servicio.pasos].map((p) => [p.id, p.ruta, p.usuarioId]),
+    ).toEqual([
+      ["emitir", "/inmuebles/cobranza-de-rentas", "usr-003"],
+      ["cobrar", "/inmuebles/cobranza-de-rentas", "usr-003"],
+      ["avisar", "/inmuebles/cobranza-de-rentas", "usr-003"],
+      ["abrir-caso", "/inmuebles/servicio-a-clientes", "usr-015"],
+      ["escalar", "/inmuebles/servicio-a-clientes", "usr-015"],
+      ["tablero-de-plaza", "/inmuebles/tablero-de-plaza", "usr-009"],
+      ["comisiones", "/inmuebles/comisiones", "usr-009"],
+      ["campanas", "/inmuebles/campanas", "usr-009"],
+    ]);
+    const conRequisito = [...rentas.pasos, ...servicio.pasos].filter(
+      (p) => p.requiereTambien !== undefined,
+    );
+    expect(conRequisito.map((p) => [p.id, p.requiereTambien])).toEqual([
+      ["avisar", ["cobranza-automatica"]],
+      ["escalar", ["mantenimiento-de-equipo"]],
+    ]);
+    const paquetesCon = (flujo: FlujoDeRecorrido) =>
+      PAQUETES.filter((p) => recorridoDe(p.id).flujos.includes(flujo)).map((p) => p.id);
+    // Constructora prende la cobranza de rentas (C8.9), no el resto de la operación de plazas.
+    expect(paquetesCon(rentas)).toEqual(["constructora", "plazas", "completo"]);
+    expect(paquetesCon(servicio)).toEqual(["plazas", "completo"]);
+    expect(
+      recorridoDe("completo").flujos.flatMap((f) => f.pasos.map((p) => p.solucion)),
+    ).toContain("cobranza-de-rentas");
+  });
+
+  it("sin la cobranza automática solo se oculta el paso «avisar» de las rentas", () => {
+    const plazas = recorridoDe("plazas");
+    const pasosVisibles = (activas: readonly IdSolucion[]) =>
+      vistaDeRecorrido({ recorrido: plazas, activas, vistos: [], modulos: MODULOS })
+        .flujos.filter((f) => f.id === "cobranza-de-rentas")
+        .flatMap((f) => f.pasos.map((p) => p.paso.id));
+    const todas = [...disponibles];
+    expect(pasosVisibles(todas)).toEqual(["emitir", "cobrar", "avisar"]);
+    expect(pasosVisibles(todas.filter((id) => id !== "cobranza-automatica"))).toEqual([
+      "emitir",
+      "cobrar",
+    ]);
+  });
+
   it("el recorrido Completo cita toda solución con pantalla en el menú", () => {
     expect(solucionesSinPaso(recorridoDe("completo"))).toEqual([]);
+  });
+
+  it("cada paquete tiene un paso de cada solución de la oleada 3 que prende", () => {
+    const oleada = new Set(SOLUCIONES_OLEADA_3);
+    for (const paquete of PAQUETES) {
+      const prendidas = new Set(solucionesDePaquete(paquete.id, MODULOS));
+      expect(
+        solucionesSinPaso(recorridoDe(paquete.id)).filter(
+          (id) => oleada.has(id) && prendidas.has(id),
+        ),
+        paquete.id,
+      ).toEqual([]);
+    }
   });
 
   it("un recorrido Completo sin un flujo deja soluciones sin paso", () => {
@@ -279,5 +436,148 @@ describe("recorridos por paquete", () => {
       flujos: completo.flujos.filter((f) => f.id !== "proveedor"),
     };
     expect(solucionesSinPaso(sinProveedor)).toEqual(["portal-de-proveedores"]);
+  });
+
+  it("los flujos de espacios y del portal del cliente (sub-plan 12b) son válidos, con un paso por pantalla nueva", () => {
+    const oficinas = FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE["oficinas-y-salas"];
+    const cliente = FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE["app-del-cliente"];
+    for (const [clave, flujo] of Object.entries(FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE)) {
+      expect(flujo.id, clave).toBe(clave);
+      expect(problemasDeFlujo(flujo), flujo.id).toEqual([]);
+      expect(flujo.pasos.every((p) => p.porValidar)).toBe(true);
+    }
+    expect(oficinas.pasos.map((p) => [p.ruta, p.usuarioId])).toEqual([
+      ["/espacios/plano", "usr-009"],
+      ["/espacios/oficinas", "usr-009"],
+      ["/espacios/recepcion", "usr-009"],
+    ]);
+    expect(cliente.pasos.map((p) => [p.ruta, p.usuarioId, p.requiereTambien])).toEqual([
+      ["/portales/cliente", "usr-018", ["erp-de-plazas"]],
+      [
+        "/portales/cliente/rentas",
+        "usr-018",
+        ["cobranza-de-rentas", "pagos-y-conciliacion"],
+      ],
+      ["/portales/cliente/estado-de-cuenta", "usr-018", ["credito-y-estado-de-cuenta"]],
+      ["/portales/cliente/casos", "usr-018", ["erp-de-plazas"]],
+      ["/portales/cliente/salas", "usr-018", ["plano-de-espacios"]],
+    ]);
+    const paquetesCon = (flujo: FlujoDeRecorrido) =>
+      PAQUETES.filter((p) => recorridoDe(p.id).flujos.includes(flujo)).map((p) => p.id);
+    expect(paquetesCon(oficinas)).toEqual(["constructora", "plazas", "completo"]);
+    expect(paquetesCon(cliente)).toEqual(["plazas", "completo"]);
+    expect(
+      recorridoDe("completo").flujos.flatMap((f) => f.pasos.map((p) => p.solucion)),
+    ).toEqual(
+      expect.arrayContaining([
+        "plano-de-espacios",
+        "alta-de-espacio",
+        "recepcion-y-check-in",
+        "app-del-cliente",
+      ]),
+    );
+  });
+
+  it("el flujo del punto de venta (sub-plan 14) es válido, con un paso por pantalla nueva, y lo traen Distribuidora y Completo", () => {
+    const flujo = FLUJOS_PUNTO_DE_VENTA["punto-de-venta"];
+    expect(flujo.id).toBe("punto-de-venta");
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => [p.ruta, p.usuarioId])).toEqual([
+      ["/punto-de-venta/caja", "usr-019"],
+      ["/punto-de-venta/mostrador", "usr-019"],
+      ["/punto-de-venta/venta-rapida", "usr-019"],
+      ["/punto-de-venta/caja", "usr-019"],
+      ["/punto-de-venta/balanceo", "usr-009"],
+    ]);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual(["distribuidora", "completo"]);
+  });
+
+  it("el flujo de comercio exterior (sub-plan 15) es válido, con un paso por pantalla nueva, y lo traen los paquetes con Campo y logística, no Plazas", () => {
+    const flujo = FLUJOS_COMERCIO_EXTERIOR["comercio-exterior"];
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId])).toEqual([
+      ["/comercio-exterior/embarques", "embarques", "usr-006"],
+      ["/comercio-exterior/expedientes", "expedientes-aduanales", "usr-006"],
+      ["/comercio-exterior/costos", "costos-logisticos", "usr-003"],
+    ]);
+    expect(flujo.pasos.map((p) => p.porValidar === true)).toEqual([false, true, true]);
+    const pasos: readonly PasoDeRecorrido[] = flujo.pasos;
+    expect(pasos.every((p) => p.requiereTambien === undefined)).toBe(true);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual([
+      "constructora",
+      "distribuidora",
+      "servicios-industriales",
+      "completo",
+    ]);
+    expect(recorridoDe("plazas").flujos.some((f) => f.id === flujo.id)).toBe(false);
+    const delCompleto = recorridoDe("completo").flujos.flatMap((f) =>
+      f.pasos.map((p) => p.solucion),
+    );
+    expect(delCompleto).toEqual(
+      expect.arrayContaining(["embarques", "expedientes-aduanales", "costos-logisticos"]),
+    );
+  });
+
+  it("los flujos de servicios (sub-plan 16) son válidos, con un paso por pantalla nueva, en los paquetes que traen cada solución", () => {
+    for (const [clave, flujo] of Object.entries(FLUJOS_SERVICIOS)) {
+      expect(flujo.id).toBe(clave);
+      expect(problemasDeFlujo(flujo), clave).toEqual([]);
+    }
+    expect(
+      FLUJOS_SERVICIOS.servicios.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId]),
+    ).toEqual([
+      ["/proyectos/servicios", "servicios-activos", "usr-001"],
+      ["/proyectos/expedientes", "expediente-por-servicio", "usr-001"],
+      ["/proyectos/riesgo", "riesgo-economico", "usr-001"],
+    ]);
+    expect(
+      FLUJOS_SERVICIOS.eficiencia.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId]),
+    ).toEqual([["/tablero/eficiencia", "eficiencia-semanal", "usr-001"]]);
+    const paquetesCon = (flujo: FlujoDeRecorrido) =>
+      PAQUETES.filter((p) => recorridoDe(p.id).flujos.includes(flujo)).map((p) => p.id);
+    expect(paquetesCon(FLUJOS_SERVICIOS.servicios)).toEqual([
+      "constructora",
+      "servicios-industriales",
+      "completo",
+    ]);
+    expect(paquetesCon(FLUJOS_SERVICIOS.eficiencia)).toEqual([
+      "constructora",
+      "distribuidora",
+      "plazas",
+      "completo",
+    ]);
+    const delCompleto = recorridoDe("completo").flujos.flatMap((f) =>
+      f.pasos.map((p) => p.solucion),
+    );
+    expect(delCompleto).toEqual(
+      expect.arrayContaining([
+        "servicios-activos",
+        "expediente-por-servicio",
+        "riesgo-economico",
+        "eficiencia-semanal",
+      ]),
+    );
+  });
+
+  it("el flujo de personal (sub-plan 16b) es válido, con un paso por pantalla nueva, y lo traen Servicios industriales y Completo", () => {
+    const flujo = FLUJOS_PERSONAL.personal;
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId])).toEqual([
+      ["/personal/plantilla", "personal-y-capacitacion", "usr-001"],
+      ["/personal/capacitacion", "personal-y-capacitacion", "usr-001"],
+      ["/personal/capacitacion", "personal-y-capacitacion", "usr-015"],
+    ]);
+    expect(flujo.pasos.every((p) => p.porValidar === true)).toBe(true);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual(["servicios-industriales", "completo"]);
+    expect(recorridoDe("constructora").flujos.some((f) => f.id === flujo.id)).toBe(false);
   });
 });

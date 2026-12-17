@@ -49,6 +49,8 @@ export {
 } from "./dominio/cartera";
 
 export {
+  bancosParaCuenta,
+  nombreDeBanco,
   saldoAlDia,
   saldoBancosAlDia,
   saldoDeCuenta,
@@ -103,6 +105,7 @@ export {
 
 export {
   estadoDeLiga,
+  montoAPagarDeLiga,
   urlDeLiga,
   type EstadoLiga,
   type LigaDePago,
@@ -117,6 +120,7 @@ export {
   conciliarDepositos,
   crearLigaDePago,
   enviarLigaDePago,
+  pagarLigaDeDemostracion,
   type ResumenConciliacion,
 } from "./datos/servicios-pagos";
 
@@ -154,6 +158,10 @@ export {
 /* Cierre diario del asesor (sub-plan 07; diseño propio, por validar con Allan). */
 
 export {
+  diferenciaDeEfectivo,
+  esCobroDeAsesor,
+  esperadoPorMetodo,
+  totalEsperado,
   type CierreDiario,
   type EsperadoPorMetodo,
   type EstadoCierre,
@@ -170,7 +178,15 @@ export {
 
 /* Cobranza multiforma y tickets (sub-plan 07; diseño propio, por validar con Allan). */
 
-export { FORMAS_DE_COBRO, type DatosDeCobro, type FormaDeCobro } from "./dominio/cobro";
+export {
+  ETIQUETA_FORMA_DE_COBRO,
+  FORMAS_DE_COBRO,
+  cambioDeEfectivo,
+  validarCobro,
+  type DatosDeCobro,
+  type FormaDeCobro,
+  type Validacion,
+} from "./dominio/cobro";
 
 export { type TicketDeCobro } from "./dominio/ticket";
 
@@ -181,6 +197,14 @@ export {
   reimprimirTicket,
   type EntradaCobroMultiforma,
 } from "./datos/servicios-cobranza";
+
+export {
+  COBRO_VACIO,
+  datosDeFormulario,
+  FORMA_DE_COBRO_VACIA,
+  type CamposDeFormaDeCobro,
+  type CobroFormulario,
+} from "./cobranza/esquemas";
 
 /* Crédito: líneas y solicitudes (sub-plan 09 del catálogo 88; diseño propio, por validar con Allan). */
 
@@ -198,6 +222,15 @@ export {
 
 export { repoLineasDeCredito } from "./datos/repositorios-credito";
 
+/* Estado de cuenta del cliente (sub-plan 09); lo lee el portal del cliente (12b). */
+
+export {
+  estadoDeCuentaDeCliente,
+  type EstadoDeCuentaCliente,
+  type MovimientoDeEstado,
+  type TipoMovimientoEstado,
+} from "./dominio/estado-de-cuenta";
+
 export {
   enviarEstadoDeCuenta,
   exigirCreditoDeVenta,
@@ -207,15 +240,22 @@ export {
 /* Cobranza automática (sub-plan 09 del catálogo 88). */
 
 export {
+  ETIQUETA_ETAPA_GESTION,
+  TONO_ETAPA_GESTION,
+  etapaDeGestion,
+  tableroDeCartera,
   type EnvioDeCobranza,
+  type EstadoEnvio,
   type EtapaDeGestion,
   type ReglaDeCobranza,
+  type TarjetaDeCartera,
 } from "./dominio/cobranza";
 
 export { repoEnviosCobranza } from "./datos/repositorios-cobranza-automatica";
 
 export {
   ejecutarCobranza,
+  textoDeResumenCobranza,
   type ResultadoCobranza,
 } from "./datos/servicios-cobranza-automatica";
 

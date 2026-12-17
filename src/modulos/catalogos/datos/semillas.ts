@@ -15,6 +15,7 @@ import type {
   Proveedor,
   Unidad,
 } from "../dominio/tipos";
+import { RFC_PUBLICO_EN_GENERAL } from "../identidad/dominio/coincidencia";
 
 /*
  * Semillas de los catálogos: puras y deterministas. Cada una crea su propio
@@ -218,6 +219,31 @@ const DIAS_CREDITO_CLIENTE = [0, 15, 30, 30, 45, 60, 90] as const;
 
 /** Vendedor de la sucursal de Guadalajara: sus clientes llevan lada 33. */
 const VENDEDOR_GUADALAJARA = "usr-012";
+
+/**
+ * Id del cliente «Público en general» de las ventas de mostrador (sub-plan 13
+ * del catálogo 88): no acumula puntos. Lo siembra el punto de venta (14).
+ */
+export const ID_CLIENTE_PUBLICO_EN_GENERAL = "cli-publico-general";
+
+/**
+ * Cliente «Público en general» de las ventas de mostrador (sub-plan 14,
+ * decisión 4). Va aparte de `semillaClientes`: otras semillas recorren esa
+ * lista por índice y un cliente más movería sus datos calibrados.
+ */
+export function clientePublicoEnGeneral(hoy: FechaISO): Cliente {
+  const creadoEn = momento(sumarMeses(hoy, -24));
+  return {
+    id: ID_CLIENTE_PUBLICO_EN_GENERAL,
+    nombre: "Público en general",
+    rfc: RFC_PUBLICO_EN_GENERAL,
+    tipoPersona: tipoPersonaDeRfc(RFC_PUBLICO_EN_GENERAL),
+    diasCredito: 0,
+    activo: true,
+    creadoEn,
+    actualizadoEn: creadoEn,
+  };
+}
 
 export function semillaClientes(hoy: FechaISO): Cliente[] {
   const prng = crearPrng(SEMILLA_CLIENTES);

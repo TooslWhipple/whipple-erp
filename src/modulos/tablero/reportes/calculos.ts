@@ -15,16 +15,11 @@ import {
   ventasPorVendedor,
 } from "@/modulos/ventas";
 import { redondearCentavos, sumar } from "@/nucleo/dinero";
-import { finDeMes, inicioDeMes, sumarMeses } from "@/nucleo/fechas";
+import { finDeMes, inicioDeMes, mesesDelPeriodo, sumarMeses } from "@/nucleo/fechas";
 import { formatFecha, formatMesAnio } from "@/nucleo/formato";
 import type { FechaISO } from "@/nucleo/tipos";
 
-import {
-  ETIQUETA_SEMAFORO,
-  flujoPorMes,
-  mesesDelPeriodo,
-  pagosConMoneda,
-} from "../tablero/agregados";
+import { ETIQUETA_SEMAFORO, flujoPorMes, pagosConMoneda } from "../tablero/agregados";
 import type {
   DatosReporte,
   FiltroReporte,

@@ -40,6 +40,7 @@ export {
 } from "./datos/repositorios";
 
 export {
+  ID_CLIENTE_PUBLICO_EN_GENERAL,
   semillaCategorias,
   semillaClientes,
   semillaProductos,

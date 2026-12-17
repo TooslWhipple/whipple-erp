@@ -71,9 +71,15 @@ export interface CoberturaCombinada {
   sugerida: number;
 }
 
-/** Consumo: salida de origen `MANUAL` (a proyecto). Traspasos y ajustes no lo son. */
+/**
+ * Consumo: salida de origen `MANUAL` (a proyecto) o `VENTA` (venta de
+ * mostrador). Traspasos y ajustes no lo son.
+ */
 export function esConsumo(movimiento: MovimientoInventario): boolean {
-  return movimiento.tipo === "SALIDA" && movimiento.origen === "MANUAL";
+  return (
+    movimiento.tipo === "SALIDA" &&
+    (movimiento.origen === "MANUAL" || movimiento.origen === "VENTA")
+  );
 }
 
 /** Primer día que cuenta en la ventana de consumo que termina hoy. */

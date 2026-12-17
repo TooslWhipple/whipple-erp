@@ -9,8 +9,8 @@ import {
   SectionCard,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useMutacion } from "@/nucleo/datos/hooks";
 import { formatFecha } from "@/nucleo/formato";
@@ -146,10 +146,7 @@ export function PanelCredito({
             </p>
           </div>
         </SectionCard>
-        <SectionCard
-          titulo="Validaciones automáticas"
-          extra={<Badge variant="outline">Conexión de demostración</Badge>}
-        >
+        <SectionCard titulo="Validaciones automáticas" extra={<InsigniaDemostracion />}>
           <ul className="flex flex-col gap-2 text-sm">
             {validaciones.map((validacion) => (
               <li

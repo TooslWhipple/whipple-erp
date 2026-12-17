@@ -16,8 +16,8 @@ import {
   SegmentedControl,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { repoClientes } from "@/modulos/catalogos";
 import { RAIZ_CONSULTAS, useLista, useMutacion } from "@/nucleo/datos/hooks";
@@ -232,7 +232,7 @@ export function PantallaConciliacion({ idInicial }: { idInicial?: string }) {
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-borde bg-superficie px-4 py-3">
             <div className="flex flex-col gap-1 text-sm">
               <span>
-                <Badge variant="outline">Conexión de demostración</Badge>
+                <InsigniaDemostracion />
               </span>
               <span className="text-texto-secundario">
                 STP simulado: cada cliente tiene una CLABE virtual por cuenta bancaria y

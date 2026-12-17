@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   agruparPuntos,
   coordenadasCercanas,
+  distanciaKm,
   limitesDe,
   radioAgrupacionGrados,
   type PuntoMapa,
@@ -86,5 +87,26 @@ describe("limitesDe", () => {
       { lat: 20, lng: -103 },
       { lat: 25, lng: -100 },
     ]);
+  });
+});
+
+describe("distanciaKm", () => {
+  const GUADALAJARA = { lat: 20.67, lng: -103.35 };
+
+  it("de Monterrey a Guadalajara da unos 637 km en línea recta", () => {
+    const km = distanciaKm(MONTERREY, GUADALAJARA);
+    expect(km).toBeGreaterThan(630);
+    expect(km).toBeLessThan(645);
+  });
+
+  it("de un punto a sí mismo es cero y es simétrica", () => {
+    expect(distanciaKm(MONTERREY, MONTERREY)).toBe(0);
+    expect(distanciaKm(MONTERREY, GUADALAJARA)).toBe(distanciaKm(GUADALAJARA, MONTERREY));
+  });
+
+  it("entre puntos antípodas da un número finito cercano a 20 000 km", () => {
+    const km = distanciaKm({ lat: 0, lng: 0 }, { lat: 0, lng: 180 });
+    expect(Number.isFinite(km)).toBe(true);
+    expect(km).toBeCloseTo(Math.PI * 6371, 0);
   });
 });

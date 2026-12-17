@@ -15,8 +15,8 @@ import {
   SectionCard,
   StatusChip,
   Timeline,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { repoProveedores } from "@/modulos/catalogos";
 import { repoAlmacenes } from "@/modulos/inventario";
@@ -217,7 +217,7 @@ export function PantallaPedidos({ idInicial }: { idInicial?: string }) {
 
       <SectionCard
         titulo="Rastreo automático de pedidos"
-        extra={<Badge variant="outline">Conexión de demostración</Badge>}
+        extra={<InsigniaDemostracion />}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-texto-secundario">

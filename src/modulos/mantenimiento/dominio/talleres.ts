@@ -212,6 +212,18 @@ export function filasDeTaller(
     .sort((a, b) => b.dias - a.dias);
 }
 
+/**
+ * Renta diaria de un activo: la tarifa de su tipo. Una pieza suelta o un
+ * tipo sin tarifa valen 0. Una sola regla para el riesgo de Talleres y el
+ * riesgo económico de proyectos.
+ */
+export function tarifaDeActivo(
+  activo: Pick<Activo, "tipoClave" | "componenteClave">,
+  tipos: readonly TipoDeEquipo[],
+): number {
+  return esComponente(activo) ? 0 : (tipoDe(tipos, activo.tipoClave).tarifaDiaria ?? 0);
+}
+
 export interface ResumenTaller {
   equipos: number;
   antiguedadPromedio: number;
@@ -235,12 +247,7 @@ export function resumenDeTaller(
     antiguedadPromedio: filas.length === 0 ? 0 : Math.round(total / filas.length),
     mas30: filas.filter((f) => f.dias > DIAS_AMARILLO).length,
     mas60: filas.filter((f) => f.dias > DIAS_ROJO).length,
-    riesgoDiario: filas
-      .filter((f) => !esComponente(f.activo))
-      .reduce(
-        (suma, f) => suma + (tipoDe(tipos, f.activo.tipoClave).tarifaDiaria ?? 0),
-        0,
-      ),
+    riesgoDiario: filas.reduce((suma, f) => suma + tarifaDeActivo(f.activo, tipos), 0),
   };
 }
 

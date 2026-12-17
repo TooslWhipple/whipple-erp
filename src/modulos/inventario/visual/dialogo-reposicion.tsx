@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 
-import { CampoFormulario, MoneyAmount } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
+import { CampoFormulario, MoneyAmount, InsigniaDemostracion } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -76,7 +75,7 @@ export function DialogoReposicion({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">Conexión de demostración</Badge>
+          <InsigniaDemostracion />
           <span className="text-sm text-texto-secundario">
             Predicción simulada con el consumo real de la demo.
           </span>

@@ -14,8 +14,8 @@ import {
   PageHeader,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -192,7 +192,7 @@ export function PantallaAvisos({ clienteInicial }: { clienteInicial?: string }) 
         descripcion="Cada aviso es un borrador que sale de una plantilla con los datos del documento: lo revisas, lo ajustas y lo envías tú; nada sale solo. Las plantillas y sus eventos son diseño propio, por validar con Allan."
         acciones={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">Conexión de demostración</Badge>
+            <InsigniaDemostracion />
             <SoloConPermiso permiso="ventas.avisos.editar">{botonNuevo}</SoloConPermiso>
           </div>
         }

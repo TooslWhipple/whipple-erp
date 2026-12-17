@@ -19,6 +19,16 @@ export const IDS_VENDEDORES_DEMO: readonly string[] = [
   "usr-012",
 ];
 
+/**
+ * El cliente del portal del cliente (`usr-018`, sub-plan 12b): el primero, por
+ * id, que es titular de un contrato de local `VIGENTE` que factura
+ * (`contratoFactura` de inmuebles, sub-plan 12), así siempre tiene rentas.
+ * Se midió con `semillaContratos` y `CONTRATOS_QUE_FACTURAN`: es el titular de
+ * `ctr-0110` (`suc-001`). Lo comprueba la prueba de esta semilla; la semilla
+ * de espacios le da además una oficina rentada.
+ */
+export const ID_CLIENTE_DEMO_DEL_PORTAL = "cli-0002";
+
 function momento(hoy: FechaISO): string {
   return `${hoy}T08:00:00`;
 }
@@ -78,7 +88,10 @@ export interface DefinicionRol {
   sinPermisos?: readonly string[];
 }
 
-/** Los tres permisos de Mi bandeja: todos los roles con patrones menos el contratista y el proveedor. */
+/**
+ * Los tres permisos de Mi bandeja: todos los roles con patrones menos el
+ * contratista, el proveedor, el operador de reparto y el cliente del portal.
+ */
 const BANDEJA: readonly string[] = [
   "bandeja.pendientes.ver",
   "bandeja.alertas.ver",
@@ -103,6 +116,16 @@ const OPERACION_MANTENIMIENTO: readonly string[] = [
   "mantenimiento.activos.editar",
   "mantenimiento.activos.avisar",
   "mantenimiento.renta.ver",
+];
+
+/**
+ * Consulta de servicios contratados (sub-plan 16): ven servicios activos,
+ * expedientes y riesgo económico sin crear servicios ni operar expedientes.
+ */
+const CONSULTA_DE_SERVICIOS: readonly string[] = [
+  "proyectos.servicios.ver",
+  "proyectos.expedientes.ver",
+  "proyectos.riesgo.ver",
 ];
 
 /**
@@ -161,6 +184,12 @@ export const ROLES: readonly DefinicionRol[] = [
       "mantenimiento.presupuestos.editar",
       "mantenimiento.sobregiros.ver",
       "mantenimiento.sobregiros.autorizar",
+      // Cobranza de rentas; las comisiones solo las ve (sub-plan 12).
+      "inmuebles.rentas.ver",
+      "inmuebles.rentas.operar",
+      "inmuebles.comisiones.ver",
+      // Consulta los costos logísticos de la importación (sub-plan 15).
+      "comercio-exterior.costos.ver",
     ],
   },
   {
@@ -198,9 +227,13 @@ export const ROLES: readonly DefinicionRol[] = [
       "tablero.tablero.ver",
       ...BANDEJA,
       ...OPERACION_MANTENIMIENTO,
+      "logistica.*",
+      // Embarques, expedientes aduanales y costos de la importación (sub-plan 15).
+      "comercio-exterior.*",
     ],
     // Pide las órdenes de compra sugeridas; las autorizan Dirección y Administración.
-    sinPermisos: ["inventario.reposicion.autorizar"],
+    // La entrega la marca el operador de reparto (sub-plan 11b).
+    sinPermisos: ["inventario.reposicion.autorizar", "logistica.reparto.operar"],
   },
   {
     id: "rol-control-obra",
@@ -215,6 +248,9 @@ export const ROLES: readonly DefinicionRol[] = [
       "obra.estimaciones.ver",
       "obra.estimaciones.autorizar",
       "obra.licitaciones.*",
+      // Consulta licitaciones de venta y contratos marco; los opera Comercial (sub-plan 13b).
+      "obra.licitaciones-de-venta.ver",
+      "obra.contratos-marco.ver",
       "proyectos.proyectos.*",
       "catalogos.proveedores.ver",
       "catalogos.clientes.ver",
@@ -224,6 +260,7 @@ export const ROLES: readonly DefinicionRol[] = [
       ...BANDEJA,
       "mapas.*",
       ...OPERACION_MANTENIMIENTO,
+      ...CONSULTA_DE_SERVICIOS,
     ],
   },
   {
@@ -283,7 +320,25 @@ export const ROLES: readonly DefinicionRol[] = [
       "inmuebles.terrenos.editar",
       "inmuebles.lotes.ver",
       "inmuebles.lotes.operar",
+      // Operación de plazas: configura comisiones y campañas (sub-plan 12).
+      "inmuebles.tablero-de-plaza.ver",
+      "inmuebles.casos.ver",
+      "inmuebles.campanas.ver",
+      "inmuebles.campanas.editar",
+      "inmuebles.comisiones.ver",
+      "inmuebles.comisiones.configurar",
+      "logistica.*",
+      // Espacios: plano, oficinas y recepción (sub-plan 12b).
+      "espacios.*",
+      // Licitaciones de venta y contratos marco: decide, escanea y liga (sub-plan 13b).
+      "obra.licitaciones-de-venta.*",
+      "obra.contratos-marco.*",
+      // Punto de venta: cajas, mostrador, venta rápida y balanceo (sub-plan 14).
+      "punto-de-venta.*",
     ],
+    // Supervisa y avisa al cliente; la entrega la marca el operador de reparto (sub-plan 11b).
+    // El segundo nivel del descuento del cotizador es de Dirección (sub-plan 13).
+    sinPermisos: ["logistica.reparto.operar", "ventas.cotizador.autorizar-direccion"],
   },
   {
     id: "rol-vendedor",
@@ -323,6 +378,21 @@ export const ROLES: readonly DefinicionRol[] = [
       "inmuebles.contratos.ver",
       "inmuebles.terrenos.ver",
       "inmuebles.lotes.ver",
+      // Operación de plazas: consulta, sin comisiones (sub-plan 12).
+      "inmuebles.tablero-de-plaza.ver",
+      "inmuebles.casos.ver",
+      "inmuebles.campanas.ver",
+      // Su ruta del día: verla, armarla, marcar visitas y pedir gasolina (sub-plan 11).
+      "logistica.ruta-del-dia.*",
+      // Su app de asesores: pedido, cobranza y cierre en ruta (sub-plan 11b).
+      "logistica.asesores.*",
+      // Cotizador, descuentos especiales, promociones y puntos: usa y consulta (sub-plan 13).
+      "ventas.cotizador.ver",
+      "ventas.cotizador.crear",
+      "ventas.descuentos.ver",
+      "ventas.descuentos.solicitar",
+      "ventas.promociones.ver",
+      "ventas.puntos.ver",
     ],
   },
   {
@@ -339,7 +409,17 @@ export const ROLES: readonly DefinicionRol[] = [
     descripcion: "Órdenes, talleres, activos y equipos en renta de su sucursal.",
     alcance: "SUCURSAL",
     rutaInicial: "/mantenimiento/ordenes",
-    patrones: [...OPERACION_MANTENIMIENTO, ...BANDEJA],
+    patrones: [
+      ...OPERACION_MANTENIMIENTO,
+      ...BANDEJA,
+      // Atiende los casos de servicio a clientes y los escala (sub-plan 12).
+      "inmuebles.casos.ver",
+      "inmuebles.casos.crear",
+      "inmuebles.casos.atender",
+      ...CONSULTA_DE_SERVICIOS,
+      // Ve la capacitación y las certificaciones por vencer de su gente, sin sueldos (sub-plan 16b).
+      "personal.capacitacion.ver",
+    ],
   },
   {
     id: "rol-proveedor",
@@ -356,6 +436,49 @@ export const ROLES: readonly DefinicionRol[] = [
       "portales.proveedor-catalogo.ver",
       "portales.proveedor-facturas.ver",
       "portales.proveedor-estado-de-cuenta.ver",
+    ],
+  },
+  {
+    id: "rol-operador-campo",
+    nombre: "Operador de reparto",
+    descripcion:
+      "Recorre su ruta de reparto desde la app: evidencia, firma de recibido y entrega de cada parada.",
+    alcance: "SUCURSAL",
+    rutaInicial: "/logistica/reparto",
+    patrones: ["logistica.reparto.ver", "logistica.reparto.operar"],
+  },
+  {
+    id: "rol-cliente-portal",
+    nombre: "Cliente",
+    descripcion:
+      "Ve en su app sus locales y oficinas, paga sus rentas por liga, consulta su estado de cuenta, reporta casos y reserva salas.",
+    alcance: "SUCURSAL",
+    rutaInicial: "/portales/cliente",
+    patrones: [
+      "portales.cliente-inicio.ver",
+      "portales.cliente-rentas.ver",
+      "portales.cliente-rentas.pagar",
+      "portales.cliente-estado-de-cuenta.ver",
+      "portales.cliente-casos.ver",
+      "portales.cliente-casos.crear",
+      "portales.cliente-salas.ver",
+      "portales.cliente-salas.reservar",
+    ],
+  },
+  {
+    id: "rol-cajero",
+    nombre: "Cajero",
+    descripcion:
+      "Abre y corta su caja, vende en el mostrador y en la venta rápida de su sucursal.",
+    alcance: "SUCURSAL",
+    rutaInicial: "/punto-de-venta/caja",
+    // Sin dar de alta cajas ni balancear tiendas (sub-plan 14); con bandeja, como el personal interno.
+    patrones: [
+      "punto-de-venta.caja.ver",
+      "punto-de-venta.caja.operar",
+      "punto-de-venta.mostrador.*",
+      "punto-de-venta.venta-rapida.*",
+      ...BANDEJA,
     ],
   },
 ];
@@ -384,7 +507,7 @@ type DefinicionUsuario = Pick<
   Usuario,
   "id" | "nombre" | "cargo" | "rolId" | "sucursalId"
 > &
-  Partial<Pick<Usuario, "esVendedor" | "proveedorId">>;
+  Partial<Pick<Usuario, "esVendedor" | "proveedorId" | "clienteId">>;
 
 const USUARIOS: readonly DefinicionUsuario[] = [
   {
@@ -504,6 +627,28 @@ const USUARIOS: readonly DefinicionUsuario[] = [
     rolId: "rol-proveedor",
     sucursalId: "suc-001",
     proveedorId: "prov-0004",
+  },
+  {
+    id: "usr-017",
+    nombre: "Óscar Ibarra Treviño",
+    cargo: "Operador de reparto",
+    rolId: "rol-operador-campo",
+    sucursalId: "suc-001",
+  },
+  {
+    id: "usr-018",
+    nombre: "Lucía Garza Montemayor",
+    cargo: "Arrendataria",
+    rolId: "rol-cliente-portal",
+    sucursalId: "suc-001",
+    clienteId: ID_CLIENTE_DEMO_DEL_PORTAL,
+  },
+  {
+    id: "usr-019",
+    nombre: "Diana Robles Cantú",
+    cargo: "Cajera",
+    rolId: "rol-cajero",
+    sucursalId: "suc-001",
   },
 ];
 

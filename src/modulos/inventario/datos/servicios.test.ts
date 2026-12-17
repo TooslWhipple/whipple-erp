@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { repoProductos } from "@/modulos/catalogos";
+import { conContextoDatos } from "@/nucleo/datos/contexto";
 import { prepararDatosDePrueba } from "@/nucleo/datos/pruebas";
+import { ErrorDeNegocio } from "@/nucleo/tipos";
 
 import { existenciaDe, existencias } from "../dominio/existencias";
 import type { Almacen } from "../dominio/tipos";
@@ -12,7 +14,10 @@ import {
   reactivarAlmacen,
   registrarAjuste,
   registrarEntrada,
+  registrarEnvioEntreSucursales,
+  registrarRecepcionEntreSucursales,
   registrarSalida,
+  registrarSalidaDeVenta,
   traspasar,
 } from "./servicios";
 
@@ -192,6 +197,164 @@ describe("movimientos", () => {
         cantidad: 1,
       }),
     ).rejects.toThrow("Selecciona una sucursal para operar.");
+  });
+});
+
+describe("salida por venta", () => {
+  it("una venta de 2 piezas baja la existencia con origen VENTA y el id de la factura", async () => {
+    const { productoId, cantidad, almacen } = await conExistencia();
+    const antes = await existenciaActual(productoId, almacen.id);
+    const salida = await registrarSalidaDeVenta({
+      productoId,
+      almacenId: almacen.id,
+      cantidad: 2,
+      facturaId: "fac-0099",
+      referencia: "VM VM-2026-0001",
+    });
+    expect(salida).toMatchObject({
+      tipo: "SALIDA",
+      origen: "VENTA",
+      origenId: "fac-0099",
+      referencia: "VM VM-2026-0001",
+      sucursalId: almacen.sucursalId,
+    });
+    expect(salida.proyectoId).toBeUndefined();
+    expect(salida.costoUnitario).toBeCloseTo(antes.costoPromedio, 6);
+    expect((await existenciaActual(productoId, almacen.id)).cantidad).toBe(cantidad - 2);
+  });
+
+  it("vender más de lo que hay o un producto no inventariable se rechaza sin dejar movimiento", async () => {
+    const { productoId, cantidad, almacen } = await conExistencia();
+    const servicio = (await repoProductos.listar()).find((p) => !p.inventariable);
+    if (!servicio) throw new Error("Sin servicios en el catálogo.");
+    const antes = (await repoMovimientosInventario.listarTodas()).length;
+    const venta = { almacenId: almacen.id, facturaId: "fac-1", referencia: "VM 1" };
+    await expect(
+      registrarSalidaDeVenta({ ...venta, productoId, cantidad: cantidad + 1 }),
+    ).rejects.toThrow(ErrorDeNegocio);
+    await expect(
+      registrarSalidaDeVenta({ ...venta, productoId: servicio.id, cantidad: 1 }),
+    ).rejects.toThrow(/no es inventariable/);
+    expect((await repoMovimientosInventario.listarTodas()).length).toBe(antes);
+  });
+});
+
+describe("traspaso entre sucursales", () => {
+  it("el envío baja el origen sin subir el destino hasta la recepción, que entra al mismo costo", async () => {
+    const { productoId, cantidad, almacen } = await conExistencia();
+    const guadalajara = await almacenDe("suc-002", false);
+    const antesDestino = await existenciaActual(productoId, guadalajara.id);
+    const enviadas = Math.min(5, cantidad);
+    const envio = await registrarEnvioEntreSucursales({
+      productoId,
+      almacenOrigenId: almacen.id,
+      almacenDestinoId: guadalajara.id,
+      cantidad: enviadas,
+      referencia: "TSU-2026-0001",
+    });
+    expect(envio).toMatchObject({
+      tipo: "SALIDA",
+      origen: "TRASPASO",
+      almacenContraparteId: guadalajara.id,
+      referencia: "TSU-2026-0001",
+    });
+    expect((await existenciaActual(productoId, almacen.id)).cantidad).toBe(
+      cantidad - enviadas,
+    );
+    expect((await existenciaActual(productoId, guadalajara.id)).cantidad).toBe(
+      antesDestino.cantidad,
+    );
+
+    const entrada = await conContextoDatos({ sucursalActivaId: "suc-002" }, () =>
+      registrarRecepcionEntreSucursales({
+        productoId,
+        almacenOrigenId: almacen.id,
+        almacenDestinoId: guadalajara.id,
+        cantidad: enviadas,
+        referencia: "TSU-2026-0001",
+        costoUnitario: envio.costoUnitario,
+      }),
+    );
+    expect(entrada).toMatchObject({
+      tipo: "ENTRADA",
+      origen: "TRASPASO",
+      almacenContraparteId: almacen.id,
+      referencia: "TSU-2026-0001",
+      costoUnitario: envio.costoUnitario,
+      sucursalId: "suc-002",
+    });
+    expect((await existenciaActual(productoId, guadalajara.id)).cantidad).toBe(
+      antesDestino.cantidad + enviadas,
+    );
+  });
+
+  it("un envío a la misma sucursal o una recepción fuera de la sucursal activa se rechazan", async () => {
+    const { productoId, almacen } = await conExistencia();
+    const obra = await almacenDe("suc-001", true);
+    const guadalajara = await almacenDe("suc-002", false);
+    const antes = (await repoMovimientosInventario.listarTodas()).length;
+    await expect(
+      registrarEnvioEntreSucursales({
+        productoId,
+        almacenOrigenId: almacen.id,
+        almacenDestinoId: obra.id,
+        cantidad: 1,
+        referencia: "TSU-1",
+      }),
+    ).rejects.toThrow(/usa Traspasos entre almacenes/);
+    await expect(
+      registrarEnvioEntreSucursales({
+        productoId,
+        almacenOrigenId: almacen.id,
+        almacenDestinoId: "alm-no-existe",
+        cantidad: 1,
+        referencia: "TSU-1",
+      }),
+    ).rejects.toThrow("No se encontró el almacén de destino.");
+    await expect(
+      registrarRecepcionEntreSucursales({
+        productoId,
+        almacenOrigenId: almacen.id,
+        almacenDestinoId: guadalajara.id,
+        cantidad: 1,
+        referencia: "TSU-1",
+        costoUnitario: 10,
+      }),
+    ).rejects.toThrow(/No se encontró el almacén/);
+    expect((await repoMovimientosInventario.listarTodas()).length).toBe(antes);
+  });
+
+  it("un envío mayor a la existencia o a un destino inactivo se rechaza", async () => {
+    const { productoId, cantidad, almacen } = await conExistencia();
+    const guadalajara = await almacenDe("suc-002", false);
+    await expect(
+      registrarEnvioEntreSucursales({
+        productoId,
+        almacenOrigenId: almacen.id,
+        almacenDestinoId: guadalajara.id,
+        cantidad: cantidad + 1,
+        referencia: "TSU-1",
+      }),
+    ).rejects.toThrow(/disponibles/);
+    await conContextoDatos({ sucursalActivaId: "suc-002" }, async () => {
+      const vacio = await guardarAlmacen({
+        clave: "GDL-VACIO",
+        nombre: "Vacío",
+        ubicacion: "",
+      });
+      await desactivarAlmacen(vacio.id);
+      await conContextoDatos({ sucursalActivaId: "suc-001" }, () =>
+        expect(
+          registrarEnvioEntreSucursales({
+            productoId,
+            almacenOrigenId: almacen.id,
+            almacenDestinoId: vacio.id,
+            cantidad: 1,
+            referencia: "TSU-1",
+          }),
+        ).rejects.toThrow(/inactivo/),
+      );
+    });
   });
 });
 

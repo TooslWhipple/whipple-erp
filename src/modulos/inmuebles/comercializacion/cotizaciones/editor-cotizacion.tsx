@@ -41,6 +41,13 @@ import { ErrorDeNegocio } from "@/nucleo/tipos";
 import { ETIQUETA_GIRO, GIROS } from "../../dominio/ocupacion";
 import { describirRegla } from "../../dominio/precios";
 import { ETIQUETA_RANGO_RENTA, TONO_RANGO_RENTA } from "../../dominio/rentas";
+import {
+  ETIQUETA_ORIGEN_DE_PROSPECTO,
+  ORIGENES_DE_PROSPECTO,
+  campanaDeCotizacion,
+} from "../../operacion/dominio/campanas";
+import type { Campana } from "../../operacion/dominio/tipos";
+import { repoCampanas } from "../../operacion/datos/repositorios";
 import { EditorRegla } from "../../precios/editor-regla";
 import { crearCotizacion, editarCotizacion } from "../datos/servicios";
 import { MESES_CON_AVAL } from "../dominio/candados";
@@ -53,6 +60,7 @@ import {
   entradaDeFormulario,
   esquemaCotizacion,
   formularioDeCotizacion,
+  opcionesDeCampana,
   type CotizacionFormulario,
   type TipoDestinatario,
 } from "./esquemas";
@@ -63,6 +71,17 @@ const OPCIONES_DESTINATARIO: readonly { valor: TipoDestinatario; etiqueta: strin
 ];
 
 const ITEMS_GIRO: Record<string, string> = { ...ETIQUETA_GIRO };
+
+const SIN_ORIGEN = "sin-origen";
+const SIN_CAMPANA = "sin-campana";
+
+const OPCIONES_ORIGEN = [
+  { valor: SIN_ORIGEN, etiqueta: "Sin origen" },
+  ...ORIGENES_DE_PROSPECTO.map((origen) => ({
+    valor: origen,
+    etiqueta: ETIQUETA_ORIGEN_DE_PROSPECTO[origen],
+  })),
+];
 const ITEMS_TIPO_PERSONA: Record<string, string> = { ...ETIQUETA_TIPO_PERSONA };
 
 /** Lista, mínimo y la diferencia de la renta capturada, siempre a la vista (decisión 5). */
@@ -138,9 +157,17 @@ export function FormularioCotizacion(props: PropsFormulario) {
   const plazas = useLista(repoPlazas);
   const clientes = useLista(repoClientes);
   const usuarios = useLista(repoUsuarios);
-  const error = locales.error ?? plazas.error ?? clientes.error ?? usuarios.error;
+  const campanas = useLista(repoCampanas);
+  const error =
+    locales.error ?? plazas.error ?? clientes.error ?? usuarios.error ?? campanas.error;
   if (error) return <ErrorDeDatos error={error} />;
-  if (locales.cargando || plazas.cargando || clientes.cargando || usuarios.cargando) {
+  if (
+    locales.cargando ||
+    plazas.cargando ||
+    clientes.cargando ||
+    usuarios.cargando ||
+    campanas.cargando
+  ) {
     return <CargandoDetalle />;
   }
   return (
@@ -150,6 +177,7 @@ export function FormularioCotizacion(props: PropsFormulario) {
       plazas={plazas.datos}
       clientes={clientes.datos}
       usuarios={usuarios.datos}
+      campanas={campanas.datos}
     />
   );
 }
@@ -163,11 +191,13 @@ function FormularioConDatos({
   plazas,
   clientes,
   usuarios,
+  campanas,
 }: PropsFormulario & {
   locales: readonly Local[];
   plazas: readonly Plaza[];
   clientes: readonly Cliente[];
   usuarios: readonly Usuario[];
+  campanas: readonly Campana[];
 }) {
   const { usuario } = useSesion();
   const { veTodas } = useAlcanceCotizaciones();
@@ -245,6 +275,19 @@ function FormularioConDatos({
         : [];
     });
   const reglaVigente = reglaPropia ?? local?.regla;
+  const opcionesCampana = [
+    { valor: SIN_CAMPANA, etiqueta: "Sin campaña" },
+    ...opcionesDeCampana(
+      campanas,
+      local?.sucursalId,
+      hoyReal(),
+      (cotizacion && campanaDeCotizacion(cotizacion)) ?? "",
+    ).map((campana) => ({
+      valor: campana.id,
+      etiqueta: campana.nombre,
+      descripcion: ETIQUETA_ORIGEN_DE_PROSPECTO[campana.canal],
+    })),
+  ];
 
   return (
     <form onSubmit={form.handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
@@ -398,6 +441,55 @@ function FormularioConDatos({
                   id="cotizacion-contacto"
                   autoComplete="off"
                   {...form.register("prospectoContacto")}
+                />
+              </CampoFormulario>
+              <CampoFormulario
+                etiqueta="Origen"
+                htmlFor="cotizacion-origen"
+                ayuda="Por dónde llegó el prospecto."
+              >
+                <Controller
+                  control={form.control}
+                  name="prospectoOrigen"
+                  render={({ field }) => (
+                    <SelectorBuscable
+                      id="cotizacion-origen"
+                      opciones={OPCIONES_ORIGEN}
+                      valor={field.value || SIN_ORIGEN}
+                      onChange={(valor) =>
+                        field.onChange(
+                          ORIGENES_DE_PROSPECTO.find((origen) => origen === valor) ?? "",
+                        )
+                      }
+                      marcador="Buscar origen"
+                    />
+                  )}
+                />
+              </CampoFormulario>
+              <CampoFormulario
+                etiqueta="Campaña"
+                htmlFor="cotizacion-campana"
+                ayuda={
+                  local
+                    ? "Las vigentes de la sucursal del local."
+                    : "Elige primero el local: las campañas son de su sucursal."
+                }
+              >
+                <Controller
+                  control={form.control}
+                  name="prospectoCampanaId"
+                  render={({ field }) => (
+                    <SelectorBuscable
+                      id="cotizacion-campana"
+                      opciones={opcionesCampana}
+                      valor={field.value || SIN_CAMPANA}
+                      onChange={(valor) =>
+                        field.onChange(valor === SIN_CAMPANA ? "" : valor)
+                      }
+                      marcador="Buscar campaña"
+                      vacio="No hay campañas vigentes en la sucursal del local."
+                    />
+                  )}
                 />
               </CampoFormulario>
             </>

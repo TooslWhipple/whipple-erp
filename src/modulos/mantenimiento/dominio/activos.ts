@@ -54,15 +54,22 @@ export const ETIQUETA_TIPO_UBICACION: Readonly<Record<TipoUbicacion, string>> = 
   OBRA: "Obra",
 };
 
-/** Los estatus de un activo que está en un taller. */
-export const ESTATUS_EN_TALLER: readonly EstatusActivo[] = [
+/** Los estatus de un activo que está en un taller (detenido, sin rentarse). */
+export type EstatusEnTaller = Extract<
+  EstatusActivo,
+  "POR_DIAGNOSTICAR" | "DIAGNOSTICADO" | "EN_TALLER"
+>;
+
+export const ESTATUS_EN_TALLER: readonly EstatusEnTaller[] = [
   "POR_DIAGNOSTICAR",
   "DIAGNOSTICADO",
   "EN_TALLER",
 ];
 
-export function estaEnTaller(activo: Pick<Activo, "estatus">): boolean {
-  return ESTATUS_EN_TALLER.includes(activo.estatus);
+export function estaEnTaller<A extends Pick<Activo, "estatus">>(
+  activo: A,
+): activo is A & { estatus: EstatusEnTaller } {
+  return ESTATUS_EN_TALLER.some((estatus) => estatus === activo.estatus);
 }
 
 /** Pieza de un equipo armable (no un equipo completo). */

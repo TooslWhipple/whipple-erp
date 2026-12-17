@@ -16,8 +16,8 @@ import {
   PanelDetalle,
   PillsFiltro,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { RAIZ_CONSULTAS, useLista } from "@/nucleo/datos/hooks";
 import { formatMomento, formatNumero } from "@/nucleo/formato";
 import { repoMensajes, type MensajeEnviado } from "@/nucleo/mensajeria";
@@ -131,7 +131,7 @@ export function PantallaMensajes() {
         titulo="Mensajes enviados"
         conteo={mensajes.datos.length}
         descripcion="Cada aviso que la aplicación intentó mandar, con su resultado. Nada sale de verdad: es una simulación."
-        acciones={<Badge variant="outline">Conexión de demostración</Badge>}
+        acciones={<InsigniaDemostracion />}
       />
 
       {mensajes.error ? (

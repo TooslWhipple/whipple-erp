@@ -67,6 +67,9 @@ import type {
   TipoDocumentoExpediente,
 } from "../dominio/tipos";
 import { PASOS_EXCEPCION, TIPO_EXCEPCION } from "../dominio/excepcion";
+import { ORIGENES_DE_PROSPECTO } from "../../operacion/dominio/campanas";
+import { repoCampanas } from "../../operacion/datos/repositorios";
+import { generarComisionesDeContrato } from "../../operacion/datos/servicios-comisiones";
 import { repoCotizaciones } from "./repositorios";
 
 const NO_ENCONTRADO = "No se encontró el registro. Puede que alguien lo haya eliminado.";
@@ -193,9 +196,14 @@ function exigirPlazo(plazoMeses: number): void {
   exigirEnteroEn(plazoMeses, PLAZO_MINIMO, PLAZO_MAXIMO, "El plazo en meses");
 }
 
-/** Valida y limpia el destinatario: cliente existente, o prospecto con nombre y RFC coherente. */
+/**
+ * Valida y limpia el destinatario: cliente existente, o prospecto con nombre y
+ * RFC coherente. Del prospecto conserva el origen y la campaña, que debe
+ * existir y ser de la sucursal de la cotización (sub-plan 12, decisión 15).
+ */
 async function destinatarioValido(
   destinatario: DestinatarioCotizacion,
+  sucursalId: string,
 ): Promise<DestinatarioCotizacion> {
   if (destinatario.tipo === "CLIENTE") {
     if (!(await repoClientes.obtener(destinatario.clienteId))) {
@@ -215,6 +223,21 @@ async function destinatarioValido(
   if (rfc && tipoPersonaDeRfc(rfc) !== prospecto.tipoPersona) {
     throw new ErrorDeNegocio("El RFC no corresponde al tipo de persona elegido.");
   }
+  const { origen, campanaId } = prospecto;
+  if (origen !== undefined && !ORIGENES_DE_PROSPECTO.includes(origen)) {
+    throw new ErrorDeNegocio("Elige el origen del prospecto de la lista.");
+  }
+  if (campanaId !== undefined) {
+    const campana = (await repoCampanas.listarTodas()).find((c) => c.id === campanaId);
+    if (!campana) {
+      throw new ErrorDeNegocio("La campaña elegida ya no existe: elige otra.");
+    }
+    if (campana.sucursalId !== sucursalId) {
+      throw new ErrorDeNegocio(
+        `La campaña «${campana.nombre}» es de otra sucursal: elige una de la sucursal de la cotización.`,
+      );
+    }
+  }
   const contacto = prospecto.contacto?.trim();
   return {
     tipo: "PROSPECTO",
@@ -223,12 +246,17 @@ async function destinatarioValido(
       tipoPersona: prospecto.tipoPersona,
       ...(rfc ? { rfc } : {}),
       ...(contacto ? { contacto } : {}),
+      ...(origen ? { origen } : {}),
+      ...(campanaId ? { campanaId } : {}),
     },
   };
 }
 
 /** Valida la entrada del editor y la deja lista para guardar. */
-async function entradaValida(entrada: EntradaCotizacion): Promise<EntradaCotizacion> {
+async function entradaValida(
+  entrada: EntradaCotizacion,
+  sucursalId: string,
+): Promise<EntradaCotizacion> {
   exigirRenta(entrada.rentaMensual);
   exigirPlazo(entrada.plazoMeses);
   exigirEnteroEn(
@@ -249,7 +277,7 @@ async function entradaValida(entrada: EntradaCotizacion): Promise<EntradaCotizac
   const aval = entrada.aval?.trim();
   return {
     ...entrada,
-    destinatario: await destinatarioValido(entrada.destinatario),
+    destinatario: await destinatarioValido(entrada.destinatario, sucursalId),
     nombreComercial,
     aval: aval || undefined,
   };
@@ -272,7 +300,7 @@ export async function crearCotizacion(
       `El local ${local.codigo} está ${ETIQUETA_ESTATUS_LOCAL[local.estatus].toLowerCase()}: no se puede cotizar.`,
     );
   }
-  const datos = await entradaValida(entrada);
+  const datos = await entradaValida(entrada, local.sucursalId);
   const { hoy, ahora, usuarioId } = contextoDatos();
   const folios = (await repoCotizaciones.listarTodas()).map((c) => c.folio);
   return repoCotizaciones.crear({
@@ -310,7 +338,10 @@ export async function editarCotizacion(
 ): Promise<CotizacionRenta> {
   const cotizacion = await cotizacionDe(id);
   exigirAbierta(cotizacion);
-  return guardarConOferta(cotizacion, await entradaValida(entrada));
+  return guardarConOferta(
+    cotizacion,
+    await entradaValida(entrada, cotizacion.sucursalId),
+  );
 }
 
 /** Renegociación: nuevos renta, plazo y gracia, con su oferta en el historial. */
@@ -719,6 +750,17 @@ export async function registrarFirma(contratoId: string): Promise<ContratoRenta>
       nombreComercial: negocio.nombreComercial,
       libreDesde: undefined,
     });
+    deshacer(() =>
+      repoLocales.actualizar(local.id, {
+        estatus: local.estatus,
+        clienteId: local.clienteId,
+        giro: local.giro,
+        nombreComercial: local.nombreComercial,
+        libreDesde: local.libreDesde,
+      }),
+    );
+    // Último paso: si una comisión no se puede crear, la firma se deshace completa.
+    await generarComisionesDeContrato(contrato.id);
     return vigente;
   });
   await eventoContrato(contrato.id, `${contrato.folio} firmado: vigente`);

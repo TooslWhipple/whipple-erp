@@ -11,8 +11,8 @@ import {
   HojaDocumento,
   PageHeader,
   SectionCard,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { repoProductos, repoProveedores } from "@/modulos/catalogos";
@@ -95,7 +95,7 @@ export function PantallaEtiquetas({ recepcionId }: { recepcionId: string }) {
           descripcion={
             <span className="inline-flex flex-wrap items-center gap-2">
               <span>Una etiqueta por unidad de empaque, con su código.</span>
-              <Badge variant="outline">Conexión de demostración</Badge>
+              <InsigniaDemostracion />
             </span>
           }
           acciones={

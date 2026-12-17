@@ -56,6 +56,15 @@ export function Cascaron({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", atajo);
   }, [alternarPanel]);
 
+  // Los avisos viven fuera del cascarón: la marca en <html> les dice cuánto mide la navegación.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.dataset.navegacion = panelPlegado ? "riel" : "completa";
+    return () => {
+      delete raiz.dataset.navegacion;
+    };
+  }, [panelPlegado]);
+
   const cerrarCajon = () => setCajonAbierto(false);
 
   return (

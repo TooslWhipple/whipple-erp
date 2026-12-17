@@ -8,7 +8,9 @@ import {
   hoy,
   inicioDeMes,
   lunesDeSemana,
+  menorFecha,
   mesDe,
+  mesesDelPeriodo,
   sumarDias,
   sumarDiasHabiles,
   sumarMeses,
@@ -35,6 +37,12 @@ describe("fechas", () => {
     expect(diasEntre("2026-03-01", "2026-03-31")).toBe(30);
   });
 
+  it("menorFecha da la más temprana sin importar el orden", () => {
+    expect(menorFecha("2026-12-06", "2026-11-30")).toBe("2026-11-30");
+    expect(menorFecha("2026-01-31", "2026-02-01")).toBe("2026-01-31");
+    expect(menorFecha("2026-12-06", "2026-12-06")).toBe("2026-12-06");
+  });
+
   it("lunesDeSemana: un domingo da el lunes anterior y un lunes se devuelve a sí mismo", () => {
     expect(lunesDeSemana("2026-12-06")).toBe("2026-11-30");
     expect(lunesDeSemana("2026-12-07")).toBe("2026-12-07");
@@ -52,6 +60,17 @@ describe("fechas", () => {
   it("mesDe e inicioDeMes", () => {
     expect(mesDe("2026-12-06")).toBe("2026-12");
     expect(inicioDeMes("2026-12-06")).toBe("2026-12-01");
+  });
+
+  it("mesesDelPeriodo da los meses que toca el periodo, cruzando de año", () => {
+    expect(mesesDelPeriodo("2026-11-20", "2027-02-03")).toEqual([
+      "2026-11",
+      "2026-12",
+      "2027-01",
+      "2027-02",
+    ]);
+    expect(mesesDelPeriodo("2026-12-06", "2026-12-31")).toEqual(["2026-12"]);
+    expect(mesesDelPeriodo("2027-01-01", "2026-12-31")).toEqual([]);
   });
 
   it("anioDe da el año como número", () => {

@@ -16,8 +16,8 @@ import {
   PillsFiltro,
   SoloConPermiso,
   StatusChip,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -155,7 +155,7 @@ export function PantallaSolicitudesDeCredito() {
         }
       />
       <div className="flex flex-wrap items-center gap-3 text-sm text-texto-secundario">
-        <Badge variant="outline">Conexión de demostración</Badge>
+        <InsigniaDemostracion />
         <span>RFC, INE, prueba de vida, buró y aseguradora son simulados.</span>
       </div>
 

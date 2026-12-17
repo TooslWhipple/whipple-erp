@@ -4,14 +4,28 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { divIcon, latLngBounds, type DivIcon, type Map as MapaDeLeaflet } from "leaflet";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import {
+  MapContainer,
+  Marker,
+  Polyline,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { limitesDe, type Coordenadas } from "@/nucleo/geo";
 
 import { FONDO_TONO, type TonoChip } from "../status-chip";
-import { armarPines, type ContenidoPin, type PinMapa } from "./pines";
+import {
+  TRAZO_TONO,
+  armarPines,
+  dashArrayDe,
+  type ContenidoPin,
+  type PinMapa,
+  type TrayectoMapa,
+} from "./pines";
 
 /**
  * Este archivo es el único que importa Leaflet: Leaflet toca `window` al
@@ -19,6 +33,7 @@ import { armarPines, type ContenidoPin, type PinMapa } from "./pines";
  */
 export interface PropsMapaLeaflet {
   pines: readonly PinMapa[];
+  trayectos?: readonly TrayectoMapa[];
   seleccionadoId?: string | null;
   onSeleccionar?: (id: string) => void;
   onClicMapa?: (coordenadas: Coordenadas) => void;
@@ -143,6 +158,35 @@ function CapaPines({
   ));
 }
 
+/** Grosor del trazo de un trayecto, y el de la ruta elegida. */
+const GROSOR_TRAYECTO = 3;
+const GROSOR_RESALTADO = 6;
+
+/**
+ * Una línea por trayecto, con el color de trazo de su tono (clase de tokens,
+ * que gana al color por omisión de Leaflet). Con uno resaltado, los demás se
+ * atenúan. No reciben clics: los pines siguen siendo lo que se elige. La clave
+ * lleva el tono porque Leaflet no cambia la clase de una línea ya dibujada.
+ */
+function CapaTrayectos({ trayectos }: { trayectos: readonly TrayectoMapa[] }) {
+  const hayResaltado = trayectos.some((t) => t.resaltado);
+  return trayectos
+    .filter((t) => t.puntos.length > 1)
+    .map((t) => (
+      <Polyline
+        key={`${t.id}:${t.tono}:${t.resaltado ? "r" : "n"}`}
+        positions={t.puntos.map((p) => [p.lat, p.lng] as [number, number])}
+        pathOptions={{
+          className: TRAZO_TONO[t.tono],
+          weight: t.resaltado ? GROSOR_RESALTADO : GROSOR_TRAYECTO,
+          opacity: hayResaltado && !t.resaltado ? 0.4 : 0.9,
+          dashArray: dashArrayDe(t.punteado),
+          interactive: false,
+        }}
+      />
+    ));
+}
+
 /**
  * Encuadra el mapa sobre los pines al montar y cada vez que cambia el conjunto
  * de ids. Mover un pin no reencuadra, para no perder el zoom del usuario.
@@ -208,6 +252,7 @@ function SeguirTamano() {
 
 export default function MapaLeaflet({
   pines,
+  trayectos,
   seleccionadoId,
   onSeleccionar,
   onClicMapa,
@@ -232,6 +277,7 @@ export default function MapaLeaflet({
           className="dark:brightness-90 dark:hue-rotate-180 dark:invert"
         />
         <Encuadrar pines={pines} />
+        {trayectos && <CapaTrayectos trayectos={trayectos} />}
         <CapaPines
           pines={pines}
           seleccionadoId={seleccionadoId}

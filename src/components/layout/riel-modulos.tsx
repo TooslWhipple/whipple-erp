@@ -31,7 +31,7 @@ export function RielModulos({
 }) {
   const { marca } = useConfiguracion();
   return (
-    <div className="flex h-full w-14 shrink-0 flex-col items-center border-r border-borde bg-superficie py-2">
+    <div className="flex h-full w-(--ancho-riel) shrink-0 flex-col items-center border-r border-borde bg-superficie py-2">
       <Link
         href="/"
         onClick={onNavegar}

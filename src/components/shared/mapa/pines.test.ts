@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { armarPines, tonoMasGrave, type PinMapa } from "./pines";
+import { TRAZO_TONO, armarPines, dashArrayDe, tonoMasGrave, type PinMapa } from "./pines";
+import { FONDO_TONO, type TonoChip } from "../status-chip";
 
 function pin(id: string, lat: number, extra: Partial<PinMapa> = {}): PinMapa {
   return {
@@ -72,5 +73,20 @@ describe("tonoMasGrave", () => {
     expect(tonoMasGrave(["neutro", "ambar", "rojo"])).toBe("rojo");
     expect(tonoMasGrave(["rojo", "morado"])).toBe("morado");
     expect(tonoMasGrave([])).toBe("neutro");
+  });
+});
+
+describe("trayectos", () => {
+  it("TRAZO_TONO da una clase stroke- para cada tono", () => {
+    const tonos = Object.keys(FONDO_TONO) as TonoChip[];
+    for (const tono of tonos) {
+      expect(TRAZO_TONO[tono]).toMatch(/^stroke-[a-z-]+$/);
+    }
+  });
+
+  it("dashArrayDe es discontinuo solo si es punteado", () => {
+    expect(dashArrayDe(true)).toMatch(/^\d+ \d+$/);
+    expect(dashArrayDe(false)).toBeUndefined();
+    expect(dashArrayDe(undefined)).toBeUndefined();
   });
 });

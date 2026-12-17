@@ -20,11 +20,15 @@ export interface CobroFormulario {
   cuentaBancariaId: string;
 }
 
-export const COBRO_VACIO: CobroFormulario = {
-  clienteId: "",
-  cuentaId: "",
+/** Los campos de la forma de pago: los que lleva cualquier formulario de cobro. */
+export type CamposDeFormaDeCobro = Omit<
+  CobroFormulario,
+  "clienteId" | "cuentaId" | "monto"
+>;
+
+/** La forma de pago vacía (efectivo, sin datos): la base de todo formulario de cobro. */
+export const FORMA_DE_COBRO_VACIA: CamposDeFormaDeCobro = {
   forma: "EFECTIVO",
-  monto: undefined,
   montoRecibido: undefined,
   claveRastreo: "",
   ultimosCuatro: "",
@@ -34,7 +38,14 @@ export const COBRO_VACIO: CobroFormulario = {
   cuentaBancariaId: "",
 };
 
-export function datosDeFormulario(valores: CobroFormulario): DatosDeCobro {
+export const COBRO_VACIO: CobroFormulario = {
+  clienteId: "",
+  cuentaId: "",
+  monto: undefined,
+  ...FORMA_DE_COBRO_VACIA,
+};
+
+export function datosDeFormulario(valores: CamposDeFormaDeCobro): DatosDeCobro {
   switch (valores.forma) {
     case "EFECTIVO":
       return valores.montoRecibido === undefined

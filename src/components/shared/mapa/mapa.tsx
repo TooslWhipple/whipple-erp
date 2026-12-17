@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Coordenadas } from "@/nucleo/geo";
 
-import type { PinMapa } from "./pines";
+import type { PinMapa, TrayectoMapa } from "./pines";
 
 /**
  * Leaflet toca `window` al importarse: se carga solo en el cliente y, mientras
@@ -18,6 +18,8 @@ const MapaLeaflet = dynamic(() => import("./mapa-leaflet"), {
 
 export interface PropsMapa {
   pines: readonly PinMapa[];
+  /** Líneas que unen puntos (rutas); el mapa no las agrupa ni las encuadra. */
+  trayectos?: readonly TrayectoMapa[];
   seleccionadoId?: string | null;
   /** Clic en un pin suelto. El clic en un grupo solo acerca el mapa. */
   onSeleccionar?: (id: string) => void;
@@ -44,6 +46,13 @@ export function Mapa({ altura = 480, etiqueta = "Mapa", ...props }: PropsMapa) {
       style={{ height: altura }}
     >
       <MapaLeaflet {...props} />
+      {props.trayectos && props.trayectos.length > 0 && (
+        <ul className="sr-only" aria-label="Trayectos del mapa">
+          {props.trayectos.map((t) => (
+            <li key={t.id}>{t.etiqueta}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { ErrorDeNegocio } from "@/nucleo/tipos";
 import { DOCUMENTOS_REQUERIDOS, tipoPersonaDe } from "../dominio/cotizacion";
 import type { CotizacionRenta, DestinatarioCotizacion } from "../dominio/tipos";
 import { TIPO_EXCEPCION } from "../dominio/excepcion";
+import { repoCampanas } from "../../operacion/datos/repositorios";
 import { EXCEPCIONES_DEMO } from "./demo";
 import { repoCotizaciones } from "./repositorios";
 import {
@@ -314,5 +315,46 @@ describe("excepciones de demostración", () => {
       expect(autorizacion?.origen.etiqueta).toBe(cotizacion?.folio);
       expect(autorizacion?.sucursalId).toBe(cotizacion?.sucursalId);
     }
+  });
+});
+
+describe("origen y campaña del prospecto", () => {
+  const prospecto = (campanaId?: string): DestinatarioCotizacion => ({
+    tipo: "PROSPECTO",
+    prospecto: {
+      nombre: "Heladería del Parque",
+      tipoPersona: "MORAL",
+      origen: "EVENTO",
+      ...(campanaId ? { campanaId } : {}),
+    },
+  });
+
+  it("guardar una cotización a prospecto conserva origen y campaña", async () => {
+    const local = await localDisponible();
+    const [campana] = (await repoCampanas.listar()).filter(
+      (c) => c.sucursalId === local.sucursalId,
+    );
+    const cotizacion = await crearCotizacion(
+      local.id,
+      entrada(local, prospecto(campana.id)),
+    );
+    expect(cotizacion.destinatario).toMatchObject({
+      tipo: "PROSPECTO",
+      prospecto: { origen: "EVENTO", campanaId: campana.id },
+    });
+  });
+
+  it("rechaza una campaña inexistente o de otra sucursal", async () => {
+    const local = await localDisponible();
+    await expect(
+      crearCotizacion(local.id, entrada(local, prospecto("cmp-9999"))),
+    ).rejects.toThrow(ErrorDeNegocio);
+    const ajena = (await repoCampanas.listarTodas()).find(
+      (c) => c.sucursalId !== local.sucursalId,
+    );
+    if (!ajena) throw new Error("La semilla debe traer campañas en las dos sucursales.");
+    await expect(
+      crearCotizacion(local.id, entrada(local, prospecto(ajena.id))),
+    ).rejects.toThrow(/otra sucursal/);
   });
 });

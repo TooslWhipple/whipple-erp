@@ -101,6 +101,33 @@
   --ease-salida: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/*
+ * Ancho de la navegación fija: riel de módulos + panel de pantallas. El cascarón y
+ * los avisos leen estas variables, así que el ancho se define en un solo lugar.
+ * Por omisión no hay navegación (entrada, guía de diseño, 404): el cascarón marca
+ * `data-navegacion` en <html> con "completa" o "riel" mientras está montado. Bajo
+ * 1024 px la navegación va en un cajón y no ocupa ancho.
+ */
+:root {
+  --ancho-riel: 3.5rem;
+  --ancho-panel: 14.5rem;
+  --ancho-navegacion: 0px;
+}
+
+:root[data-navegacion="completa"] {
+  --ancho-navegacion: calc(var(--ancho-riel) + var(--ancho-panel));
+}
+
+:root[data-navegacion="riel"] {
+  --ancho-navegacion: var(--ancho-riel);
+}
+
+@media (max-width: 1023.98px) {
+  :root[data-navegacion] {
+    --ancho-navegacion: 0px;
+  }
+}
+
 /* `.tema-claro` fuerza el tema claro en un fragmento (la vista previa de Marca). */
 :root,
 .tema-claro {

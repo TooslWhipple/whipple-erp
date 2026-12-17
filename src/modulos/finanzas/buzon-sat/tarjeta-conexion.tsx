@@ -2,8 +2,7 @@
 
 import { LoaderCircle, RefreshCw } from "lucide-react";
 
-import { SoloConPermiso } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
+import { SoloConPermiso, InsigniaDemostracion } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMutacion } from "@/nucleo/datos/hooks";
@@ -47,7 +46,7 @@ export function TarjetaConexion({
         <div className="flex flex-col gap-0.5">
           <dt className="text-xs text-texto-secundario">Conexión</dt>
           <dd>
-            <Badge variant="outline">Conexión de demostración</Badge>
+            <InsigniaDemostracion />
           </dd>
         </div>
         <div className="flex flex-col gap-0.5">

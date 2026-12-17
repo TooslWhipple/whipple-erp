@@ -9,8 +9,8 @@ import {
   PanelDetalle,
   StatusChip,
   VistaTelefono,
+  InsigniaDemostracion,
 } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useMutacion } from "@/nucleo/datos/hooks";
@@ -224,7 +224,7 @@ export function PanelAviso({
                     <span>
                       {aviso.enviadoEn ? formatMomento(aviso.enviadoEn) : "Enviado"}
                     </span>
-                    <Badge variant="outline">Conexión de demostración</Badge>
+                    <InsigniaDemostracion />
                     {aviso.mensajeId && verMensajes && conBandeja ? (
                       <Link
                         href="/bandeja/mensajes"

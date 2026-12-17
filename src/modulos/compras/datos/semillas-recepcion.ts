@@ -1,5 +1,5 @@
 import { redondearCentavos } from "@/nucleo/dinero";
-import { sumarDias } from "@/nucleo/fechas";
+import { menorFecha, sumarDias } from "@/nucleo/fechas";
 import { crearPrng, semillaDeTexto } from "@/nucleo/prng";
 import type { FechaISO, MomentoISO } from "@/nucleo/tipos";
 
@@ -32,10 +32,6 @@ const GASTO_MAXIMO = 0.07;
 
 function momento(fecha: FechaISO, hora: string): MomentoISO {
   return `${fecha}T${hora}:00`;
-}
-
-function menorFecha(a: FechaISO, b: FechaISO): FechaISO {
-  return a < b ? a : b;
 }
 
 function id(prefijo: string, indice: number): string {

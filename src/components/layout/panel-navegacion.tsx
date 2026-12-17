@@ -27,7 +27,7 @@ export function PanelNavegacion({
   const ruta = usePathname();
   const actual = seccion ? resolverRuta(ruta, [seccion.modulo])?.item.ruta : undefined;
   return (
-    <div className="flex h-full w-[232px] shrink-0 flex-col border-r border-borde bg-superficie">
+    <div className="flex h-full w-(--ancho-panel) shrink-0 flex-col border-r border-borde bg-superficie">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-borde pr-2 pl-4">
         <span className="truncate text-sm font-semibold tracking-[-0.01em] text-texto">
           {seccion?.modulo.nombre ?? ""}

@@ -51,7 +51,9 @@ import {
   repoSolicitudes,
 } from "./repositorios";
 import { modelosAlAzar, partidasDeSolicitud } from "./semillas";
+import { exigirAprobacionDeCotizacion } from "./servicios-aprobacion";
 import { proponerAvisoDePedido } from "./servicios-comercial";
+import { acumularPuntosDeFactura } from "./servicios-puntos";
 
 /** Días de crédito de un cliente creado al ganar un prospecto. */
 export const DIAS_CREDITO_POR_OMISION = 30;
@@ -370,7 +372,9 @@ async function cambiarEstadoCotizacion(
   return actualizada;
 }
 
-export function enviarCotizacion(id: string): Promise<Cotizacion> {
+/** Envía un borrador; una cotización del cotizador exige antes su aprobación (decisión 5 del 13). */
+export async function enviarCotizacion(id: string): Promise<Cotizacion> {
+  await exigirAprobacionDeCotizacion(id);
   return cambiarEstadoCotizacion(id, "ENVIADA");
 }
 
@@ -584,6 +588,8 @@ export async function emitirFactura(
     descripcion: `Factura ${folio} emitida por ${formatMoneda(factura.total)}`,
   });
   await proponerAvisoDePedido("PEDIDO_FACTURADO", facturado, factura);
+  // Programa de puntos (sub-plan 13): quien factura aquí no vuelve a acumular la venta.
+  await acumularPuntosDeFactura(factura);
   return { factura, cuenta };
 }
 

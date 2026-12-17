@@ -1,3 +1,4 @@
+import { zonasDe } from "@/modulos/proyectos";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import { ESTATUS_ACTIVO, esComponente, estaEnTaller, estaFuera } from "./activos";
@@ -60,13 +61,6 @@ export function armarConInventario(
     limita: piezas.filter((p) => p.disponibles === armables).map((p) => p.clave),
     piezas,
   };
-}
-
-/** Zonas de los activos, en orden alfabético. */
-export function zonasDe(activos: readonly Pick<Activo, "zona">[]): string[] {
-  return [...new Set(activos.map((a) => a.zona))].sort((a, b) =>
-    a.localeCompare(b, "es"),
-  );
 }
 
 /** ¿El equipo completo está en la situación del modo? */

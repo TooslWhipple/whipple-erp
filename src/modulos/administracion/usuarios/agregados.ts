@@ -1,14 +1,17 @@
 import type { Rol, Sucursal, Usuario } from "@/nucleo/sesion/tipos";
 
 /**
- * Roles cuyo acceso depende de un proveedor ligado (`Usuario.proveedorId`): el
- * contratista y el proveedor. El diálogo de usuarios no liga proveedores, así
- * que no se ofrecen al elegir rol; quien ya los tiene los conserva. Los ids son
- * los de `ROLES` en `@/nucleo/sesion/semilla`, que los declara como literales.
+ * Roles cuyo acceso depende de una entidad ligada al usuario: un proveedor
+ * (`Usuario.proveedorId`: el contratista y el proveedor) o un cliente
+ * (`Usuario.clienteId`: el cliente del portal, sub-plan 12b). El diálogo de
+ * usuarios no liga entidades, así que no se ofrecen al elegir rol; quien ya
+ * los tiene los conserva. Los ids son los de `ROLES` en
+ * `@/nucleo/sesion/semilla`, que los declara como literales.
  */
-export const IDS_ROLES_CON_PROVEEDOR: ReadonlySet<string> = new Set([
+export const IDS_ROLES_LIGADOS_A_UNA_ENTIDAD: ReadonlySet<string> = new Set([
   "rol-contratista",
   "rol-proveedor",
+  "rol-cliente-portal",
 ]);
 
 export type EstadoUsuario = "activos" | "inactivos";
@@ -43,11 +46,11 @@ export function filtrarUsuarios(
 
 /**
  * Roles que se ofrecen al elegir el rol de un usuario: todos menos los que exigen
- * un proveedor ligado, salvo el que el usuario ya tiene.
+ * una entidad ligada, salvo el que el usuario ya tiene.
  */
 export function rolesSeleccionables(roles: readonly Rol[], rolActualId?: string): Rol[] {
   return roles.filter(
-    (rol) => !IDS_ROLES_CON_PROVEEDOR.has(rol.id) || rol.id === rolActualId,
+    (rol) => !IDS_ROLES_LIGADOS_A_UNA_ENTIDAD.has(rol.id) || rol.id === rolActualId,
   );
 }
 

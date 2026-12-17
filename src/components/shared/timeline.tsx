@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { formatFecha } from "@/nucleo/formato";
 import type { FechaISO } from "@/nucleo/tipos";
 import { cn } from "@/lib/utils";
@@ -10,6 +12,8 @@ export interface EventoTimeline {
   detalle?: string;
   fecha?: FechaISO;
   tono?: TonoChip;
+  /** Lo que va bajo el detalle: enlaces, evidencia o acciones del evento. */
+  contenido?: ReactNode;
 }
 
 /** Historia de un registro, del más antiguo al más reciente, con un punto por evento. */
@@ -46,6 +50,7 @@ export function Timeline({ eventos }: { eventos: readonly EventoTimeline[] }) {
             {evento.detalle ? (
               <p className="text-sm text-texto-secundario">{evento.detalle}</p>
             ) : null}
+            {evento.contenido ? <div className="pt-2">{evento.contenido}</div> : null}
           </div>
         </li>
       ))}

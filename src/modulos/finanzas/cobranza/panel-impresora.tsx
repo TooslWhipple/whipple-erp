@@ -9,8 +9,12 @@ import {
   Printer,
 } from "lucide-react";
 
-import { SectionCard, StatusChip, type TonoChip } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
+import {
+  SectionCard,
+  StatusChip,
+  type TonoChip,
+  InsigniaDemostracion,
+} from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -71,10 +75,7 @@ export function PanelImpresora({ folio }: { folio: string | undefined }) {
         : Bluetooth;
 
   return (
-    <SectionCard
-      titulo="Impresora Bluetooth"
-      extra={<Badge variant="outline">Conexión de demostración</Badge>}
-    >
+    <SectionCard titulo="Impresora Bluetooth" extra={<InsigniaDemostracion />}>
       <div className="flex flex-col gap-3 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2">

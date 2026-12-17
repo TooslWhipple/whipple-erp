@@ -17,7 +17,7 @@ import { useConsulta, useLista } from "@/nucleo/datos/hooks";
 import { useConfiguracion, useSolucionActiva } from "@/nucleo/modulos/configuracion";
 import { useSesion } from "@/nucleo/sesion/use-sesion";
 
-import { decidirAcceso } from "./navegacion";
+import { useEsAccesible } from "./use-es-accesible";
 
 export interface EstadoBandeja {
   /** Alertas que ve quien está en sesión: con su permiso, en su sucursal, de reglas prendidas y con ruta accesible. */
@@ -52,17 +52,7 @@ export function useBandeja(habilitada = true): EstadoBandeja {
   const autorizaciones = useLista(repoAutorizaciones);
   const apagadas = useLista(repoReglasApagadas);
 
-  const esAccesible = useMemo(
-    () => (ruta: string) =>
-      decidirAcceso(
-        ruta,
-        { usuario, rol },
-        modulosActivos,
-        solucionesActivas,
-        MODULOS,
-      ) === "PASAR",
-    [usuario, rol, modulosActivos, solucionesActivas],
-  );
+  const esAccesible = useEsAccesible();
 
   const visibles = useMemo(
     () =>
