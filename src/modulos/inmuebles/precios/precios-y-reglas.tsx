@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { RAIZ_CONSULTAS, useLista, useMutacion } from "@/nucleo/datos/hooks";
 import { hoy } from "@/nucleo/fechas";
 import { formatNumero, formatPorcentaje } from "@/nucleo/formato";
+import { repoUsuarios } from "@/nucleo/sesion/repositorios";
 import { usePermiso } from "@/nucleo/sesion/use-sesion";
 
 import {
@@ -40,6 +41,7 @@ import { ETIQUETA_RANGO_RENTA, TONO_RANGO_RENTA } from "../dominio/rentas";
 import type { Local, Plaza, ReglaActualizacion } from "../dominio/tipos";
 import {
   filasCambiosPendientes,
+  filasCambiosResueltos,
   filasLocalesPrecios,
   filasPlazasReglas,
   reportePrecios,
@@ -50,13 +52,15 @@ import {
 import { BandejaDeCambios } from "./bandeja-de-cambios";
 import { DialogoMeta, DialogoPrecioLista, DialogoPrecioMinimo } from "./dialogos-precio";
 import { EditorRegla } from "./editor-regla";
+import { HistorialDeCambios } from "./historial-de-cambios";
 import { ReporteContraMinimo } from "./reporte-contra-minimo";
 
-type Vista = "locales" | "cambios" | "reporte";
+type Vista = "locales" | "cambios" | "historial" | "reporte";
 
 const VISTAS: readonly { valor: Vista; etiqueta: string }[] = [
   { valor: "locales", etiqueta: "Locales" },
   { valor: "cambios", etiqueta: "Cambios por aprobar" },
+  { valor: "historial", etiqueta: "Historial de cambios" },
   { valor: "reporte", etiqueta: "Precios contra mínimo" },
 ];
 
@@ -70,7 +74,8 @@ const TODAS_LAS_PLAZAS = "";
 /**
  * Precios y reglas: precio de lista, mínimo y regla de cada local, la regla
  * por omisión y la meta de cada plaza, los cambios anuales por aprobar y el
- * reporte de precios contra mínimo. Cada acción respeta su permiso (decisión 7).
+ * reporte de precios contra mínimo, más el historial de los cambios ya resueltos.
+ * Cada acción respeta su permiso (decisión 7).
  */
 export function PantallaPreciosYReglas() {
   const clienteConsultas = useQueryClient();
@@ -78,12 +83,13 @@ export function PantallaPreciosYReglas() {
   const locales = useLista(repoLocales);
   const contratos = useLista(repoContratos);
   const cambios = useLista(repoCambiosDePrecio);
+  const usuarios = useLista(repoUsuarios);
   const puedeEditar = usePermiso("inmuebles.precios.editar");
   const [vista, setVista] = useState<Vista>("locales");
   const [plazaId, setPlazaId] = useState<string>(TODAS_LAS_PLAZAS);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
 
-  const listas = [plazas, locales, contratos, cambios];
+  const listas = [plazas, locales, contratos, cambios, usuarios];
   const error = listas.find((l) => l.error)?.error ?? null;
   const cargando = listas.some((l) => l.cargando);
 
@@ -103,11 +109,24 @@ export function PantallaPreciosYReglas() {
         fechaHoy,
       ),
       cambios: filasCambiosPendientes(cambios.datos, locales.datos, plazas.datos),
+      resueltos: filasCambiosResueltos(
+        cambios.datos,
+        locales.datos,
+        plazas.datos,
+        new Map(usuarios.datos.map((u) => [u.id, u.nombre])),
+      ),
       reglas: filasPlazasReglas(plazas.datos, locales.datos, contratos.datos, fechaHoy),
       reporte,
       resumen: resumenReporte(reporte),
     };
-  }, [plazas.datos, locales.datos, contratos.datos, cambios.datos, fechaHoy]);
+  }, [
+    plazas.datos,
+    locales.datos,
+    contratos.datos,
+    cambios.datos,
+    usuarios.datos,
+    fechaHoy,
+  ]);
 
   const plazaVigente = plazas.datos.some((p) => p.id === plazaId)
     ? plazaId
@@ -360,12 +379,15 @@ export function PantallaPreciosYReglas() {
         titulo="Precios y reglas"
         descripcion="Precio de lista, mínimo autorizado y regla de actualización de cada local."
         acciones={
-          <SegmentedControl<Vista>
-            etiqueta="Vista de precios"
-            opciones={VISTAS}
-            valor={vista}
-            onChange={setVista}
-          />
+          // Cuatro vistas no caben a 390 px: el control se desplaza dentro de su caja.
+          <div className="max-w-full overflow-x-auto">
+            <SegmentedControl<Vista>
+              etiqueta="Vista de precios"
+              opciones={VISTAS}
+              valor={vista}
+              onChange={setVista}
+            />
+          </div>
         }
       />
 
@@ -448,6 +470,10 @@ export function PantallaPreciosYReglas() {
         </div>
       ) : vista === "cambios" ? (
         <BandejaDeCambios filas={modelo.cambios} cargando={cargando} />
+      ) : vista === "historial" ? (
+        <SectionCard titulo="Historial de cambios" sinPadding>
+          <HistorialDeCambios filas={modelo.resueltos} cargando={cargando} />
+        </SectionCard>
       ) : (
         <ReporteContraMinimo filas={modelo.reporte} cargando={cargando} />
       )}

@@ -7,6 +7,7 @@ import { divIcon, latLngBounds, type DivIcon, type Map as MapaDeLeaflet } from "
 import {
   MapContainer,
   Marker,
+  Polygon,
   Polyline,
   TileLayer,
   useMap,
@@ -19,11 +20,13 @@ import { limitesDe, type Coordenadas } from "@/nucleo/geo";
 
 import { FONDO_TONO, type TonoChip } from "../status-chip";
 import {
+  RELLENO_TONO,
   TRAZO_TONO,
   armarPines,
   dashArrayDe,
   type ContenidoPin,
   type PinMapa,
+  type PoligonoMapa,
   type TrayectoMapa,
 } from "./pines";
 
@@ -34,6 +37,7 @@ import {
 export interface PropsMapaLeaflet {
   pines: readonly PinMapa[];
   trayectos?: readonly TrayectoMapa[];
+  poligonos?: readonly PoligonoMapa[];
   seleccionadoId?: string | null;
   onSeleccionar?: (id: string) => void;
   onClicMapa?: (coordenadas: Coordenadas) => void;
@@ -187,6 +191,35 @@ function CapaTrayectos({ trayectos }: { trayectos: readonly TrayectoMapa[] }) {
     ));
 }
 
+/** Grosor del contorno de una zona y opacidad de su relleno. */
+const GROSOR_ZONA = 2;
+const OPACIDAD_RELLENO_ZONA = 0.18;
+
+/**
+ * Una zona sombreada por polígono, con el trazo y el relleno de su tono
+ * (clases de tokens, que ganan a los colores por omisión de Leaflet). Van antes
+ * que trayectos y pines, así que quedan debajo. No reciben clics; el título lo
+ * da la lista accesible del contenedor. La clave lleva el tono por la misma
+ * razón que los trayectos.
+ */
+function CapaPoligonos({ poligonos }: { poligonos: readonly PoligonoMapa[] }) {
+  return poligonos
+    .filter((p) => p.anillo.length > 2)
+    .map((p) => (
+      <Polygon
+        key={`${p.id}:${p.tono}`}
+        positions={p.anillo.map((v): [number, number] => [v.lat, v.lng])}
+        pathOptions={{
+          className: cn(TRAZO_TONO[p.tono], RELLENO_TONO[p.tono]),
+          weight: GROSOR_ZONA,
+          opacity: 0.8,
+          fillOpacity: OPACIDAD_RELLENO_ZONA,
+          interactive: false,
+        }}
+      />
+    ));
+}
+
 /**
  * Encuadra el mapa sobre los pines al montar y cada vez que cambia el conjunto
  * de ids. Mover un pin no reencuadra, para no perder el zoom del usuario.
@@ -253,6 +286,7 @@ function SeguirTamano() {
 export default function MapaLeaflet({
   pines,
   trayectos,
+  poligonos,
   seleccionadoId,
   onSeleccionar,
   onClicMapa,
@@ -277,6 +311,7 @@ export default function MapaLeaflet({
           className="dark:brightness-90 dark:hue-rotate-180 dark:invert"
         />
         <Encuadrar pines={pines} />
+        {poligonos && <CapaPoligonos poligonos={poligonos} />}
         {trayectos && <CapaTrayectos trayectos={trayectos} />}
         <CapaPines
           pines={pines}

@@ -32,6 +32,19 @@ export interface TrayectoMapa {
   resaltado?: boolean;
 }
 
+/**
+ * Una zona del mapa (una geocerca): su contorno y el tono de lo que significa.
+ * Se pinta debajo de los pines y no recibe clics.
+ */
+export interface PoligonoMapa {
+  id: string;
+  /** Vértices del contorno, abierto o cerrado. */
+  anillo: readonly Coordenadas[];
+  tono: TonoChip;
+  /** Nombre accesible y texto al pasar el puntero. */
+  etiqueta: string;
+}
+
 /** Clase de color de trazo de cada tono (líneas del mapa); `FONDO_TONO` da el de fondo. */
 export const TRAZO_TONO: Record<TonoChip, string> = {
   verde: "stroke-exito",
@@ -40,6 +53,16 @@ export const TRAZO_TONO: Record<TonoChip, string> = {
   azul: "stroke-informacion",
   morado: "stroke-nuevo",
   neutro: "stroke-neutro",
+};
+
+/** Clase de color de relleno de cada tono (zonas del mapa); se pinta translúcido. */
+export const RELLENO_TONO: Record<TonoChip, string> = {
+  verde: "fill-exito",
+  ambar: "fill-atencion",
+  rojo: "fill-peligro",
+  azul: "fill-informacion",
+  morado: "fill-nuevo",
+  neutro: "fill-neutro",
 };
 
 /** Patrón del trazo de un trayecto: discontinuo si es punteado, continuo si no. */

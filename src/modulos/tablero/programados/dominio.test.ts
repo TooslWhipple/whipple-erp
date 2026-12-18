@@ -87,8 +87,8 @@ describe("textos del reporte", () => {
     ).toBe("Mensual, día 1 8:00");
   });
 
-  it("los tipos programables son el diario y los diez reportes", () => {
-    expect(TIPOS_DE_REPORTE_PROGRAMABLE).toHaveLength(11);
+  it("los tipos programables son el diario y los once reportes", () => {
+    expect(TIPOS_DE_REPORTE_PROGRAMABLE).toHaveLength(12);
     expect(TIPOS_DE_REPORTE_PROGRAMABLE[0].tipo).toBe(TIPO_DIARIO_DE_DIRECCION);
   });
 

@@ -6,12 +6,17 @@ import {
   contratoPorVencer,
   contratoVigenteDe,
   contratosPorLocal,
+  ocupacion,
   rangoDePlaza,
 } from "../dominio/ocupacion";
 import { heredarRegla } from "../dominio/precios";
 import { MARGEN_AJUSTADO, margenSobreMinimo } from "../dominio/rentas";
 import { ENLACES_DEMO } from "./enlaces-demo";
-import { semillaInmuebles } from "./semillas";
+import {
+  MESES_DE_OCUPACION,
+  semillaInmuebles,
+  semillaOcupacionMensual,
+} from "./semillas";
 
 const HOY = "2026-12-13";
 const SUCURSALES = ["suc-001", "suc-002"];
@@ -198,3 +203,48 @@ describe("semilla de inmuebles", () => {
     expect(locales.every((l) => l.precioVigente >= l.precioMinimo)).toBe(true);
   });
 });
+
+describe.each(["2026-01-02", HOY, "2027-08-30"])(
+  "histórico de ocupación con hoy %s",
+  (hoy) => {
+    const { plazas, locales } = semillaInmuebles(hoy);
+    const historico = semillaOcupacionMensual(hoy);
+
+    it("trae 12 meses por plaza, dentro del tope de filas y con ids únicos", () => {
+      expect(historico.length).toBe(plazas.length * MESES_DE_OCUPACION);
+      expect(historico.length).toBeLessThanOrEqual(300);
+      expect(new Set(historico.map((f) => f.id)).size).toBe(historico.length);
+      for (const plaza of plazas) {
+        const meses = historico.filter((f) => f.plazaId === plaza.id).map((f) => f.mes);
+        expect(meses).toHaveLength(MESES_DE_OCUPACION);
+        expect(new Set(meses).size).toBe(MESES_DE_OCUPACION);
+        expect(meses).toEqual(meses.toSorted());
+      }
+    });
+
+    it("el último mes es el actual y cuadra con la ocupación de hoy", () => {
+      for (const plaza of plazas) {
+        const suyos = locales.filter((l) => l.plazaId === plaza.id);
+        const ultimo = historico.filter((f) => f.plazaId === plaza.id).at(-1);
+        expect(ultimo?.mes).toBe(hoy.slice(0, 7));
+        expect(ultimo?.sucursalId).toBe(plaza.sucursalId);
+        expect(ultimo?.locales).toBe(suyos.length);
+        expect((ultimo?.ocupados ?? 0) / suyos.length).toBeCloseTo(ocupacion(suyos), 10);
+      }
+    });
+
+    it("ningún mes tiene más ocupados que locales y la serie no es plana", () => {
+      for (const fila of historico) {
+        expect(fila.ocupados).toBeGreaterThanOrEqual(0);
+        expect(fila.ocupados).toBeLessThanOrEqual(fila.locales);
+      }
+      const enOperacion = plazas.filter((p) => p.estatus === "EN_OPERACION");
+      const conCambios = enOperacion.filter(
+        (p) =>
+          new Set(historico.filter((f) => f.plazaId === p.id).map((f) => f.ocupados))
+            .size > 1,
+      );
+      expect(conCambios.length).toBeGreaterThan(enOperacion.length / 2);
+    });
+  },
+);

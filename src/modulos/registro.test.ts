@@ -1342,4 +1342,40 @@ describe("registro de módulos", () => {
       "administracion.sincronizacion-erp-externo",
     );
   });
+
+  it("el análisis de terrenos (sub-plan 21d) cuelga de Terrenos y lotes con el permiso de ver terrenos, en los paquetes que la traen", () => {
+    const pantalla = resolverRuta("/inmuebles/analisis-de-terrenos", MODULOS);
+    expect(pantalla?.modulo.id).toBe("inmuebles");
+    expect(pantalla?.item).toMatchObject({
+      etiqueta: "Análisis de terrenos",
+      permiso: "inmuebles.terrenos.ver",
+      solucion: "terrenos-y-lotes",
+    });
+    for (const paquete of PAQUETES_DE_ESTE_REGISTRO) {
+      const conTerrenos = solucionesDePaquete(paquete, MODULOS).includes(
+        "terrenos-y-lotes",
+      );
+      expect(conTerrenos, paquete).toBe(
+        ["constructora", "plazas", "completo"].includes(paquete),
+      );
+    }
+  });
+
+  it("el asistente de plazas (sub-plan 21d) cuelga de la operación de plazas con el permiso del Tablero de plaza, aunque Copiloto esté apagado", () => {
+    const pantalla = resolverRuta("/copiloto/plazas", MODULOS);
+    expect(pantalla?.modulo.id).toBe("inmuebles");
+    expect(pantalla?.item).toMatchObject({
+      etiqueta: "Asistente de plazas",
+      permiso: "inmuebles.tablero-de-plaza.ver",
+      solucion: "erp-de-plazas",
+    });
+    for (const paquete of PAQUETES_DE_ESTE_REGISTRO) {
+      const conPlazas = solucionesDePaquete(paquete, MODULOS).includes("erp-de-plazas");
+      expect(conPlazas, paquete).toBe(
+        ["constructora", "plazas", "completo"].includes(paquete),
+      );
+    }
+    const delCopiloto = MODULOS.find((m) => m.id === "copiloto")?.soluciones ?? [];
+    expect(delCopiloto).not.toContain("erp-de-plazas");
+  });
 });

@@ -12,6 +12,7 @@ import {
   hayOfertaNueva,
   localCotizable,
   localLiberable,
+  mensajeDeReenvio,
   resumenEconomico,
   situacionExcepcion,
   sumarHoras,
@@ -174,5 +175,38 @@ describe("situación de la excepción", () => {
     });
     expect(situacionExcepcion(autorizadaPorDireccion)).toBe("POR_APLICAR");
     expect(situacionExcepcion(crearExcepcion({ estado: "AUTORIZADA" }))).toBe("APLICADA");
+  });
+});
+
+describe("reenvío de la cotización", () => {
+  const datos = {
+    cotizacion: crearCotizacion(),
+    destinatario: "Café Tierra Alta",
+    local: "A-09",
+    plaza: "Plaza Norte",
+  };
+
+  it("por WhatsApp es corto y recuerda renta, plazo, vigencia y apartado", () => {
+    const mensaje = mensajeDeReenvio(datos, "WHATSAPP");
+    expect(mensaje.startsWith("Hola, Café Tierra Alta:")).toBe(true);
+    expect(mensaje).toContain("CRE-2026-0001");
+    expect(mensaje).toContain("local A-09 en Plaza Norte");
+    expect(mensaje).toContain("12 meses");
+    expect(mensaje).toContain("vigente hasta el 16 dic 2026");
+    expect(mensaje).toContain("apartado hasta el 04 dic 2026 · 09:00");
+    expect(mensaje).not.toContain("Asunto");
+  });
+
+  it("por correo lleva asunto y saludo, y sin apartado no lo menciona", () => {
+    const mensaje = mensajeDeReenvio(
+      { ...datos, cotizacion: crearCotizacion({ apartadoHasta: undefined }) },
+      "CORREO",
+    );
+    expect(mensaje.startsWith("Asunto: Cotización CRE-2026-0001 · Local A-09")).toBe(
+      true,
+    );
+    expect(mensaje).toContain("Estimado(a) Café Tierra Alta:");
+    expect(mensaje).toContain("Te reenviamos la cotización CRE-2026-0001");
+    expect(mensaje).not.toContain("apartado");
   });
 });

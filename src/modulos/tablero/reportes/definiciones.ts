@@ -9,6 +9,7 @@ import {
   reporteComprasPorProveedor,
   reporteExistenciasValorizadas,
   reporteFlujoMensual,
+  reporteOcupacionSemanalPlazas,
   reportePagarPorProveedor,
   reportePedidosSinFacturar,
   reporteResultadoPorProyecto,
@@ -28,6 +29,7 @@ export const GRUPOS_REPORTE: readonly { id: GrupoReporte; etiqueta: string }[] =
   { id: "ventas", etiqueta: "Ventas" },
   { id: "compras", etiqueta: "Compras" },
   { id: "inventario", etiqueta: "Inventario" },
+  { id: "inmuebles", etiqueta: "Inmobiliario" },
 ];
 
 /**
@@ -164,6 +166,20 @@ export const REPORTES: readonly DefinicionReporte[] = [
     usaPeriodo: false,
     necesita: ["movimientos", "productos", "almacenes"],
     calcular: (datos) => reporteExistenciasValorizadas(datos),
+  },
+  {
+    id: "ocupacion-semanal-plazas",
+    grupo: "inmuebles",
+    modulos: ["inmuebles"],
+    solucion: "erp-de-plazas",
+    permiso: "inmuebles.tablero-de-plaza.ver",
+    origen: { ruta: "/inmuebles/tablero-de-plaza", pantalla: "Tablero de plaza" },
+    titulo: "Ocupación semanal de plazas",
+    descripcion:
+      "Ocupación, vacantes y contratos por vencer de cada plaza en operación, a hoy.",
+    usaPeriodo: false,
+    necesita: ["plazas", "locales", "contratosDeRenta"],
+    calcular: (datos) => reporteOcupacionSemanalPlazas(datos),
   },
 ];
 

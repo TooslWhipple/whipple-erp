@@ -29,7 +29,7 @@ export const CLAVE_MODO = "whipple-erp:modo";
  * Versión de las semillas: se sube cuando cambia una semilla que ya existía.
  * Entra en la huella de datos, así el navegador descarta los datos viejos.
  */
-export const VERSION_SEMILLAS = 17;
+export const VERSION_SEMILLAS = 18;
 
 /** Huella de los datos guardados, fuera del prefijo para sobrevivir a `borrarTodo`. */
 export const CLAVE_HUELLA = "whipple-erp:huella";

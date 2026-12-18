@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import type { LoteDeSincronizacion } from "@/modulos/administracion";
+import type { Poliza } from "@/modulos/contabilidad";
 import {
   tableroDeCartera,
   type CuentaPorCobrar,
+  type MovimientoBancario,
   type Pago,
   type Seguimiento,
 } from "@/modulos/finanzas";
@@ -12,6 +15,7 @@ import { CONTRATOS_QUE_FACTURAN } from "../datos/contratos-que-facturan";
 import { primeraCorrida } from "../dominio/rentas";
 import {
   avisosDeHoy,
+  avisosDeRentasPorEnviar,
   cobradoAlDia,
   conteoPorPestana,
   contratosYPlazasQueFacturan,
@@ -21,6 +25,7 @@ import {
   filtrarPorPestana,
   locatariosConAtraso,
   proximasFacturas,
+  resumenDeSincronizacion,
   textoDeAvisos,
 } from "./agregados";
 
@@ -165,6 +170,19 @@ describe("indicadores", () => {
   });
 });
 
+describe("avisos de rentas por enviar", () => {
+  it("cuenta solo los envíos pendientes que caen sobre estas rentas", () => {
+    const [primera, segunda] = rentas();
+    const porHacer = [
+      { cuenta: primera },
+      { cuenta: { id: "cxc-de-otra-venta" } },
+      { cuenta: segunda },
+    ];
+    expect(avisosDeRentasPorEnviar(porHacer, [primera, segunda])).toBe(2);
+    expect(avisosDeRentasPorEnviar(porHacer, [])).toBe(0);
+  });
+});
+
 describe("textoDeAvisos", () => {
   const SIN_AVISOS = {
     deRentas: 0,
@@ -242,5 +260,109 @@ describe("contratos que facturan y próximas", () => {
         inmueble: "Plaza Norte · Local A-01",
       },
     ]);
+  });
+});
+
+describe("resumen de sincronización con el ERP contable", () => {
+  const MOMENTO = `${HOY}T10:00:00-06:00`;
+
+  function poliza(id: string, origenTipo: "CXC" | "COBRO", origenId: string): Poliza {
+    return {
+      id,
+      sucursalId: SUCURSAL,
+      creadoEn: MOMENTO,
+      actualizadoEn: MOMENTO,
+      folio: `I-2026-${id}`,
+      tipo: "INGRESO",
+      fecha: HOY,
+      concepto: "Renta",
+      estado: "APLICADA",
+      origen: "AUTOMATICA",
+      origenTipo,
+      origenId,
+      movimientos: [],
+    };
+  }
+
+  function lote(
+    id: string,
+    creadoEn: string,
+    entidad: "POLIZAS" | "CLIENTES",
+  ): LoteDeSincronizacion {
+    return {
+      id,
+      creadoEn,
+      actualizadoEn: creadoEn,
+      destino: "ODOO",
+      entidad,
+      fecha: creadoEn.slice(0, 10),
+      enviados: 1,
+      rechazados: 0,
+      motivosDeRechazo: [],
+      estado: "ENVIADO",
+      automatico: false,
+      usuarioId: "usr-001",
+    };
+  }
+
+  it("con datos de la demo cuenta rentas, pagos, pólizas, diferencias y el último envío", () => {
+    const [vencida, porVencer] = rentas();
+    const cobrada = pagada(vencida);
+    const cobro = pago(vencida);
+    const movimiento: MovimientoBancario = {
+      id: "mov-1",
+      sucursalId: SUCURSAL,
+      creadoEn: MOMENTO,
+      actualizadoEn: MOMENTO,
+      cuentaBancariaId: "cb-1",
+      fecha: HOY,
+      concepto: "SPEI",
+      tipo: "INGRESO",
+      monto: cobro.monto,
+      conciliado: false,
+      pagoId: cobro.id,
+    };
+    const resumen = resumenDeSincronizacion({
+      rentas: [cobrada, porVencer],
+      pagos: [cobro],
+      movimientos: [movimiento],
+      polizas: [poliza("p1", "CXC", vencida.id), poliza("p2", "COBRO", cobro.id)],
+      lotes: [
+        lote("l1", "2026-12-15T09:00:00-06:00", "POLIZAS"),
+        lote("l2", "2026-12-16T09:00:00-06:00", "POLIZAS"),
+        lote("l3", "2026-12-16T11:00:00-06:00", "CLIENTES"),
+      ],
+      hoy: HOY,
+    });
+    expect(resumen.rentasFacturadas).toEqual({
+      cuantas: 2,
+      importe: vencida.total + porVencer.total,
+    });
+    expect(resumen.pagosAplicados).toEqual({ cuantas: 1, importe: cobro.monto });
+    expect(resumen.polizasGeneradas).toBe(2);
+    // La renta sin póliza y el cobro sin conciliar con el banco.
+    expect(resumen.diferenciasPorConciliar).toEqual({
+      cuantas: 2,
+      importe: porVencer.total + cobro.monto,
+    });
+    expect(resumen.ultimaSincronizacion?.id).toBe("l2");
+  });
+
+  it("con listas vacías todo sale en cero y sin último envío", () => {
+    expect(
+      resumenDeSincronizacion({
+        rentas: [],
+        pagos: [],
+        movimientos: [],
+        polizas: [],
+        lotes: [],
+        hoy: HOY,
+      }),
+    ).toEqual({
+      rentasFacturadas: { cuantas: 0, importe: 0 },
+      pagosAplicados: { cuantas: 0, importe: 0 },
+      polizasGeneradas: 0,
+      diferenciasPorConciliar: { cuantas: 0, importe: 0 },
+    });
   });
 });

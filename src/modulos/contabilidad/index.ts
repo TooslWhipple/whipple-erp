@@ -70,3 +70,11 @@ export {
   sugerirPolizasDeCfdi,
   type ResultadoConfirmacion,
 } from "./datos/servicios-automaticas";
+
+/* Estatus por operación, para el panel de sincronización de la cobranza de rentas (sub-plan 21e). */
+
+export {
+  estatusDeOperaciones,
+  resumenDeEstatus,
+  type OperacionContable,
+} from "./dominio/estatus";

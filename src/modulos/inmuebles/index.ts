@@ -72,3 +72,23 @@ export { repoCasosDeServicio } from "./operacion/datos/repositorios";
 export { abrirCaso } from "./operacion/datos/servicios-casos";
 export { emitirRentasDeContratos, ligaDeCobro } from "./operacion/datos/servicios-rentas";
 export { rentasDeCliente } from "./operacion/datos/rentas-de-cliente";
+
+/* Asistente de plazas y reporte semanal de ocupación (sub-plan 21d del catálogo 88). */
+
+export type { OcupacionMensual } from "./dominio/tipos";
+export { repoOcupacionMensual } from "./datos/repositorios";
+export {
+  TONO_RANGO_OCUPACION,
+  proximosVencimientos,
+  rangoOcupacion,
+} from "./dominio/ocupacion";
+export {
+  ETIQUETA_RANGO_RENTA,
+  TONO_RANGO_RENTA,
+  type RentaVsMinimo,
+} from "./dominio/rentas";
+export {
+  filasEnOperacionPorOcupacion,
+  indicadoresPlazas,
+  type FilaPlaza,
+} from "./plazas/agregados";

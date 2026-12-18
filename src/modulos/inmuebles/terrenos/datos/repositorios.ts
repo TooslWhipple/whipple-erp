@@ -1,9 +1,9 @@
 import { crearRepositorio, type Repositorio } from "@/nucleo/datos/repositorio";
 
-import type { Desarrollo, Lote } from "../dominio/tipos";
-import { semillaDesarrollos, semillaLotes } from "./semillas";
+import type { Desarrollo, Geocerca, Lote } from "../dominio/tipos";
+import { semillaDesarrollos, semillaGeocercas, semillaLotes } from "./semillas";
 
-/* Ambas son de sucursal: `listar` muestra las de la sucursal activa (o todas con «Todas»). */
+/* Desarrollos y lotes son de sucursal: `listar` muestra los de la sucursal activa (o todos con «Todas»). */
 
 export const repoDesarrollos: Repositorio<Desarrollo> = crearRepositorio<Desarrollo>({
   coleccion: "inmuebles.desarrollos",
@@ -21,4 +21,14 @@ export const repoLotes: Repositorio<Lote> = crearRepositorio<Lote>({
   porSucursal: true,
   semilla: semillaLotes,
   describir: (lote) => `Lote ${lote.clave}`,
+});
+
+/* Las geocercas no son de sucursal: un terreno se evalúa contra todas. */
+
+export const repoGeocercas: Repositorio<Geocerca> = crearRepositorio<Geocerca>({
+  coleccion: "inmuebles.geocercas",
+  etiqueta: "Geocercas",
+  prefijoId: "geo",
+  semilla: semillaGeocercas,
+  describir: (geocerca) => geocerca.nombre,
 });

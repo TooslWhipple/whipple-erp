@@ -26,6 +26,6 @@ export { SoloConPermiso } from "./solo-con-permiso";
 export { BotonImprimir } from "./boton-imprimir";
 export { HojaDocumento } from "./hoja-documento";
 export { Mapa, type PropsMapa } from "./mapa/mapa";
-export { type PinMapa, type TrayectoMapa } from "./mapa/pines";
+export { type PinMapa, type PoligonoMapa, type TrayectoMapa } from "./mapa/pines";
 export { InsigniaDemostracion } from "./insignia-demostracion";
 export { MotivoDeshabilitado } from "./motivo-deshabilitado";

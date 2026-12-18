@@ -4,6 +4,7 @@ import { semillaClientes } from "@/modulos/catalogos";
 import { semillaProyectos } from "@/modulos/proyectos";
 import type { FechaISO } from "@/nucleo/tipos";
 
+import { evaluarTerreno } from "../dominio/criterios";
 import { seVendenLotes, semaforoDesarrollo } from "../dominio/desarrollos";
 import {
   ESTADOS_LOTE,
@@ -12,7 +13,7 @@ import {
   conteoPorEstado,
   expedienteLoteCompleto,
 } from "../dominio/lotes";
-import { semillaTerrenos } from "./semillas";
+import { semillaGeocercas, semillaTerrenos } from "./semillas";
 
 const FECHAS: readonly FechaISO[] = ["2026-01-02", "2026-12-13", "2027-08-30"];
 
@@ -75,5 +76,33 @@ describe.each(FECHAS)("semilla de terrenos con hoy %s", (hoy) => {
     const ligados = desarrollos.filter((d) => d.proyectoId !== undefined);
     expect(ligados).toHaveLength(2);
     for (const d of ligados) expect(proyectos.has(d.proyectoId ?? "")).toBe(true);
+  });
+});
+
+describe.each(FECHAS)("semilla de geocercas con hoy %s", (hoy) => {
+  const geocercas = semillaGeocercas(hoy);
+  const { desarrollos } = semillaTerrenos(hoy);
+
+  it("trae de 6 a 10 zonas de los tres tipos, con ids únicos", () => {
+    expect(geocercas.length).toBeGreaterThanOrEqual(6);
+    expect(geocercas.length).toBeLessThanOrEqual(10);
+    expect(new Set(geocercas.map((g) => g.id)).size).toBe(geocercas.length);
+    expect(new Set(geocercas.map((g) => g.tipo))).toEqual(
+      new Set(["INTERES", "RESTRICCION", "PLUSVALIA"]),
+    );
+  });
+
+  it("cada polígono está cerrado y encierra un área", () => {
+    for (const { poligono } of geocercas) {
+      expect(poligono.length).toBeGreaterThanOrEqual(4);
+      expect(poligono.at(-1)).toEqual(poligono[0]);
+    }
+  });
+
+  it("los desarrollos sembrados salen en verde, amarillo y rojo", () => {
+    const colores = new Set(
+      desarrollos.map((d) => evaluarTerreno(d, geocercas).semaforo),
+    );
+    expect(colores).toEqual(new Set(["VERDE", "AMARILLO", "ROJO"]));
   });
 });

@@ -6,6 +6,7 @@ import {
 } from "@/modulos/catalogos";
 import { repoOrdenesCompra } from "@/modulos/compras";
 import { repoCuentasPorCobrar, repoCuentasPorPagar, repoPagos } from "@/modulos/finanzas";
+import { repoContratos, repoLocales, repoPlazas } from "@/modulos/inmuebles";
 import { repoAlmacenes, repoMovimientosInventario } from "@/modulos/inventario";
 import { repoContratosObra, repoCortes, repoEstimaciones } from "@/modulos/obra";
 import { repoProyectos } from "@/modulos/proyectos";
@@ -47,6 +48,9 @@ export async function cargarColecciones(
     movimientos,
     productos,
     almacenes,
+    plazas,
+    locales,
+    contratosDeRenta,
   ] = await Promise.all([
     leer("cobrar", repoCuentasPorCobrar),
     leer("pagar", repoCuentasPorPagar),
@@ -63,6 +67,9 @@ export async function cargarColecciones(
     leer("movimientos", repoMovimientosInventario),
     leer("productos", repoProductos),
     leer("almacenes", repoAlmacenes),
+    leer("plazas", repoPlazas),
+    leer("locales", repoLocales),
+    leer("contratosDeRenta", repoContratos),
   ]);
   return {
     cobrar,
@@ -80,6 +87,9 @@ export async function cargarColecciones(
     movimientos,
     productos,
     almacenes,
+    plazas,
+    locales,
+    contratosDeRenta,
   };
 }
 

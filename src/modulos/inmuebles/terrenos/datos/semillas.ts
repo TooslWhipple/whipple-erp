@@ -1,6 +1,7 @@
 import { semillaClientes, type Cliente } from "@/modulos/catalogos";
 import { semillaProyectos, type EstadoProyecto } from "@/modulos/proyectos";
 import { sumarDias } from "@/nucleo/fechas";
+import type { Coordenadas } from "@/nucleo/geo";
 import { crearPrng, semillaDeTexto, type Prng } from "@/nucleo/prng";
 import { IDS_SUCURSALES_DEMO } from "@/nucleo/sesion/semilla";
 import type { FechaISO, MomentoISO } from "@/nucleo/tipos";
@@ -16,6 +17,7 @@ import type {
   DocumentoLote,
   EstadoLote,
   EtapaDesarrollo,
+  Geocerca,
   Hito,
   Lote,
   MovimientoLote,
@@ -411,4 +413,135 @@ export function semillaDesarrollos(hoy: FechaISO): Desarrollo[] {
 
 export function semillaLotes(hoy: FechaISO): Lote[] {
   return semillaTerrenos(hoy).lotes;
+}
+
+/** Una geocerca sembrada: su contorno abierto; la semilla lo cierra. */
+type DefinicionGeocerca = Pick<Geocerca, "nombre" | "tipo" | "nota"> & {
+  vertices: readonly [number, number][];
+};
+
+/*
+ * Zonas de ejemplo en Monterrey y Guadalajara, trazadas para que la demo traiga
+ * los tres colores del análisis: los desarrollos de Escobedo, Apodaca y Zapopan
+ * caen en zonas de interés (verde), el de Monterrey en la franja federal del río
+ * (rojo) y el de Tlajomulco fuera de toda zona de interés (amarillo).
+ */
+const GEOCERCAS: readonly DefinicionGeocerca[] = [
+  {
+    nombre: "Corredor norte de Escobedo",
+    tipo: "INTERES",
+    nota: "Crecimiento habitacional sobre la carretera a Laredo.",
+    vertices: [
+      [25.76, -100.4],
+      [25.76, -100.3],
+      [25.82, -100.29],
+      [25.85, -100.33],
+      [25.82, -100.4],
+    ],
+  },
+  {
+    nombre: "Corredor industrial de Apodaca",
+    tipo: "INTERES",
+    nota: "Naves y parques industriales cerca del aeropuerto.",
+    vertices: [
+      [25.75, -100.27],
+      [25.75, -100.15],
+      [25.83, -100.15],
+      [25.83, -100.27],
+    ],
+  },
+  {
+    nombre: "Parques industriales de Apodaca",
+    tipo: "PLUSVALIA",
+    nota: "Precio por metro al alza en los últimos tres años.",
+    vertices: [
+      [25.77, -100.25],
+      [25.77, -100.2],
+      [25.81, -100.2],
+      [25.81, -100.25],
+    ],
+  },
+  {
+    nombre: "Centro y poniente de Monterrey",
+    tipo: "INTERES",
+    nota: "Demanda comercial sostenida en la zona metropolitana.",
+    vertices: [
+      [25.64, -100.42],
+      [25.64, -100.26],
+      [25.74, -100.26],
+      [25.74, -100.42],
+    ],
+  },
+  {
+    nombre: "Zona federal del río Santa Catarina",
+    tipo: "RESTRICCION",
+    nota: "Cauce y franja de protección: no se permite construir.",
+    vertices: [
+      [25.688, -100.41],
+      [25.688, -100.27],
+      [25.712, -100.27],
+      [25.712, -100.41],
+    ],
+  },
+  {
+    nombre: "Zapopan poniente",
+    tipo: "INTERES",
+    nota: "Vivienda media y residencial en expansión.",
+    vertices: [
+      [20.69, -103.47],
+      [20.69, -103.38],
+      [20.77, -103.38],
+      [20.77, -103.47],
+    ],
+  },
+  {
+    nombre: "Corredor avenida Vallarta",
+    tipo: "PLUSVALIA",
+    nota: "Corredor comercial con alta plusvalía.",
+    vertices: [
+      [20.71, -103.44],
+      [20.71, -103.4],
+      [20.75, -103.4],
+      [20.75, -103.44],
+    ],
+  },
+  {
+    nombre: "Bosque La Primavera",
+    tipo: "RESTRICCION",
+    nota: "Área natural protegida.",
+    vertices: [
+      [20.58, -103.62],
+      [20.58, -103.5],
+      [20.68, -103.5],
+      [20.68, -103.62],
+    ],
+  },
+  {
+    nombre: "Corredor industrial de El Salto",
+    tipo: "INTERES",
+    nota: "Logística e industria al sur de Guadalajara.",
+    vertices: [
+      [20.5, -103.36],
+      [20.5, -103.26],
+      [20.56, -103.26],
+      [20.56, -103.36],
+    ],
+  },
+];
+
+/** Las geocercas de ejemplo, con el contorno cerrado (el último vértice repite el primero). */
+export function semillaGeocercas(hoy: FechaISO): Geocerca[] {
+  const creado = momento(sumarDias(hoy, -90), "09:00:00");
+  return GEOCERCAS.map((definicion, i) => {
+    const anillo: Coordenadas[] = definicion.vertices.map(([lat, lng]) => ({ lat, lng }));
+    return {
+      id: conId("geo", i + 1),
+      nombre: definicion.nombre,
+      tipo: definicion.tipo,
+      nota: definicion.nota,
+      poligono: [...anillo, anillo[0]],
+      creadoEn: creado,
+      actualizadoEn: creado,
+    };
+  });
 }

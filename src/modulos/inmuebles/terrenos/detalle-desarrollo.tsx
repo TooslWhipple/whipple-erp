@@ -36,7 +36,8 @@ import {
   VolverA,
 } from "../comercializacion/piezas";
 import { cuadriculaDe } from "./agregados";
-import { repoDesarrollos, repoLotes } from "./datos/repositorios";
+import { ChipDeTerreno, RazonesDeTerreno } from "./analisis-de-terrenos";
+import { repoDesarrollos, repoGeocercas, repoLotes } from "./datos/repositorios";
 import {
   actualizarAvance,
   agregarHito,
@@ -54,6 +55,7 @@ import {
   etapaVecina,
   semaforoDesarrollo,
 } from "./dominio/desarrollos";
+import { evaluarTerreno } from "./dominio/criterios";
 import { valorDeLotes } from "./dominio/lotes";
 import type { Desarrollo } from "./dominio/tipos";
 import { esquemaHito, type HitoFormulario } from "./esquemas";
@@ -150,6 +152,7 @@ export function DetalleDesarrollo({ desarrolloId }: { desarrolloId: string }) {
   const usuarios = useLista(repoUsuarios);
   const clientes = useLista(repoClientes);
   const proyectos = useLista(repoProyectos);
+  const geocercas = useLista(repoGeocercas);
   const [loteId, setLoteId] = useState<string | undefined>();
   const [dialogo, setDialogo] = useState<"editar" | "lotificar" | null>(null);
 
@@ -165,7 +168,7 @@ export function DetalleDesarrollo({ desarrolloId }: { desarrolloId: string }) {
     exito: "Hito quitado.",
   });
 
-  const listas = [desarrollos, lotes, usuarios, clientes, proyectos];
+  const listas = [desarrollos, lotes, usuarios, clientes, proyectos, geocercas];
   const error = listas.find((l) => l.error)?.error ?? null;
   if (error) return <ErrorDeDatos error={error} />;
   if (listas.some((l) => l.cargando)) return <CargandoDetalle />;
@@ -187,6 +190,7 @@ export function DetalleDesarrollo({ desarrolloId }: { desarrolloId: string }) {
   const cuadricula = cuadriculaDe(suyos);
   const valor = valorDeLotes(suyos);
   const semaforo = semaforoDesarrollo(desarrollo, hoy);
+  const terreno = evaluarTerreno(desarrollo, geocercas.datos);
   const esperado = avanceEsperado(desarrollo, hoy);
   const responsable = usuarios.datos.find((u) => u.id === desarrollo.responsableId);
   const proyecto = proyectos.datos.find((p) => p.id === desarrollo.proyectoId);
@@ -206,6 +210,7 @@ export function DetalleDesarrollo({ desarrolloId }: { desarrolloId: string }) {
               tono={TONO_SEMAFORO[semaforo]}
               etiqueta={ETIQUETA_SEMAFORO[semaforo]}
             />
+            <ChipDeTerreno analisis={terreno} />
           </span>
         }
         acciones={
@@ -318,6 +323,23 @@ export function DetalleDesarrollo({ desarrolloId }: { desarrolloId: string }) {
           </div>
         </SectionCard>
       </div>
+
+      <SectionCard
+        titulo="Análisis de terreno"
+        extra={
+          <Link
+            href="/inmuebles/analisis-de-terrenos"
+            className={buttonVariants({ variant: "link", size: "sm" })}
+          >
+            Ver en el mapa
+          </Link>
+        }
+      >
+        <div className="flex flex-col items-start gap-2">
+          <ChipDeTerreno analisis={terreno} />
+          <RazonesDeTerreno analisis={terreno} />
+        </div>
+      </SectionCard>
 
       <SectionCard titulo="Hitos">
         <div className="flex flex-col gap-4">

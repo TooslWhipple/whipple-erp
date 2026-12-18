@@ -1,5 +1,6 @@
 import type { ArchivoAdjunto } from "@/nucleo/archivos";
-import type { EntidadDeSucursal, FechaISO, MomentoISO } from "@/nucleo/tipos";
+import type { Coordenadas } from "@/nucleo/geo";
+import type { Entidad, EntidadDeSucursal, FechaISO, MomentoISO } from "@/nucleo/tipos";
 
 /** Las seis etapas de un desarrollo, en orden (las de finco). */
 export type EtapaDesarrollo =
@@ -73,4 +74,20 @@ export interface Lote extends EntidadDeSucursal {
   apartadoHasta?: FechaISO;
   expediente: DocumentoLote[];
   historial: MovimientoLote[];
+}
+
+/**
+ * Qué marca una geocerca: una zona donde conviene crecer, una donde no se
+ * compra (área protegida, zona federal o de riesgo) o una de plusvalía.
+ */
+export type TipoGeocerca = "INTERES" | "RESTRICCION" | "PLUSVALIA";
+
+/** Zona dibujada sobre el mapa contra la que se evalúa cada terreno. No es de sucursal. */
+export interface Geocerca extends Entidad {
+  nombre: string;
+  tipo: TipoGeocerca;
+  /** Contorno cerrado: el último vértice repite el primero. */
+  poligono: Coordenadas[];
+  /** Por qué existe la zona. */
+  nota: string;
 }

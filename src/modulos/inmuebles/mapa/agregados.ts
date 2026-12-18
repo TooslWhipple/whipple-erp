@@ -1,5 +1,8 @@
 import type { PinMapa } from "@/components/shared";
+import type { CuentaPorCobrar } from "@/modulos/finanzas";
+import { formatCantidad } from "@/nucleo/formato";
 import type { Coordenadas } from "@/nucleo/geo";
+import type { FechaISO } from "@/nucleo/tipos";
 
 import {
   TODAS,
@@ -8,14 +11,19 @@ import {
   localesPorColocar,
   ocupacion,
   ocupacionDeConjunto,
+  proximosVencimientos,
   rangoDePlaza,
+  rangoOcupacion,
   type RangoOcupacion,
 } from "../dominio/ocupacion";
-import type { Local, Plaza } from "../dominio/tipos";
+import type { ContratoRenta, Local, Plaza } from "../dominio/tipos";
+import { cobradoAlDia, facturadoDelMes } from "../operacion/cobranza-de-rentas/agregados";
+import { cuentasDeRentaDeLocales } from "../operacion/dominio/rentas";
 
 /*
  * Arma el Mapa de plazas: un resumen por plaza, los indicadores (sobre las
- * plazas en operación), el filtro por ciudad, el orden de la lista y los pines.
+ * plazas en operación), el filtro por ciudad, el orden de la lista, los pines
+ * y el panorama de la cabecera con sus dos paneles laterales.
  */
 
 /** Una plaza lista para el mapa: su posición, sus cifras y su rango de ocupación. */
@@ -133,4 +141,103 @@ export function pinesDePlazas(plazas: readonly PlazaMapa[]): PinMapa[] {
           forma: "rombo",
         },
   );
+}
+
+/** Las plazas con algún local por colocar (disponible o en preventa). */
+export function soloConDisponibilidad(plazas: readonly PlazaMapa[]): PlazaMapa[] {
+  return plazas.filter((p) => p.porColocar > 0);
+}
+
+export interface OcupacionDeCiudad {
+  ciudad: string;
+  /** Plazas en operación de la ciudad. */
+  plazas: number;
+  /** De 0 a 1 sobre los locales de esas plazas. */
+  ocupacion: number;
+  rango: RangoOcupacion;
+}
+
+/**
+ * Ocupación por ciudad, solo con las plazas en operación (una plaza en
+ * preventa aún no tiene ocupación): de la ciudad con más plazas a la de menos.
+ */
+export function ocupacionPorCiudad(plazas: readonly PlazaMapa[]): OcupacionDeCiudad[] {
+  const enOperacion = plazas.filter((p) => p.plaza.estatus === "EN_OPERACION");
+  return ciudadesDe(enOperacion.map((p) => p.plaza))
+    .map((ciudad) => {
+      const deLaCiudad = enOperacion.filter((p) => p.plaza.ciudad === ciudad);
+      const fraccion = ocupacionDeConjunto(
+        deLaCiudad.map((p) => p.plaza),
+        deLaCiudad.flatMap((p) => p.locales),
+      );
+      return {
+        ciudad,
+        plazas: deLaCiudad.length,
+        ocupacion: fraccion,
+        rango: rangoOcupacion(fraccion),
+      };
+    })
+    .sort((a, b) => b.plazas - a.plazas || a.ciudad.localeCompare(b.ciudad, "es"));
+}
+
+/** Cuántas plazas lista «Más disponibilidad». */
+export const PLAZAS_CON_MAS_DISPONIBILIDAD = 6;
+
+export interface PlazaDisponible {
+  plaza: PlazaMapa;
+  preventa: boolean;
+  /** «Nueva · preventa» o «29 disponibles». */
+  etiqueta: string;
+}
+
+/** Las plazas con más locales por colocar; las de preventa se marcan como nuevas. */
+export function masDisponibilidad(plazas: readonly PlazaMapa[]): PlazaDisponible[] {
+  return ordenarPlazasMapa(soloConDisponibilidad(plazas), "DISPONIBLES")
+    .slice(0, PLAZAS_CON_MAS_DISPONIBILIDAD)
+    .map((plaza) => {
+      const preventa = plaza.plaza.estatus === "PREVENTA";
+      return {
+        plaza,
+        preventa,
+        etiqueta: preventa
+          ? "Nueva · preventa"
+          : formatCantidad(plaza.porColocar, "disponible", "disponibles"),
+      };
+    });
+}
+
+export interface KpisPanorama extends KpisMapa {
+  locales: number;
+  /** Rentas y recargos emitidos este mes en las plazas a la vista. */
+  facturadoDelMes: number;
+  /** Lo cobrado de las rentas del mes ya exigibles; `null` sin ninguna. */
+  cobradoAlDia: number | null;
+  /** Contratos vigentes que vencen en 90 días o menos (o ya vencieron). */
+  contratosPorVencer: number;
+}
+
+/**
+ * El panorama de la cabecera sobre las plazas a la vista: plazas, locales,
+ * ocupación, por colocar, la cobranza de rentas del mes y los contratos por
+ * vencer.
+ */
+export function kpisPanorama(
+  plazas: readonly PlazaMapa[],
+  contratos: readonly ContratoRenta[],
+  cuentas: readonly CuentaPorCobrar[],
+  hoy: FechaISO,
+): KpisPanorama {
+  const locales = plazas.flatMap((p) => p.locales);
+  const ids = new Set(locales.map((local) => local.id));
+  const rentas = cuentasDeRentaDeLocales(
+    cuentas,
+    contratos.filter((contrato) => ids.has(contrato.localId)),
+  );
+  return {
+    ...kpisMapa(plazas),
+    locales: locales.length,
+    facturadoDelMes: facturadoDelMes(rentas, hoy),
+    cobradoAlDia: cobradoAlDia(rentas, hoy),
+    contratosPorVencer: proximosVencimientos(locales, contratos, hoy).length,
+  };
 }

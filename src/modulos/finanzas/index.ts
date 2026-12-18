@@ -244,6 +244,7 @@ export {
   ETIQUETA_ETAPA_GESTION,
   TONO_ETAPA_GESTION,
   etapaDeGestion,
+  evaluarReglas,
   tableroDeCartera,
   type EnvioDeCobranza,
   type EstadoEnvio,
@@ -252,7 +253,10 @@ export {
   type TarjetaDeCartera,
 } from "./dominio/cobranza";
 
-export { repoEnviosCobranza } from "./datos/repositorios-cobranza-automatica";
+export {
+  repoEnviosCobranza,
+  repoReglasCobranza,
+} from "./datos/repositorios-cobranza-automatica";
 
 export {
   ejecutarCobranza,

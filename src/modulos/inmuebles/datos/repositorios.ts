@@ -1,10 +1,17 @@
 import { crearRepositorio, type Repositorio } from "@/nucleo/datos/repositorio";
 
-import type { CambioDePrecio, ContratoRenta, Local, Plaza } from "../dominio/tipos";
+import type {
+  CambioDePrecio,
+  ContratoRenta,
+  Local,
+  OcupacionMensual,
+  Plaza,
+} from "../dominio/tipos";
 import {
   semillaCambiosDePrecio,
   semillaContratos,
   semillaLocales,
+  semillaOcupacionMensual,
   semillaPlazas,
 } from "./semillas";
 
@@ -45,4 +52,14 @@ export const repoCambiosDePrecio: Repositorio<CambioDePrecio> =
     porSucursal: true,
     semilla: semillaCambiosDePrecio,
     describir: (cambio) => `Cambio de precio ${cambio.anio} del local ${cambio.localId}`,
+  });
+
+export const repoOcupacionMensual: Repositorio<OcupacionMensual> =
+  crearRepositorio<OcupacionMensual>({
+    coleccion: "inmuebles.ocupacion-mensual",
+    etiqueta: "Ocupación mensual",
+    prefijoId: "ocm",
+    porSucursal: true,
+    semilla: semillaOcupacionMensual,
+    describir: (fila) => `Ocupación ${fila.mes} de la plaza ${fila.plazaId}`,
   });

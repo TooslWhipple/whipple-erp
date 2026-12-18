@@ -85,6 +85,16 @@ export const FLUJOS_OPERACION_DE_PLAZAS = {
           "En una sola vista, cuánto de la plaza está firmado, qué se está negociando y qué mantenimiento lleva.",
       },
       {
+        id: "asistente-de-plazas",
+        ruta: "/copiloto/plazas",
+        solucion: "erp-de-plazas",
+        usuarioId: "usr-009",
+        queHacer:
+          "Pregunta por la ocupación de las plazas del norte en los últimos 12 meses y abre la fuente de la respuesta.",
+        frase:
+          "Las preguntas de siempre sobre las plazas se contestan con los datos de hoy y dicen de dónde salen.",
+      },
+      {
         id: "comisiones",
         ruta: "/inmuebles/comisiones",
         solucion: "erp-de-plazas",

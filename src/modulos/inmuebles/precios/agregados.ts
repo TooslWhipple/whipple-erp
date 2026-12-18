@@ -1,3 +1,4 @@
+import { USUARIO_SISTEMA } from "@/nucleo/datos/contexto";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import { contratoVigenteDe, contratosPorLocal } from "../dominio/ocupacion";
@@ -57,24 +58,80 @@ export interface FilaCambio {
   plaza: Plaza;
 }
 
-/** Los cambios por aprobar, por plaza y código de local. */
-export function filasCambiosPendientes(
+/** Cada cambio con su local y su plaza; sale el que no tiene a la vista los dos. */
+function conLocalYPlaza(
   cambios: readonly CambioDePrecio[],
   locales: readonly Local[],
   plazas: readonly Plaza[],
 ): FilaCambio[] {
   const localDe = porId(locales);
   const plazaDe = porId(plazas);
-  return cambios
-    .filter((c) => c.estado === "PENDIENTE")
-    .flatMap((cambio) => {
-      const local = localDe.get(cambio.localId);
-      const plaza = local ? plazaDe.get(local.plazaId) : undefined;
-      return local && plaza ? [{ cambio, local, plaza }] : [];
+  return cambios.flatMap((cambio) => {
+    const local = localDe.get(cambio.localId);
+    const plaza = local ? plazaDe.get(local.plazaId) : undefined;
+    return local && plaza ? [{ cambio, local, plaza }] : [];
+  });
+}
+
+/** Los cambios por aprobar, por plaza y código de local. */
+export function filasCambiosPendientes(
+  cambios: readonly CambioDePrecio[],
+  locales: readonly Local[],
+  plazas: readonly Plaza[],
+): FilaCambio[] {
+  return conLocalYPlaza(
+    cambios.filter((c) => c.estado === "PENDIENTE"),
+    locales,
+    plazas,
+  ).sort(
+    (a, b) =>
+      a.plaza.nombre.localeCompare(b.plaza.nombre, "es") ||
+      a.local.codigo.localeCompare(b.local.codigo),
+  );
+}
+
+/* ------------------------------------------------------ Cambios resueltos */
+
+/** Quién resolvió un cambio que aplicó la actualización automática. */
+export const RESUELTO_AUTOMATICO = "Automático";
+
+export interface FilaCambioResuelto extends FilaCambio {
+  /** Nombre de quien lo resolvió, «Automático» si fue el sistema, o «—». */
+  resolvio: string;
+}
+
+/**
+ * El historial de cambios de precio: los aprobados y los rechazados, del más
+ * reciente al más antiguo (por la fecha en que se resolvieron y luego por
+ * año), con el nombre de quien los resolvió.
+ */
+export function filasCambiosResueltos(
+  cambios: readonly CambioDePrecio[],
+  locales: readonly Local[],
+  plazas: readonly Plaza[],
+  nombresDeUsuario: ReadonlyMap<string, string>,
+): FilaCambioResuelto[] {
+  return conLocalYPlaza(
+    cambios.filter((c) => c.estado !== "PENDIENTE"),
+    locales,
+    plazas,
+  )
+    .map((fila) => {
+      const { resueltoPor } = fila.cambio;
+      return {
+        ...fila,
+        resolvio:
+          resueltoPor === undefined
+            ? "—"
+            : resueltoPor === USUARIO_SISTEMA
+              ? RESUELTO_AUTOMATICO
+              : (nombresDeUsuario.get(resueltoPor) ?? resueltoPor),
+      };
     })
     .sort(
       (a, b) =>
-        a.plaza.nombre.localeCompare(b.plaza.nombre, "es") ||
+        b.cambio.actualizadoEn.localeCompare(a.cambio.actualizadoEn) ||
+        b.cambio.anio - a.cambio.anio ||
         a.local.codigo.localeCompare(b.local.codigo),
     );
 }

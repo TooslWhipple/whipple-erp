@@ -47,8 +47,8 @@ export function filasDesarrollos(
   });
 }
 
-/** Columnas del tablero: una por etapa, en orden. */
-export function columnasPorEtapa(filas: readonly FilaDesarrollo[]) {
+/** Columnas del tablero: una por etapa, en orden; conserva el tipo de fila que recibe. */
+export function columnasPorEtapa<F extends FilaDesarrollo>(filas: readonly F[]) {
   return ETAPAS_DESARROLLO.map((etapa) => ({
     id: etapa,
     titulo: ETIQUETA_ETAPA[etapa],

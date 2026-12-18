@@ -18,11 +18,16 @@ export const PANTALLAS = {
   agenda: { etiqueta: "Agenda del día", ruta: "/ventas/agenda" },
   alertas: { etiqueta: "Alertas", ruta: "/bandeja/alertas" },
   buzonSat: { etiqueta: "Buzón SAT", ruta: "/finanzas/buzon-sat" },
+  cobranzaDeRentas: {
+    etiqueta: "Cobranza de rentas",
+    ruta: "/inmuebles/cobranza-de-rentas",
+  },
   centroDeInteligencia: {
     etiqueta: "Centro de inteligencia",
     ruta: "/copiloto/inteligencia",
   },
   cobertura: { etiqueta: "Inventario visual", ruta: "/inventario/cobertura" },
+  contratosDeRenta: { etiqueta: "Contratos de renta", ruta: "/inmuebles/contratos" },
   cotizaciones: { etiqueta: "Cotizaciones", ruta: "/ventas/cotizaciones" },
   cuentasPorCobrar: {
     etiqueta: "Cuentas por cobrar",
@@ -31,11 +36,15 @@ export const PANTALLAS = {
   eficiencia: { etiqueta: "Eficiencia semanal", ruta: "/tablero/eficiencia" },
   embarques: { etiqueta: "Embarques", ruta: "/comercio-exterior/embarques" },
   pedidos: { etiqueta: "Pedidos", ruta: "/ventas/pedidos" },
+  plazasYLocales: { etiqueta: "Plazas y locales", ruta: "/inmuebles/plazas" },
   polizasPorConfirmar: {
     etiqueta: "Pólizas por confirmar",
     ruta: "/contabilidad/polizas-por-confirmar",
   },
+  precios: { etiqueta: "Precios y reglas", ruta: "/inmuebles/precios" },
+  reportesProgramados: { etiqueta: "Reportes programados", ruta: "/tablero/programados" },
   rutaDelDia: { etiqueta: "Ruta del día", ruta: "/logistica/ruta-del-dia" },
+  tableroDePlaza: { etiqueta: "Tablero de plaza", ruta: "/inmuebles/tablero-de-plaza" },
   tableroOperativo: { etiqueta: "Tablero operativo", ruta: "/tablero/operativo" },
   vendedores: { etiqueta: "Vendedores y metas", ruta: "/ventas/vendedores" },
 } as const satisfies Record<string, FuenteDeRespuesta>;

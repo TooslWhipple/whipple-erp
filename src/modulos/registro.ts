@@ -20,6 +20,8 @@ import { manifiestoFinanzas } from "./finanzas/manifiesto";
 import { manifiestoEspacios } from "./espacios/manifiesto";
 import { aporteCompraYCierre } from "./ganaderia/aporte-compra-y-cierre";
 import { manifiestoGanaderia } from "./ganaderia/manifiesto";
+import { aporteAnalisisDeTerrenos } from "./inmuebles/aporte-analisis-de-terrenos";
+import { aporteAsistenteDePlazas } from "./inmuebles/aporte-asistente-de-plazas";
 import { aporteComercializacion } from "./inmuebles/aporte-comercializacion";
 import { aporteOperacionDePlazas } from "./inmuebles/aporte-operacion-de-plazas";
 import { manifiestoInmuebles } from "./inmuebles/manifiesto";
@@ -75,6 +77,8 @@ export const APORTES: readonly AporteDeModulo[] = [
   aporteInversionistas,
   aporteSalud,
   aporteIntegraciones,
+  aporteAnalisisDeTerrenos,
+  aporteAsistenteDePlazas,
 ];
 
 /**

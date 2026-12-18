@@ -30,4 +30,11 @@ export {
   type TareaDelTablero,
 } from "./operativo/agregados";
 
-export { diaDeLaSemana } from "./programados/dominio";
+export {
+  diaDeLaSemana,
+  etiquetaDeFrecuencia,
+  type ReporteProgramado,
+} from "./programados/dominio";
+
+/* Los reportes programados de plazas, para el copiloto de plazas (sub-plan 21d). */
+export { repoReportesProgramados } from "./programados/datos/repositorio";

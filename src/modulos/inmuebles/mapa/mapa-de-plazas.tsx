@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Building2 } from "lucide-react";
+import { ArrowRight, Building2, MessagesSquare } from "lucide-react";
 
 import {
   BarraFiltros,
@@ -19,14 +19,23 @@ import {
   SegmentedControl,
   StatusChip,
 } from "@/components/shared";
+import { useEsAccesible } from "@/components/layout/use-es-accesible";
 import { buttonVariants } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { repoCuentasPorCobrar } from "@/modulos/finanzas";
 import { RAIZ_CONSULTAS, useLista } from "@/nucleo/datos/hooks";
-import { formatNumero, formatPorcentaje } from "@/nucleo/formato";
+import { hoy } from "@/nucleo/fechas";
+import {
+  formatCantidad,
+  formatMonedaCompacta,
+  formatNumero,
+  formatPorcentaje,
+} from "@/nucleo/formato";
 import { useSolucionActiva } from "@/nucleo/modulos/configuracion";
 import { usePermiso } from "@/nucleo/sesion/use-sesion";
 import { cn } from "@/lib/utils";
 
-import { repoLocales, repoPlazas } from "../datos/repositorios";
+import { repoContratos, repoLocales, repoPlazas } from "../datos/repositorios";
 import {
   ETIQUETA_RANGO_OCUPACION,
   RANGOS_OCUPACION,
@@ -37,13 +46,26 @@ import {
 import {
   ORDENES_LISTA,
   filtrarPorCiudad,
-  kpisMapa,
+  kpisPanorama,
+  masDisponibilidad,
+  ocupacionPorCiudad,
   ordenarPlazasMapa,
   pinesDePlazas,
   resumirPlazasMapa,
+  soloConDisponibilidad,
   type OrdenLista,
   type PlazaMapa,
 } from "./agregados";
+
+/** La ruta del asistente de plazas (sub-plan 21d). */
+const RUTA_ASISTENTE = "/copiloto/plazas";
+
+type Vista = "MAPA" | "LISTA";
+
+const VISTAS: readonly { valor: Vista; etiqueta: string }[] = [
+  { valor: "MAPA", etiqueta: "Mapa" },
+  { valor: "LISTA", etiqueta: "Lista" },
+];
 
 function Leyenda() {
   return (
@@ -107,8 +129,8 @@ function FilaPlaza({
           <span className="text-xs text-texto-secundario">En preventa</span>
         )}
         <span className="text-xs text-texto-secundario tabular-nums">
-          {formatNumero(plaza.totalLocales)} locales · {formatNumero(plaza.porColocar)}{" "}
-          por colocar
+          {formatCantidad(plaza.totalLocales, "local", "locales")} ·{" "}
+          {formatNumero(plaza.porColocar)} por colocar
         </span>
       </button>
       {elegida && verDetalle ? (
@@ -126,23 +148,132 @@ function FilaPlaza({
   );
 }
 
+function PanelOcupacionPorCiudad({
+  plazas,
+  cargando,
+}: {
+  plazas: readonly PlazaMapa[];
+  cargando: boolean;
+}) {
+  const porCiudad = ocupacionPorCiudad(plazas);
+  return (
+    <SectionCard
+      titulo="Ocupación por ciudad"
+      extra={<span className="text-xs text-texto-secundario">locales en operación</span>}
+    >
+      {cargando ? (
+        <p className="text-sm text-texto-secundario">Cargando…</p>
+      ) : porCiudad.length === 0 ? (
+        <p className="text-sm text-texto-secundario">
+          Ninguna plaza en operación a la vista.
+        </p>
+      ) : (
+        <ul aria-label="Ocupación por ciudad" className="flex flex-col gap-2">
+          {porCiudad.map((fila) => (
+            <li
+              key={fila.ciudad}
+              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3"
+            >
+              <span className="truncate text-sm text-texto">
+                {fila.ciudad}
+                <span className="text-xs text-texto-secundario"> · {fila.plazas}</span>
+              </span>
+              <BarraProgreso
+                valor={fila.ocupacion}
+                tono={TONO_RANGO_OCUPACION[fila.rango]}
+                etiqueta={`Ocupación en ${fila.ciudad}`}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
+  );
+}
+
+function PanelMasDisponibilidad({
+  plazas,
+  cargando,
+  elegidaId,
+  onElegir,
+}: {
+  plazas: readonly PlazaMapa[];
+  cargando: boolean;
+  elegidaId: string | null;
+  onElegir: (id: string) => void;
+}) {
+  const lista = masDisponibilidad(plazas);
+  return (
+    <SectionCard titulo="Más disponibilidad" sinPadding>
+      {cargando ? (
+        <p className="p-4 text-sm text-texto-secundario">Cargando…</p>
+      ) : lista.length === 0 ? (
+        <p className="p-4 text-sm text-texto-secundario">
+          Ninguna plaza a la vista tiene locales por colocar.
+        </p>
+      ) : (
+        <ul aria-label="Plazas con más disponibilidad">
+          {lista.map(({ plaza, preventa, etiqueta }) => (
+            <li
+              key={plaza.id}
+              className={cn(
+                "border-b border-borde last:border-b-0",
+                plaza.id === elegidaId && "bg-marca-sutil",
+              )}
+            >
+              <button
+                type="button"
+                aria-pressed={plaza.id === elegidaId}
+                onClick={() => onElegir(plaza.id)}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-texto">
+                    {plaza.plaza.nombre}
+                  </span>
+                  <span className="block truncate text-xs text-texto-secundario">
+                    {plaza.plaza.ciudad} ·{" "}
+                    {formatCantidad(plaza.totalLocales, "local", "locales")}
+                  </span>
+                </span>
+                <StatusChip tono={preventa ? "morado" : "verde"} etiqueta={etiqueta} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
+  );
+}
+
 /**
- * Mapa de plazas: un pin por plaza con su ocupación, indicadores de las plazas
- * en operación, filtro por ciudad y una lista lateral ordenable. Elegir una
- * plaza la resalta en el mapa y en la lista.
+ * Mapa de plazas: el panorama de la cartera (plazas, locales, ocupación, por
+ * colocar, cobranza del mes y contratos por vencer), un pin por plaza con su
+ * ocupación, filtros por ciudad y por disponibilidad, la vista de mapa o de
+ * lista, y los paneles de ocupación por ciudad y de más disponibilidad.
+ * Elegir una plaza la resalta en el mapa y en las listas.
  */
 export function PantallaMapaDePlazas() {
   const clienteConsultas = useQueryClient();
+  const fechaHoy = hoy();
   const plazas = useLista(repoPlazas);
   const locales = useLista(repoLocales);
+  const contratos = useLista(repoContratos);
+  const cuentas = useLista(repoCuentasPorCobrar);
   const planoPrendido = useSolucionActiva("plano-de-locales");
   const puedeVerPlazas = usePermiso("inmuebles.plazas.ver");
+  const conCobranza = useSolucionActiva("cobranza-de-rentas");
+  const puedeVerRentas = usePermiso("inmuebles.rentas.ver");
+  const esAccesible = useEsAccesible();
   const [ciudad, setCiudad] = useState<string>(TODAS);
+  const [conDisponibilidad, setConDisponibilidad] = useState(false);
+  const [vista, setVista] = useState<Vista>("MAPA");
   const [orden, setOrden] = useState<OrdenLista>("OCUPACION");
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
 
-  const error = plazas.error ?? locales.error;
-  const cargando = plazas.cargando || locales.cargando;
+  const consultas = [plazas, locales, contratos, cuentas];
+  const error = consultas.find((consulta) => consulta.error !== null)?.error ?? null;
+  const cargando = consultas.some((consulta) => consulta.cargando);
 
   const resumen = useMemo(
     () => resumirPlazasMapa(plazas.datos, locales.datos),
@@ -150,11 +281,14 @@ export function PantallaMapaDePlazas() {
   );
   const ciudades = ciudadesDe(plazas.datos);
   const ciudadVigente = ciudades.includes(ciudad) ? ciudad : TODAS;
-  const visibles = filtrarPorCiudad(resumen, ciudadVigente);
-  const kpis = kpisMapa(visibles);
+  const deLaCiudad = filtrarPorCiudad(resumen, ciudadVigente);
+  const visibles = conDisponibilidad ? soloConDisponibilidad(deLaCiudad) : deLaCiudad;
+  const kpis = kpisPanorama(visibles, contratos.datos, cuentas.datos, fechaHoy);
   const lista = ordenarPlazasMapa(visibles, orden);
-  // La plaza elegida deja de estarlo si el filtro o la sucursal la sacan de la vista.
+  // La plaza elegida deja de estarlo si los filtros o la sucursal la sacan de la vista.
   const elegidaId = visibles.some((p) => p.id === seleccionId) ? seleccionId : null;
+  const elegida = visibles.find((p) => p.id === elegidaId);
+  const verDetalle = planoPrendido && puedeVerPlazas;
   const opcionesCiudad = [
     { valor: TODAS, etiqueta: "Todas", conteo: resumen.length },
     ...ciudades.map((c) => ({
@@ -163,38 +297,109 @@ export function PantallaMapaDePlazas() {
       conteo: resumen.filter((p) => p.plaza.ciudad === c).length,
     })),
   ];
+  const filtrado = ciudadVigente !== TODAS || conDisponibilidad;
+
+  const listaDePlazas = (
+    <SectionCard
+      titulo="Plazas"
+      sinPadding
+      extra={
+        <SegmentedControl<OrdenLista>
+          etiqueta="Ordenar la lista por"
+          opciones={ORDENES_LISTA}
+          valor={orden}
+          onChange={setOrden}
+        />
+      }
+    >
+      {!cargando && lista.length === 0 ? (
+        <EmptyState
+          icono={Building2}
+          titulo="Sin plazas que mostrar"
+          descripcion={
+            filtrado
+              ? "Ninguna plaza cumple los filtros. Limpia los filtros para verlas todas."
+              : "Las plazas de la sucursal aparecen aquí con su ocupación."
+          }
+        />
+      ) : (
+        <ul aria-label="Plazas del mapa">
+          {lista.map((plaza) => (
+            <FilaPlaza
+              key={plaza.id}
+              plaza={plaza}
+              elegida={plaza.id === elegidaId}
+              verDetalle={verDetalle}
+              onElegir={() => setSeleccionId(plaza.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </SectionCard>
+  );
 
   return (
     <>
       <PageHeader
         titulo="Mapa de plazas"
         conteo={kpis.plazas}
-        descripcion="Dónde están las plazas y qué tan ocupadas están."
+        descripcion="Dónde están las plazas, qué tan ocupadas están y dónde hay locales por colocar."
+        acciones={
+          esAccesible(RUTA_ASISTENTE) ? (
+            <Link
+              href={RUTA_ASISTENTE}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <MessagesSquare aria-hidden />
+              Pregúntale a tus datos
+            </Link>
+          ) : null
+        }
       />
 
       <KpiRow>
         <KpiCard
           etiqueta="Plazas"
           valor={formatNumero(kpis.plazas)}
-          subtexto={`en ${formatNumero(kpis.ciudades)} ${kpis.ciudades === 1 ? "ciudad" : "ciudades"}`}
+          subtexto={`en ${formatCantidad(kpis.ciudades, "ciudad", "ciudades")}`}
           cargando={cargando}
         />
         <KpiCard
-          etiqueta="Ocupación"
-          valor={formatPorcentaje(kpis.ocupacion, 0)}
-          subtexto="de las plazas en operación"
+          etiqueta="Locales totales"
+          valor={formatNumero(kpis.locales)}
+          subtexto={`${formatCantidad(kpis.enPreventa, "plaza", "plazas")} en preventa`}
           cargando={cargando}
         />
         <KpiCard
-          etiqueta="Por colocar"
+          etiqueta="Ocupación (en operación)"
+          valor={formatPorcentaje(kpis.ocupacion)}
+          subtexto="locales ocupados"
+          cargando={cargando}
+        />
+        <KpiCard
+          etiqueta="Locales disponibles"
           valor={formatNumero(kpis.porColocar)}
-          subtexto="locales disponibles o en preventa"
+          subtexto="incluye plazas en preventa"
           cargando={cargando}
         />
+        {conCobranza && puedeVerRentas ? (
+          <KpiCard
+            etiqueta="Cobranza del mes"
+            valor={formatMonedaCompacta(kpis.facturadoDelMes)}
+            subtexto={
+              kpis.cobradoAlDia === null
+                ? "facturado; sin rentas exigibles aún"
+                : `facturado · ${formatPorcentaje(kpis.cobradoAlDia)} cobrado al día`
+            }
+            href="/inmuebles/cobranza-de-rentas"
+            cargando={cargando}
+          />
+        ) : null}
         <KpiCard
-          etiqueta="En preventa"
-          valor={formatNumero(kpis.enPreventa)}
-          subtexto={kpis.enPreventa === 1 ? "plaza" : "plazas"}
+          etiqueta="Contratos por vencer"
+          valor={formatNumero(kpis.contratosPorVencer)}
+          subtexto="próximos 90 días o vencidos"
+          tono={kpis.contratosPorVencer > 0 ? "alerta" : "neutro"}
           cargando={cargando}
         />
       </KpiRow>
@@ -209,7 +414,14 @@ export function PantallaMapaDePlazas() {
       ) : (
         <div className="flex flex-col gap-3">
           <BarraFiltros
-            onLimpiar={ciudadVigente !== TODAS ? () => setCiudad(TODAS) : undefined}
+            onLimpiar={
+              filtrado
+                ? () => {
+                    setCiudad(TODAS);
+                    setConDisponibilidad(false);
+                  }
+                : undefined
+            }
           >
             <PillsFiltro<string>
               etiqueta="Ciudad"
@@ -217,50 +429,59 @@ export function PantallaMapaDePlazas() {
               onChange={setCiudad}
               opciones={opcionesCiudad}
             />
+            <label className="flex h-control items-center gap-2 text-sm text-texto-secundario">
+              <Switch
+                checked={conDisponibilidad}
+                onCheckedChange={setConDisponibilidad}
+                aria-label="Solo con disponibilidad"
+              />
+              Solo con disponibilidad
+            </label>
+            <SegmentedControl<Vista>
+              etiqueta="Ver como"
+              opciones={VISTAS}
+              valor={vista}
+              onChange={setVista}
+            />
           </BarraFiltros>
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
-            <div className="flex flex-col gap-3">
-              <Mapa
-                pines={pinesDePlazas(visibles)}
-                seleccionadoId={elegidaId}
-                onSeleccionar={setSeleccionId}
-                altura={520}
-                etiqueta="Mapa de plazas"
-              />
-              <Leyenda />
-            </div>
-            <SectionCard
-              titulo="Plazas"
-              sinPadding
-              extra={
-                <SegmentedControl<OrdenLista>
-                  etiqueta="Ordenar la lista por"
-                  opciones={ORDENES_LISTA}
-                  valor={orden}
-                  onChange={setOrden}
-                />
-              }
-            >
-              {!cargando && lista.length === 0 ? (
-                <EmptyState
-                  icono={Building2}
-                  titulo="Sin plazas que mostrar"
-                  descripcion="Las plazas de la sucursal aparecen aquí con su ocupación."
-                />
+            <div className="flex min-w-0 flex-col gap-3">
+              {vista === "MAPA" ? (
+                <>
+                  <Mapa
+                    pines={pinesDePlazas(visibles)}
+                    seleccionadoId={elegidaId}
+                    onSeleccionar={setSeleccionId}
+                    altura={520}
+                    etiqueta="Mapa de plazas"
+                  />
+                  <Leyenda />
+                  {elegida ? (
+                    <SectionCard titulo="Plaza elegida" sinPadding>
+                      <ul aria-label="Plaza elegida">
+                        <FilaPlaza
+                          plaza={elegida}
+                          elegida
+                          verDetalle={verDetalle}
+                          onElegir={() => setSeleccionId(elegida.id)}
+                        />
+                      </ul>
+                    </SectionCard>
+                  ) : null}
+                </>
               ) : (
-                <ul aria-label="Plazas del mapa" className="max-h-130 overflow-y-auto">
-                  {lista.map((plaza) => (
-                    <FilaPlaza
-                      key={plaza.id}
-                      plaza={plaza}
-                      elegida={plaza.id === elegidaId}
-                      verDetalle={planoPrendido && puedeVerPlazas}
-                      onElegir={() => setSeleccionId(plaza.id)}
-                    />
-                  ))}
-                </ul>
+                listaDePlazas
               )}
-            </SectionCard>
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">
+              <PanelOcupacionPorCiudad plazas={visibles} cargando={cargando} />
+              <PanelMasDisponibilidad
+                plazas={visibles}
+                cargando={cargando}
+                elegidaId={elegidaId}
+                onElegir={setSeleccionId}
+              />
+            </div>
           </div>
         </div>
       )}

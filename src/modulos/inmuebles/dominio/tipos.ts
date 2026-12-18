@@ -133,3 +133,17 @@ export interface CambioDePrecio extends EntidadDeSucursal {
   resueltoPor?: string;
   comentario?: string;
 }
+
+/**
+ * Foto de la ocupación de una plaza al cierre de un mes. Se guarda aparte porque
+ * el local solo conoce su estatus de hoy; con ella se responde el histórico.
+ */
+export interface OcupacionMensual extends EntidadDeSucursal {
+  plazaId: string;
+  /** «AAAA-MM». */
+  mes: string;
+  /** Locales de la plaza ese mes. */
+  locales: number;
+  /** Locales ocupados ese mes. */
+  ocupados: number;
+}

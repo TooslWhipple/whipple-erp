@@ -115,3 +115,26 @@ export function limitesDe(
     { lat: Math.max(...lats), lng: Math.max(...lngs) },
   ];
 }
+
+/**
+ * ¿El punto cae dentro del anillo? Trazado de rayos: cuenta cuántos lados
+ * cruza una semirrecta hacia el este; impar es dentro. El anillo puede venir
+ * abierto o cerrado (repetir el primer vértice no cambia el conteo) y puede ser
+ * cóncavo. Con menos de tres vértices no encierra nada.
+ */
+export function puntoEnPoligono(
+  punto: Coordenadas,
+  anillo: readonly Coordenadas[],
+): boolean {
+  if (anillo.length < 3) return false;
+  let dentro = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const a = anillo[i];
+    const b = anillo[j];
+    const cruza =
+      a.lat > punto.lat !== b.lat > punto.lat &&
+      punto.lng < ((b.lng - a.lng) * (punto.lat - a.lat)) / (b.lat - a.lat) + a.lng;
+    if (cruza) dentro = !dentro;
+  }
+  return dentro;
+}

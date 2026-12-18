@@ -2,7 +2,12 @@ import type { TonoChip } from "@/components/shared";
 import type { Cliente, TipoPersona } from "@/modulos/catalogos";
 import { rentaVsMinimo, type ContratoRenta, type Local } from "@/modulos/inmuebles";
 import { pasoActual, type Autorizacion } from "@/nucleo/autorizaciones";
-import { formatMoneda, formatPorcentaje } from "@/nucleo/formato";
+import {
+  formatFecha,
+  formatMoneda,
+  formatMomento,
+  formatPorcentaje,
+} from "@/nucleo/formato";
 import type { FechaISO, MomentoISO } from "@/nucleo/tipos";
 
 import type {
@@ -167,6 +172,54 @@ export function apartadoVencido(
     cotizacion.estado === "ENVIADA" &&
     cotizacion.apartadoHasta !== undefined &&
     !apartadoVigente(cotizacion, ahora)
+  );
+}
+
+/* ------------------------------------------------------------------ Reenvío */
+
+/** Por dónde se reenvía una cotización (simulado). */
+export type CanalReenvio = "WHATSAPP" | "CORREO";
+
+export const ETIQUETA_CANAL_REENVIO: Record<CanalReenvio, string> = {
+  WHATSAPP: "WhatsApp",
+  CORREO: "Correo",
+};
+
+/** Lo que dice el mensaje de reenvío: la cotización, su local y su destinatario. */
+export interface DatosDeReenvio {
+  cotizacion: Pick<
+    CotizacionRenta,
+    "folio" | "rentaMensual" | "plazoMeses" | "vigenteHasta" | "apartadoHasta"
+  >;
+  destinatario: string;
+  local: string;
+  plaza: string;
+}
+
+/**
+ * El mensaje con el que se reenvía una cotización: corto por WhatsApp y con
+ * saludo y asunto por correo. Recuerda la renta, el plazo, la vigencia y hasta
+ * cuándo sigue apartado el local.
+ */
+export function mensajeDeReenvio(
+  { cotizacion, destinatario, local, plaza }: DatosDeReenvio,
+  canal: CanalReenvio,
+): string {
+  const apartado = cotizacion.apartadoHasta
+    ? ` El local sigue apartado hasta el ${formatMomento(cotizacion.apartadoHasta)}.`
+    : "";
+  const cuerpo =
+    `te reenviamos la cotización ${cotizacion.folio} del local ${local} en ${plaza}: ` +
+    `${formatMoneda(cotizacion.rentaMensual)} mensuales más IVA a ${cotizacion.plazoMeses} meses, ` +
+    `vigente hasta el ${formatFecha(cotizacion.vigenteHasta)}.${apartado}`;
+  if (canal === "WHATSAPP") {
+    return `Hola, ${destinatario}: ${cuerpo} ¿Agendamos la firma?`;
+  }
+  return (
+    `Asunto: Cotización ${cotizacion.folio} · Local ${local}\n\n` +
+    `Estimado(a) ${destinatario}:\n\n` +
+    `${cuerpo.charAt(0).toUpperCase()}${cuerpo.slice(1)}\n\n` +
+    "Quedamos atentos para agendar la firma del contrato."
   );
 }
 

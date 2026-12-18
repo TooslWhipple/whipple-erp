@@ -5,6 +5,7 @@ import {
   coordenadasCercanas,
   distanciaKm,
   limitesDe,
+  puntoEnPoligono,
   radioAgrupacionGrados,
   type PuntoMapa,
 } from "./geo";
@@ -108,5 +109,58 @@ describe("distanciaKm", () => {
     const km = distanciaKm({ lat: 0, lng: 0 }, { lat: 0, lng: 180 });
     expect(Number.isFinite(km)).toBe(true);
     expect(km).toBeCloseTo(Math.PI * 6371, 0);
+  });
+});
+
+describe("puntoEnPoligono", () => {
+  const cuadro = [
+    { lat: 0, lng: 0 },
+    { lat: 0, lng: 10 },
+    { lat: 10, lng: 10 },
+    { lat: 10, lng: 0 },
+  ];
+
+  it("reconoce un punto dentro", () => {
+    expect(puntoEnPoligono({ lat: 5, lng: 5 }, cuadro)).toBe(true);
+  });
+
+  it("reconoce un punto fuera", () => {
+    expect(puntoEnPoligono({ lat: 15, lng: 5 }, cuadro)).toBe(false);
+    expect(puntoEnPoligono({ lat: 5, lng: -1 }, cuadro)).toBe(false);
+  });
+
+  it("distingue los puntos pegados al borde por dentro y por fuera", () => {
+    expect(puntoEnPoligono({ lat: 5, lng: 9.999 }, cuadro)).toBe(true);
+    expect(puntoEnPoligono({ lat: 5, lng: 10.001 }, cuadro)).toBe(false);
+    expect(puntoEnPoligono({ lat: 0.001, lng: 5 }, cuadro)).toBe(true);
+    expect(puntoEnPoligono({ lat: -0.001, lng: 5 }, cuadro)).toBe(false);
+  });
+
+  it("da lo mismo con el anillo cerrado que abierto", () => {
+    const cerrado = [...cuadro, cuadro[0]];
+    expect(puntoEnPoligono({ lat: 5, lng: 5 }, cerrado)).toBe(true);
+    expect(puntoEnPoligono({ lat: 15, lng: 5 }, cerrado)).toBe(false);
+  });
+
+  it("respeta la muesca de un polígono cóncavo", () => {
+    // Una «U»: el hueco central (lat 5 a 10, lng 4 a 6) queda fuera.
+    const u = [
+      { lat: 0, lng: 0 },
+      { lat: 0, lng: 10 },
+      { lat: 10, lng: 10 },
+      { lat: 10, lng: 6 },
+      { lat: 5, lng: 6 },
+      { lat: 5, lng: 4 },
+      { lat: 10, lng: 4 },
+      { lat: 10, lng: 0 },
+    ];
+    expect(puntoEnPoligono({ lat: 8, lng: 5 }, u)).toBe(false);
+    expect(puntoEnPoligono({ lat: 8, lng: 2 }, u)).toBe(true);
+    expect(puntoEnPoligono({ lat: 8, lng: 8 }, u)).toBe(true);
+    expect(puntoEnPoligono({ lat: 2, lng: 5 }, u)).toBe(true);
+  });
+
+  it("no encierra nada con menos de tres vértices", () => {
+    expect(puntoEnPoligono({ lat: 0, lng: 0 }, cuadro.slice(0, 2))).toBe(false);
   });
 });

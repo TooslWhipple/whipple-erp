@@ -126,6 +126,15 @@ export const FLUJOS_OLEADA_1 = {
         queHacer: "Abre un terreno y el estado de sus lotes.",
         frase: "Los terrenos y sus lotes se venden con el mismo control que los locales.",
       },
+      {
+        id: "analisis-de-terrenos",
+        ruta: "/inmuebles/analisis-de-terrenos",
+        solucion: "terrenos-y-lotes",
+        usuarioId: "usr-009",
+        queHacer: "Abre el mapa de zonas y revisa el desarrollo en rojo.",
+        frase:
+          "Antes de comprar, cada terreno se revisa contra las zonas de interés y de restricción.",
+      },
     ],
   },
   "proyectos-campo": {

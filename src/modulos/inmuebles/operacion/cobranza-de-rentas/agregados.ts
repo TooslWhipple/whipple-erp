@@ -1,9 +1,18 @@
+import type { LoteDeSincronizacion } from "@/modulos/administracion";
+import {
+  estatusDeOperaciones,
+  resumenDeEstatus,
+  type OperacionContable,
+  type Poliza,
+} from "@/modulos/contabilidad";
 import {
   deudores,
   textoDeResumenCobranza,
   type CuentaPorCobrar,
   type EnvioDeCobranza,
   type EstadoEnvio,
+  type MovimientoBancario,
+  type Pago,
   type ResultadoCobranza,
   type Seguimiento,
   type TarjetaDeCartera,
@@ -211,6 +220,19 @@ export function avisosDeHoy(
   return enviosDeHoy(envios, cuentas, hoy).ENVIADO;
 }
 
+/**
+ * Cuántos avisos de rentas mandaría ahora «Enviar avisos»: de los envíos que
+ * la cobranza automática tiene por hacer (`evaluarReglas` de Finanzas), los
+ * que caen sobre estas rentas.
+ */
+export function avisosDeRentasPorEnviar(
+  porHacer: readonly { cuenta: Pick<CuentaPorCobrar, "id"> }[],
+  rentas: readonly Pick<CuentaPorCobrar, "id">[],
+): number {
+  const ids = new Set(rentas.map((cuenta) => cuenta.id));
+  return porHacer.filter((envio) => ids.has(envio.cuenta.id)).length;
+}
+
 /** Lo que dejó «Enviar avisos»: los avisos de rentas y la corrida de toda la sucursal. */
 export interface ResultadoDeAvisos {
   /** Avisos de rentas de locales que esta corrida envió. */
@@ -311,4 +333,82 @@ export function proximasFacturas(
       (a, b) =>
         a.fecha.localeCompare(b.fecha) || a.contratoId.localeCompare(b.contratoId),
     );
+}
+
+/* ------------------------------------------------- Sincronización contable */
+
+/** Un conteo con su importe: «3 · $8,420». */
+export interface ConteoConImporte {
+  cuantas: number;
+  importe: number;
+}
+
+/** Lo que muestra el panel de sincronización con el ERP contable (simulado). */
+export interface ResumenDeSincronizacion {
+  /** Rentas y recargos emitidos en el mes. */
+  rentasFacturadas: ConteoConImporte;
+  /** Cobros del mes aplicados a esas rentas. */
+  pagosAplicados: ConteoConImporte;
+  /** Operaciones de rentas del mes con su póliza aplicada. */
+  polizasGeneradas: number;
+  /** Operaciones sin póliza aplicada, o cobros sin conciliar con el banco. */
+  diferenciasPorConciliar: ConteoConImporte;
+  /** El último envío de pólizas al ERP contable. */
+  ultimaSincronizacion?: LoteDeSincronizacion;
+}
+
+function conteoConImporte(operaciones: readonly OperacionContable[]): ConteoConImporte {
+  return {
+    cuantas: operaciones.length,
+    importe: sumar(operaciones.map((operacion) => operacion.importe)),
+  };
+}
+
+/** Una operación cuadra con la contabilidad: tiene su póliza aplicada y, si es cobro, está conciliada. */
+function cuadra(operacion: OperacionContable): boolean {
+  return (
+    operacion.estatus === "GENERADA" &&
+    (operacion.tipo !== "COBRO" || operacion.conciliado)
+  );
+}
+
+/**
+ * El resumen del panel de sincronización sobre las rentas de locales del mes
+ * de `hoy`: las facturadas, los cobros aplicados, las pólizas generadas, las
+ * diferencias por conciliar (con el estatus por operación de Contabilidad) y
+ * el último envío de pólizas. Con listas vacías todo sale en cero.
+ */
+export function resumenDeSincronizacion(entrada: {
+  rentas: readonly CuentaPorCobrar[];
+  pagos: readonly Pago[];
+  movimientos: readonly MovimientoBancario[];
+  polizas: readonly Poliza[];
+  lotes: readonly LoteDeSincronizacion[];
+  hoy: FechaISO;
+}): ResumenDeSincronizacion {
+  const operaciones = estatusDeOperaciones(
+    entrada.rentas,
+    [],
+    entrada.pagos,
+    entrada.movimientos,
+    entrada.polizas,
+    mesDe(entrada.hoy),
+  );
+  const ultimaSincronizacion = entrada.lotes
+    .filter((lote) => lote.entidad === "POLIZAS")
+    .toSorted((a, b) => a.creadoEn.localeCompare(b.creadoEn))
+    .at(-1);
+  return {
+    rentasFacturadas: conteoConImporte(
+      operaciones.filter((operacion) => operacion.tipo === "VENTA"),
+    ),
+    pagosAplicados: conteoConImporte(
+      operaciones.filter((operacion) => operacion.tipo === "COBRO"),
+    ),
+    polizasGeneradas: resumenDeEstatus(operaciones).generadas,
+    diferenciasPorConciliar: conteoConImporte(
+      operaciones.filter((operacion) => !cuadra(operacion)),
+    ),
+    ...(ultimaSincronizacion ? { ultimaSincronizacion } : {}),
+  };
 }

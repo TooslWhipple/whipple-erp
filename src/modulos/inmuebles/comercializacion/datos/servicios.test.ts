@@ -27,6 +27,7 @@ import {
   generarContrato,
   liberarApartadosVencidos,
   registrarFirma,
+  reenviarCotizacion,
   renovarContrato,
   solicitarExcepcion,
   type EntradaCotizacion,
@@ -278,6 +279,47 @@ describe("apartado de 72 horas", () => {
     await enviarCotizacion(cotizacion.id);
     expect((await repoCotizaciones.obtener(cotizacion.id))?.apartadoHasta).toBe(
       "2026-12-13T10:00:00-06:00",
+    );
+  });
+});
+
+describe("reenviar la cotización", () => {
+  it("no cambia estado, vigencia ni apartado y deja el reenvío en la bitácora", async () => {
+    const local = await localDisponible();
+    const cotizacion = await crearCotizacion(
+      local.id,
+      entrada(local, { tipo: "CLIENTE", clienteId: await primerCliente() }),
+    );
+    const enviada = await enviarCotizacion(cotizacion.id);
+    await reenviarCotizacion(cotizacion.id, "WHATSAPP");
+    expect(await repoCotizaciones.obtener(cotizacion.id)).toMatchObject({
+      estado: "ENVIADA",
+      vigenteHasta: enviada.vigenteHasta,
+      apartadoHasta: enviada.apartadoHasta,
+    });
+    const eventos = await repoBitacora.listarTodas();
+    expect(
+      eventos.some(
+        (e) =>
+          e.entidadId === cotizacion.id &&
+          e.descripcion === `${cotizacion.folio} reenviada por WhatsApp (simulado)`,
+      ),
+    ).toBe(true);
+  });
+
+  it("sin enviar o con el apartado vencido no se reenvía", async () => {
+    const local = await localDisponible();
+    const cotizacion = await crearCotizacion(
+      local.id,
+      entrada(local, { tipo: "CLIENTE", clienteId: await primerCliente() }),
+    );
+    await expect(reenviarCotizacion(cotizacion.id, "CORREO")).rejects.toThrow(
+      ErrorDeNegocio,
+    );
+    await enviarCotizacion(cotizacion.id);
+    como({ ahora: "2026-12-10T10:00:00-06:00", hoy: "2026-12-10" });
+    await expect(reenviarCotizacion(cotizacion.id, "CORREO")).rejects.toThrow(
+      ErrorDeNegocio,
     );
   });
 });

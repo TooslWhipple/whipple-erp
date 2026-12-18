@@ -107,6 +107,7 @@ import {
   VolverA,
   useAlcanceCotizaciones,
 } from "../piezas";
+import { DialogoReenviar } from "./dialogo-reenviar";
 import { FormularioCotizacion } from "./editor-cotizacion";
 import { esquemaOferta, type OfertaFormulario } from "./esquemas";
 import { PanelCandados } from "./panel-candados";
@@ -434,7 +435,14 @@ export function DetalleCotizacion({ folio }: { folio: string }) {
   const autorizaciones = useLista(repoAutorizaciones);
   const campanas = useLista(repoCampanas);
   const [dialogo, setDialogo] = useState<
-    "editar" | "oferta" | "excepcion" | "generar" | "enviar" | "cancelar" | null
+    | "editar"
+    | "oferta"
+    | "excepcion"
+    | "generar"
+    | "enviar"
+    | "reenviar"
+    | "cancelar"
+    | null
   >(null);
 
   const enviar = useMutacion({
@@ -560,7 +568,12 @@ export function DetalleCotizacion({ folio }: { folio: string }) {
                   <HandCoins aria-hidden />
                   Registrar oferta
                 </Button>
-                {apartadoVigente(cotizacion, ahora) ? null : (
+                {apartadoVigente(cotizacion, ahora) ? (
+                  <Button variant="outline" onClick={() => setDialogo("reenviar")}>
+                    <Send aria-hidden />
+                    Reenviar cotización
+                  </Button>
+                ) : (
                   <Button onClick={() => setDialogo("enviar")}>
                     <Send aria-hidden />
                     {cotizacion.estado === "ENVIADA" ? "Volver a enviar" : "Enviar"}
@@ -838,6 +851,17 @@ export function DetalleCotizacion({ folio }: { folio: string }) {
             setDialogo(null);
           }
         }}
+      />
+      <DialogoReenviar
+        cotizacionId={cotizacion.id}
+        datos={{
+          cotizacion,
+          destinatario: arrendatario,
+          local: local.codigo,
+          plaza: plaza.nombre,
+        }}
+        abierto={dialogo === "reenviar"}
+        onAbiertoChange={(abierto) => setDialogo(abierto ? "reenviar" : null)}
       />
       <DialogoConfirmar
         abierto={dialogo === "cancelar"}

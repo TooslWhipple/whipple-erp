@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowLeft, Building2, CalendarClock } from "lucide-react";
+import { ArrowLeft, Building2, CalendarClock, Download, MapPinned } from "lucide-react";
 
 import {
   DataTable,
@@ -19,9 +19,11 @@ import {
   SegmentedControl,
   StatusChip,
 } from "@/components/shared";
-import { buttonVariants } from "@/components/ui/button";
+import { useEsAccesible } from "@/components/layout/use-es-accesible";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { repoClientes } from "@/modulos/catalogos";
+import { aCsv, descargarArchivo } from "@/nucleo/csv";
 import { RAIZ_CONSULTAS, useLista } from "@/nucleo/datos/hooks";
 import { hoy } from "@/nucleo/fechas";
 import {
@@ -30,6 +32,7 @@ import {
   formatNumero,
   formatPorcentaje,
 } from "@/nucleo/formato";
+import { usePermiso } from "@/nucleo/sesion/use-sesion";
 
 import {
   repoCambiosDePrecio,
@@ -53,6 +56,37 @@ import { FichaLocal } from "./ficha-local";
 import { LeyendaPlano, PlanoLocales } from "./plano-locales";
 
 type FilaLocal = LocalEnPlano & { planta: Planta };
+
+const RUTA_MAPA = "/inmuebles/mapa";
+
+/**
+ * Descarga la lista de precios de la plaza: cada local con su planta,
+ * estatus, área y precio de lista; el mínimo autorizado solo si quien la
+ * exporta puede ver precios.
+ */
+function exportarListaDePrecios(
+  nombreArchivo: string,
+  filas: readonly FilaLocal[],
+  conMinimo: boolean,
+): void {
+  const encabezados = [
+    "Local",
+    "Planta",
+    "Estatus",
+    "Área (m²)",
+    "Precio de lista",
+    ...(conMinimo ? ["Mínimo autorizado"] : []),
+  ];
+  const renglones = filas.map((fila) => [
+    fila.local.codigo,
+    fila.planta.nombre,
+    ETIQUETA_CATEGORIA[fila.categoria],
+    fila.local.areaM2,
+    fila.local.precioVigente,
+    ...(conMinimo ? [fila.local.precioMinimo] : []),
+  ]);
+  descargarArchivo(`${nombreArchivo}.csv`, aCsv(encabezados, renglones));
+}
 
 function VolverALista() {
   return (
@@ -82,6 +116,8 @@ export function DetallePlaza({
   const contratos = useLista(repoContratos);
   const cambios = useLista(repoCambiosDePrecio);
   const clientes = useLista(repoClientes);
+  const esAccesible = useEsAccesible();
+  const puedeVerPrecios = usePermiso("inmuebles.precios.ver");
   const [plantaElegida, setPlantaElegida] = useState<string | null>(null);
 
   const listas = [plazas, locales, contratos, cambios, clientes];
@@ -227,7 +263,31 @@ export function DetallePlaza({
             />
           </span>
         }
-        acciones={<VolverALista />}
+        acciones={
+          <>
+            <VolverALista />
+            {esAccesible(RUTA_MAPA) ? (
+              <Link href={RUTA_MAPA} className={buttonVariants({ variant: "outline" })}>
+                <MapPinned aria-hidden />
+                Ver en mapa
+              </Link>
+            ) : null}
+            <Button
+              variant="outline"
+              disabled={enPlano.length === 0}
+              onClick={() =>
+                exportarListaDePrecios(
+                  `lista-de-precios-${plaza.id}`,
+                  enPlano,
+                  puedeVerPrecios,
+                )
+              }
+            >
+              <Download aria-hidden />
+              Exportar lista de precios
+            </Button>
+          </>
+        }
       />
 
       <KpiRow>

@@ -27,28 +27,39 @@ import { useSolucionActiva } from "@/nucleo/modulos/configuracion";
 import { repoUsuarios } from "@/nucleo/sesion/repositorios";
 
 import { ErrorDeDatos } from "../comercializacion/piezas";
+import { ChipDeTerreno, RazonesDeTerreno } from "./analisis-de-terrenos";
 import {
   columnasPorEtapa,
   filasDesarrollos,
   indicadoresTerrenos,
   type FilaDesarrollo,
 } from "./agregados";
-import { repoDesarrollos, repoLotes } from "./datos/repositorios";
+import { repoDesarrollos, repoGeocercas, repoLotes } from "./datos/repositorios";
 import { DialogoDesarrollo } from "./dialogo-desarrollo";
+import {
+  ETIQUETA_ANALISIS,
+  evaluarTerreno,
+  type AnalisisDeTerreno,
+} from "./dominio/criterios";
 import { ETIQUETA_ETAPA, ETIQUETA_SEMAFORO, TONO_SEMAFORO } from "./dominio/desarrollos";
 
 type Vista = "TABLERO" | "TABLA";
+
+/** Un desarrollo de la lista con su análisis de terreno contra las geocercas. */
+type FilaConTerreno = FilaDesarrollo & { terreno: AnalisisDeTerreno };
 
 const VISTAS: readonly { valor: Vista; etiqueta: string }[] = [
   { valor: "TABLERO", etiqueta: "Tablero" },
   { valor: "TABLA", etiqueta: "Tabla" },
 ];
 
-const columnas: ColumnDef<FilaDesarrollo>[] = [
+const columnas: ColumnDef<FilaConTerreno>[] = [
   {
     id: "nombre",
     header: "Desarrollo",
-    accessorFn: (f) => f.desarrollo.nombre,
+    // Con la ciudad, para que el buscador la encuentre; el CSV lleva solo el nombre.
+    accessorFn: (f) => `${f.desarrollo.nombre} ${f.desarrollo.ciudad}`,
+    meta: { valorCsv: (f) => f.desarrollo.nombre },
     cell: ({ row }) => (
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium text-texto">
@@ -85,6 +96,17 @@ const columnas: ColumnDef<FilaDesarrollo>[] = [
     ),
   },
   {
+    id: "terreno",
+    header: "Análisis de terreno",
+    accessorFn: (f) => ETIQUETA_ANALISIS[f.terreno.semaforo],
+    cell: ({ row }) => (
+      <span className="flex min-w-0 flex-col items-start gap-1">
+        <ChipDeTerreno analisis={row.original.terreno} />
+        <RazonesDeTerreno analisis={row.original.terreno} />
+      </span>
+    ),
+  },
+  {
     id: "objetivo",
     header: "Fecha objetivo",
     accessorFn: (f) => f.desarrollo.fechaObjetivo,
@@ -112,7 +134,7 @@ function TarjetaDesarrollo({
   fila,
   onAbrir,
 }: {
-  fila: FilaDesarrollo;
+  fila: FilaConTerreno;
   onAbrir: () => void;
 }) {
   return (
@@ -129,6 +151,10 @@ function TarjetaDesarrollo({
         />
       </span>
       <span className="text-xs text-texto-secundario">{fila.desarrollo.ciudad}</span>
+      <span className="flex flex-col items-start gap-1">
+        <ChipDeTerreno analisis={fila.terreno} />
+        <RazonesDeTerreno analisis={fila.terreno} />
+      </span>
       <BarraProgreso
         valor={fila.desarrollo.avancePct / 100}
         tono={TONO_SEMAFORO[fila.semaforo]}
@@ -154,20 +180,27 @@ export function PantallaTerrenos() {
   const lotes = useLista(repoLotes);
   const usuarios = useLista(repoUsuarios);
   const proyectos = useLista(repoProyectos);
+  const geocercas = useLista(repoGeocercas);
   const conProyectos = useSolucionActiva("proyectos-y-presupuesto");
   const hoy = hoyReal();
   const [vista, setVista] = useState<Vista>("TABLERO");
   const [creando, setCreando] = useState(false);
 
-  const listas = [desarrollos, lotes, usuarios, proyectos];
+  const listas = [desarrollos, lotes, usuarios, proyectos, geocercas];
   const error = listas.find((l) => l.error)?.error ?? null;
   const cargando = listas.some((l) => l.cargando);
-  const filas = useMemo(
-    () => filasDesarrollos(desarrollos.datos, lotes.datos, usuarios.datos, hoy),
-    [desarrollos.datos, lotes.datos, usuarios.datos, hoy],
+  const filas = useMemo<FilaConTerreno[]>(
+    () =>
+      filasDesarrollos(desarrollos.datos, lotes.datos, usuarios.datos, hoy).map(
+        (fila) => ({
+          ...fila,
+          terreno: evaluarTerreno(fila.desarrollo, geocercas.datos),
+        }),
+      ),
+    [desarrollos.datos, lotes.datos, usuarios.datos, geocercas.datos, hoy],
   );
   const indicadores = indicadoresTerrenos(filas);
-  const abrir = (fila: FilaDesarrollo) =>
+  const abrir = (fila: FilaConTerreno) =>
     router.push(`/inmuebles/terrenos/${fila.desarrollo.id}`);
 
   return (
@@ -241,7 +274,7 @@ export function PantallaTerrenos() {
               busqueda={{ marcador: "Buscar desarrollo o ciudad" }}
               exportar={{ nombreArchivo: "desarrollos" }}
               onFilaClick={abrir}
-              ocultarEnMovil={["objetivo", "vendido"]}
+              ocultarEnMovil={["terreno", "objetivo", "vendido"]}
               vacio={
                 <EmptyState
                   icono={LandPlot}

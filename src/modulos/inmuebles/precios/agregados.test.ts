@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { semillaInmuebles } from "../datos/semillas";
 import { crearCambio, crearContrato, crearLocal, crearPlaza } from "../dominio/fixtures";
 import {
+  RESUELTO_AUTOMATICO,
   filasCambiosPendientes,
+  filasCambiosResueltos,
   filasPlazasReglas,
   reportePrecios,
   resumenReporte,
@@ -94,6 +96,52 @@ describe("cambios pendientes y reglas por plaza", () => {
       [crearPlaza()],
     );
     expect(filas.map((f) => f.cambio.id)).toEqual(["cdp-1"]);
+  });
+
+  it("el historial lista solo los resueltos, del más reciente al más antiguo, con quien resolvió", () => {
+    const filas = filasCambiosResueltos(
+      [
+        crearCambio(),
+        crearCambio({
+          id: "cdp-2",
+          estado: "APROBADO",
+          resueltoPor: "sistema",
+          actualizadoEn: "2026-01-01T06:00:00-06:00",
+        }),
+        crearCambio({
+          id: "cdp-3",
+          estado: "RECHAZADO",
+          resueltoPor: "usr-001",
+          comentario: "Esperar a la renovación",
+          actualizadoEn: "2026-12-10T10:00:00-06:00",
+        }),
+        crearCambio({
+          id: "cdp-4",
+          estado: "APROBADO",
+          resueltoPor: "usr-003",
+          actualizadoEn: "2026-06-15T10:00:00-06:00",
+        }),
+        crearCambio({ id: "cdp-5", estado: "APROBADO", localId: "loc-otro" }),
+      ],
+      [crearLocal()],
+      [crearPlaza()],
+      new Map([["usr-001", "Director General"]]),
+    );
+    expect(filas.map((f) => [f.cambio.id, f.resolvio])).toEqual([
+      ["cdp-3", "Director General"],
+      ["cdp-4", "usr-003"],
+      ["cdp-2", RESUELTO_AUTOMATICO],
+    ]);
+    expect(filas[0].cambio.comentario).toBe("Esperar a la renovación");
+  });
+
+  it("con la semilla el historial trae cambios automáticos y los aprobados por una persona", () => {
+    const { plazas, locales, cambios } = semillaInmuebles(HOY);
+    const filas = filasCambiosResueltos(cambios, locales, plazas, new Map());
+    expect(filas.length).toBeGreaterThan(0);
+    expect(filas.every((f) => f.cambio.estado !== "PENDIENTE")).toBe(true);
+    expect(filas.some((f) => f.resolvio === RESUELTO_AUTOMATICO)).toBe(true);
+    expect(filas.some((f) => f.resolvio !== RESUELTO_AUTOMATICO)).toBe(true);
   });
 
   it("cumplimiento real contra la meta y conteo de reglas heredadas y propias", () => {

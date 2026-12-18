@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Coordenadas } from "@/nucleo/geo";
 
-import type { PinMapa, TrayectoMapa } from "./pines";
+import type { PinMapa, PoligonoMapa, TrayectoMapa } from "./pines";
 
 /**
  * Leaflet toca `window` al importarse: se carga solo en el cliente y, mientras
@@ -20,6 +20,8 @@ export interface PropsMapa {
   pines: readonly PinMapa[];
   /** Líneas que unen puntos (rutas); el mapa no las agrupa ni las encuadra. */
   trayectos?: readonly TrayectoMapa[];
+  /** Zonas sombreadas (geocercas), debajo de trayectos y pines; no se encuadran ni reciben clics. */
+  poligonos?: readonly PoligonoMapa[];
   seleccionadoId?: string | null;
   /** Clic en un pin suelto. El clic en un grupo solo acerca el mapa. */
   onSeleccionar?: (id: string) => void;
@@ -46,6 +48,13 @@ export function Mapa({ altura = 480, etiqueta = "Mapa", ...props }: PropsMapa) {
       style={{ height: altura }}
     >
       <MapaLeaflet {...props} />
+      {props.poligonos && props.poligonos.length > 0 && (
+        <ul className="sr-only" aria-label="Zonas del mapa">
+          {props.poligonos.map((p) => (
+            <li key={p.id}>{p.etiqueta}</li>
+          ))}
+        </ul>
+      )}
       {props.trayectos && props.trayectos.length > 0 && (
         <ul className="sr-only" aria-label="Trayectos del mapa">
           {props.trayectos.map((t) => (

@@ -1,6 +1,6 @@
 import { semillaClientes, type Cliente } from "@/modulos/catalogos";
 import { USUARIO_SISTEMA } from "@/nucleo/datos/contexto";
-import { anioDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
+import { anioDe, mesDe, sumarDias, sumarMeses } from "@/nucleo/fechas";
 import { siguienteFolio } from "@/nucleo/folios";
 import { coordenadasCercanas, type Coordenadas } from "@/nucleo/geo";
 import { crearPrng, semillaDeTexto, type Prng } from "@/nucleo/prng";
@@ -16,6 +16,7 @@ import type {
   EstatusPlaza,
   Giro,
   Local,
+  OcupacionMensual,
   Plaza,
   RegistroPrecio,
   ReglaActualizacion,
@@ -808,4 +809,41 @@ export function semillaContratos(hoy: FechaISO): ContratoRenta[] {
 
 export function semillaCambiosDePrecio(hoy: FechaISO): CambioDePrecio[] {
   return semillaInmuebles(hoy).cambios;
+}
+
+/** Meses de histórico de ocupación por plaza, contando el actual. */
+export const MESES_DE_OCUPACION = 12;
+
+/**
+ * Histórico de ocupación (sub-plan 21d): doce meses por plaza, del más viejo
+ * al actual. El mes actual es la ocupación de hoy; hacia atrás, cada mes pierde
+ * uno o dos locales, se queda igual o gana uno, con la misma probabilidad (una
+ * de cada cuatro), así que la serie suele crecer hacia hoy sin ser una
+ * escalera. Pura y determinista por plaza.
+ */
+export function semillaOcupacionMensual(hoy: FechaISO): OcupacionMensual[] {
+  const { plazas, locales } = semillaInmuebles(hoy);
+  const creado = momento(hoy, "06:00:00");
+  let numero = 0;
+  return plazas.flatMap((plaza) => {
+    const suyos = locales.filter((l) => l.plazaId === plaza.id);
+    const total = suyos.length;
+    const prng = crearPrng(semillaDeTexto(`ocupacion-mensual:${plaza.id}`));
+    const ocupadosPorAtras = [suyos.filter((l) => l.estatus === "OCUPADO").length];
+    for (let atras = 1; atras < MESES_DE_OCUPACION; atras++) {
+      const siguiente = ocupadosPorAtras[atras - 1];
+      const perdidos = siguiente === 0 ? 0 : prng.entero(-1, 2);
+      ocupadosPorAtras.push(Math.min(total, Math.max(0, siguiente - perdidos)));
+    }
+    return ocupadosPorAtras.toReversed().map((ocupados, i) => ({
+      id: `ocm-${String(++numero).padStart(4, "0")}`,
+      sucursalId: plaza.sucursalId,
+      plazaId: plaza.id,
+      mes: mesDe(sumarMeses(hoy, i - (MESES_DE_OCUPACION - 1))),
+      locales: total,
+      ocupados,
+      creadoEn: creado,
+      actualizadoEn: creado,
+    }));
+  });
 }

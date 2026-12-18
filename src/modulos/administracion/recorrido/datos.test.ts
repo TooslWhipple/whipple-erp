@@ -401,6 +401,7 @@ describe("recorridos por paquete", () => {
       ["abrir-caso", "/inmuebles/servicio-a-clientes", "usr-015"],
       ["escalar", "/inmuebles/servicio-a-clientes", "usr-015"],
       ["tablero-de-plaza", "/inmuebles/tablero-de-plaza", "usr-009"],
+      ["asistente-de-plazas", "/copiloto/plazas", "usr-009"],
       ["comisiones", "/inmuebles/comisiones", "usr-009"],
       ["campanas", "/inmuebles/campanas", "usr-009"],
     ]);
@@ -772,5 +773,22 @@ describe("recorridos por paquete", () => {
       recorridoDe(p.id).flujos.includes(flujo),
     ).map((p) => p.id);
     expect(paquetesCon).toEqual(PAQUETES.map((p) => p.id));
+  });
+
+  it("el flujo de plazas (sub-plan 21d) gana el análisis de terrenos, con su ruta y su solución", () => {
+    const flujo: FlujoDeRecorrido = FLUJOS_OLEADA_1.plazas;
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    const paso = flujo.pasos.find((p) => p.id === "analisis-de-terrenos");
+    expect(paso).toMatchObject({
+      ruta: "/inmuebles/analisis-de-terrenos",
+      solucion: "terrenos-y-lotes",
+    });
+    const pantalla = resolverRuta("/inmuebles/analisis-de-terrenos", MODULOS);
+    expect(pantalla?.modulo.id).toBe("inmuebles");
+    expect(pantalla?.item.solucion).toBe(paso?.solucion);
+    expect(flujo.pasos.map((p) => p.id).slice(-2)).toEqual([
+      "terrenos",
+      "analisis-de-terrenos",
+    ]);
   });
 });

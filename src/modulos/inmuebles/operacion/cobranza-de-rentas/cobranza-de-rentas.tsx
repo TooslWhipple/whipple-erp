@@ -33,10 +33,12 @@ import {
   ejecutarCobranza,
   enviarLigaDePago,
   estadoDeCuenta,
+  evaluarReglas,
   kpisCartera,
   repoCuentasPorCobrar,
   repoEnviosCobranza,
   repoPagos,
+  repoReglasCobranza,
   repoSeguimientos,
   tableroDeCartera,
   urlDeLiga,
@@ -62,6 +64,7 @@ import {
   META_COBRADO_AL_DIA,
   PESTANAS_RENTAS,
   avisosDeHoy,
+  avisosDeRentasPorEnviar,
   cobradoAlDia,
   conteoPorPestana,
   contratosYPlazasQueFacturan,
@@ -77,6 +80,7 @@ import {
   type ResultadoDeAvisos,
 } from "./agregados";
 import { DialogoCobro } from "./dialogo-cobro";
+import { PanelSincronizacion } from "./panel-sincronizacion";
 
 const MOTIVO_SIN_SUCURSAL = "Elige una sucursal";
 
@@ -189,6 +193,7 @@ export function PantallaCobranzaDeRentas() {
   const seguimientos = useLista(repoSeguimientos);
   const envios = useLista(repoEnviosCobranza);
   const pagos = useLista(repoPagos);
+  const reglas = useLista(repoReglasCobranza);
   const consultas = [
     cuentas,
     contratos,
@@ -198,6 +203,7 @@ export function PantallaCobranzaDeRentas() {
     seguimientos,
     envios,
     pagos,
+    reglas,
   ];
   const cargando = consultas.some((consulta) => consulta.cargando);
   const error = consultas.find((consulta) => consulta.error !== null)?.error ?? null;
@@ -258,6 +264,11 @@ export function PantallaCobranzaDeRentas() {
     fechaHoy,
   );
   const antiguedad = antiguedadSaldos(rentas, fechaHoy);
+  // Lo que «Enviar avisos» mandaría ahora sobre estas rentas (la corrida es de toda la sucursal).
+  const porEnviar = avisosDeRentasPorEnviar(
+    evaluarReglas(reglas.datos, cuentas.datos, envios.datos, fechaHoy),
+    rentas,
+  );
 
   const emitir = useMutacion({
     ejecutar: () => ejecutarTarea(tareaEmisionDeRentas, false),
@@ -430,7 +441,11 @@ export function PantallaCobranzaDeRentas() {
                     onClick={() => void avisar.ejecutar(undefined)}
                   >
                     <Send aria-hidden />
-                    {avisar.pendiente ? "Enviando…" : "Enviar avisos"}
+                    {avisar.pendiente
+                      ? "Enviando…"
+                      : cargando
+                        ? "Enviar avisos"
+                        : `Enviar avisos (${formatNumero(porEnviar)})`}
                   </Button>
                   {sucursalActivaId === null ? (
                     <MotivoDeshabilitado
@@ -513,7 +528,7 @@ export function PantallaCobranzaDeRentas() {
             />
           </KpiRow>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
             <SectionCard titulo="Antigüedad de saldos">
               {cargando ? (
                 <p className="text-sm text-texto-secundario">Cargando…</p>
@@ -572,6 +587,12 @@ export function PantallaCobranzaDeRentas() {
                 </ul>
               )}
             </SectionCard>
+            <PanelSincronizacion
+              rentas={rentas}
+              pagos={pagos.datos}
+              cargando={cargando}
+              hoy={fechaHoy}
+            />
           </div>
 
           {ultimaLiga ? (

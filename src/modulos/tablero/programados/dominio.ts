@@ -89,7 +89,7 @@ export const DIAS_DE_LA_SEMANA: readonly string[] = [
 /** Último día que se puede pedir de un mes. */
 export const ULTIMO_DIA_DEL_MES = 31;
 
-/** Los tipos que se pueden programar, con su nombre: el diario y los diez de `REPORTES`. */
+/** Los tipos que se pueden programar, con su nombre: el diario y los de `REPORTES`. */
 export const TIPOS_DE_REPORTE_PROGRAMABLE: readonly {
   tipo: TipoDeReporteProgramado;
   nombre: string;

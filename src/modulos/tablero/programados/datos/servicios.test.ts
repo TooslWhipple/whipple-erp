@@ -26,7 +26,7 @@ describe("servicios de reportes programados", () => {
 
   it("crear guarda una definición activa, sin espacios, sin duplicados y solo con el día de su frecuencia", async () => {
     const creado = await crearReporteProgramado(ENTRADA);
-    expect(creado.id).toBe("rpg-0006");
+    expect(creado.id).toBe("rpg-0007");
     expect(creado.nombre).toBe("Compras de la semana");
     expect(creado.activo).toBe(true);
     expect(creado.diaDelMes).toBeUndefined();

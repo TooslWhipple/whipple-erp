@@ -53,6 +53,29 @@ export function filasPlazas(
   });
 }
 
+/**
+ * Las filas de las plazas en operación (las de preventa aún no tienen
+ * ocupación que medir), de la menos ocupada a la más ocupada: lo que hay que
+ * atender primero va arriba. Empata por nombre.
+ */
+export function filasEnOperacionPorOcupacion(
+  plazas: readonly Plaza[],
+  locales: readonly Local[],
+  contratos: readonly ContratoRenta[],
+  hoy: FechaISO,
+): FilaPlaza[] {
+  return filasPlazas(
+    plazas.filter((plaza) => plaza.estatus === "EN_OPERACION"),
+    locales,
+    contratos,
+    hoy,
+  ).sort(
+    (a, b) =>
+      a.resumen.ocupacion - b.resumen.ocupacion ||
+      a.plaza.nombre.localeCompare(b.plaza.nombre),
+  );
+}
+
 export function filtrarPlazas(
   filas: readonly FilaPlaza[],
   filtro: FiltroPlazas,

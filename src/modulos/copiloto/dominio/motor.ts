@@ -9,7 +9,7 @@ import { solucionDe, type IdSolucion } from "@/nucleo/modulos/soluciones";
  */
 
 export type PerfilDeCopiloto =
-  "DIRECCION" | "VENDEDOR" | "SUPERVISOR" | "COMPRAS" | "FISCAL" | "COMERCIAL";
+  "DIRECCION" | "VENDEDOR" | "SUPERVISOR" | "COMPRAS" | "FISCAL" | "COMERCIAL" | "PLAZAS";
 
 /** Pantalla que respalda la respuesta. */
 export interface FuenteDeRespuesta {

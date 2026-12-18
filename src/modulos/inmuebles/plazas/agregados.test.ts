@@ -5,6 +5,7 @@ import { crearContrato, crearLocal, crearPlaza } from "../dominio/fixtures";
 import { ciudadesDe } from "../dominio/ocupacion";
 import {
   FILTRO_INICIAL,
+  filasEnOperacionPorOcupacion,
   filasPlazas,
   filtrarPlazas,
   indicadoresPlazas,
@@ -48,6 +49,24 @@ describe("lista de plazas", () => {
     expect(enPreventa).toHaveLength(1);
     expect(indicadoresPlazas(enPreventa).ocupacion).toBe(0);
     expect(enPreventa[0].resumen.rango).toBeNull();
+  });
+});
+
+describe("plazas en operación por ocupación", () => {
+  const { plazas, locales, contratos } = semillaInmuebles(HOY);
+
+  it("deja solo las plazas en operación, de la menos ocupada a la más ocupada", () => {
+    const filas = filasEnOperacionPorOcupacion(plazas, locales, contratos, HOY);
+    expect(filas.length).toBe(plazas.filter((p) => p.estatus === "EN_OPERACION").length);
+    expect(filas.every(({ plaza }) => plaza.estatus === "EN_OPERACION")).toBe(true);
+    const fracciones = filas.map((f) => f.resumen.ocupacion);
+    expect(fracciones).toEqual(fracciones.toSorted((a, b) => a - b));
+    for (const fila of filas) {
+      expect(fila.locales.every((l) => l.plazaId === fila.plaza.id)).toBe(true);
+    }
+    const general = indicadoresPlazas(filas).ocupacion;
+    expect(general).toBeGreaterThan(0);
+    expect(general).toBeLessThan(1);
   });
 });
 

@@ -40,6 +40,7 @@ import {
   DEPOSITO_MAXIMO,
   DEPOSITO_MINIMO,
   DIAS_VIGENCIA,
+  ETIQUETA_CANAL_REENVIO,
   ETIQUETA_ESTADO_COTIZACION,
   HORAS_APARTADO,
   PLAZO_MAXIMO,
@@ -59,6 +60,7 @@ import {
   sumarHoras,
   tipoPersonaDe,
   tituloExcepcion,
+  type CanalReenvio,
 } from "../dominio/cotizacion";
 import type {
   CotizacionRenta,
@@ -428,6 +430,28 @@ export async function enviarCotizacion(id: string): Promise<CotizacionRenta> {
   );
   if (local.estatus === "DISPONIBLE") await eventoLocal(local, "EN_COTIZACION");
   return enviada;
+}
+
+/**
+ * Reenvía (simulado) una cotización enviada con su apartado vigente por
+ * WhatsApp o correo. No cambia su estado, su vigencia ni su apartado: solo
+ * deja el reenvío en la bitácora.
+ */
+export async function reenviarCotizacion(
+  id: string,
+  canal: CanalReenvio,
+): Promise<CotizacionRenta> {
+  const cotizacion = await cotizacionDe(id);
+  if (!apartadoVigente(cotizacion, contextoDatos().ahora)) {
+    throw new ErrorDeNegocio(
+      `La cotización ${cotizacion.folio} solo se reenvía enviada y con su apartado vigente.`,
+    );
+  }
+  await eventoCotizacion(
+    id,
+    `${cotizacion.folio} reenviada por ${ETIQUETA_CANAL_REENVIO[canal]} (simulado)`,
+  );
+  return cotizacion;
 }
 
 /** Deja el local disponible si sigue en cotización y nadie más lo retiene. */

@@ -3,9 +3,9 @@ import type { FechaISO } from "@/nucleo/tipos";
 import { TIPO_DIARIO_DE_DIRECCION, type ReporteProgramado } from "../dominio";
 
 /*
- * Cinco reportes programados de la demo (decisión 17 del sub-plan 17 del
- * catálogo 88), todos activos y para el Director general; el de cartera
- * también para Finanzas. Las fechas salen de `hoy`.
+ * Seis reportes programados de la demo (decisión 17 del sub-plan 17 del
+ * catálogo 88; el de ocupación de plazas, del 21d), todos activos y para el
+ * Director general; el de cartera también para Finanzas. Las fechas salen de `hoy`.
  */
 
 const DIRECTOR = "usr-001";
@@ -53,6 +53,15 @@ const DEFINICIONES: readonly ReporteNuevo[] = [
     tipo: TIPO_DIARIO_DE_DIRECCION,
     frecuencia: "DIARIA",
     hora: "08:00",
+    destinatarioIds: [DIRECTOR],
+    activo: true,
+  },
+  {
+    nombre: "Ocupación semanal de plazas",
+    tipo: "ocupacion-semanal-plazas",
+    frecuencia: "SEMANAL",
+    diaDeSemana: 1,
+    hora: "08:30",
     destinatarioIds: [DIRECTOR],
     activo: true,
   },

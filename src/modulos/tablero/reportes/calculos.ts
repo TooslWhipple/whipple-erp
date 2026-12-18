@@ -6,6 +6,7 @@ import {
   deudores,
   kpisCartera,
 } from "@/modulos/finanzas";
+import { filasEnOperacionPorOcupacion, indicadoresPlazas } from "@/modulos/inmuebles";
 import { existencias, valorDeInventario } from "@/modulos/inventario";
 import { indicadoresObra, semaforoDeObra, type Semaforo } from "@/modulos/obra";
 import { ETIQUETA_ESTADO_PROYECTO } from "@/modulos/proyectos";
@@ -667,6 +668,65 @@ export function reporteExistenciasValorizadas(datos: DatosReporte): ResultadoRep
           valor: e.valor,
         }))
         .sort((a, b) => b.valor - a.valor || a.clave.localeCompare(b.clave)),
+    },
+  };
+}
+
+/* -------------------------------------------------------------- inmuebles */
+
+/**
+ * Ocupación semanal de plazas (sub-plan 21d): la foto a hoy de cada plaza en
+ * operación (su fila de Plazas y locales), de la menos ocupada a la más
+ * ocupada, con sus vacantes y sus contratos por vencer. No lleva la cartera de
+ * rentas: lo abre y lo recibe quien ve el Tablero de plaza, que no siempre
+ * puede ver la cobranza de rentas.
+ */
+export function reporteOcupacionSemanalPlazas(datos: DatosReporte): ResultadoReporte {
+  const plazas = filasEnOperacionPorOcupacion(
+    datos.plazas,
+    datos.locales,
+    datos.contratosDeRenta,
+    datos.hoy,
+  );
+  const { ocupacion, disponibles } = indicadoresPlazas(plazas);
+  const porVencer = plazas.reduce((suma, { resumen }) => suma + resumen.porVencer, 0);
+  return {
+    indicadores: [
+      {
+        etiqueta: "Ocupación general",
+        valor: ocupacion,
+        tipo: "porcentaje",
+      },
+      { etiqueta: "Locales vacantes", valor: disponibles, tipo: "numero" },
+      { etiqueta: "Contratos por vencer", valor: porVencer, tipo: "numero" },
+    ],
+    grafica: {
+      datos: primeras(plazas).map(({ plaza, resumen }) => ({
+        plaza: plaza.nombre,
+        ocupacion: resumen.ocupacion,
+      })),
+      claveX: "plaza",
+      series: [{ clave: "ocupacion", etiqueta: "Ocupación", tono: "serie1" }],
+      formato: "porcentaje",
+      horizontal: true,
+    },
+    tabla: {
+      columnas: [
+        { clave: "plaza", etiqueta: "Plaza", tipo: "texto" },
+        { clave: "ciudad", etiqueta: "Ciudad", tipo: "texto" },
+        { clave: "ocupacion", etiqueta: "Ocupación", tipo: "porcentaje" },
+        { clave: "rentados", etiqueta: "Locales rentados", tipo: "numero" },
+        { clave: "vacantes", etiqueta: "Vacantes", tipo: "numero" },
+        { clave: "porVencer", etiqueta: "Por vencer", tipo: "numero" },
+      ],
+      filas: plazas.map(({ plaza, resumen }) => ({
+        plaza: plaza.nombre,
+        ciudad: plaza.ciudad,
+        ocupacion: resumen.ocupacion,
+        rentados: resumen.rentados,
+        vacantes: resumen.disponibles,
+        porVencer: resumen.porVencer,
+      })),
     },
   };
 }
