@@ -152,7 +152,6 @@ export const FLUJOS_OLEADA_2 = {
         queHacer: "Abre la póliza propuesta y pulsa Confirmar.",
         frase:
           "El sistema propone la póliza completa; el contador solo la revisa y la confirma con un clic.",
-        porValidar: true,
       },
       {
         id: "estatus",
@@ -186,7 +185,6 @@ export const FLUJOS_OLEADA_2 = {
         queHacer: "Registra un cobro en efectivo y emite su ticket.",
         frase:
           "El asesor cobra en efectivo, cheque o transferencia y el cliente se lleva su ticket.",
-        porValidar: true,
       },
       {
         id: "cierre",
@@ -195,7 +193,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-003",
         queHacer: "Cierra el día de un asesor.",
         frase: "Al terminar el día se sabe cuánto cobró cada asesor y cuánto entregó.",
-        porValidar: true,
       },
       {
         id: "conciliacion",
@@ -223,7 +220,6 @@ export const FLUJOS_OLEADA_2 = {
         queHacer: "Muestra las reglas y ejecuta la cobranza.",
         frase:
           "El sistema recuerda el pago por WhatsApp o correo, antes y después del vencimiento.",
-        porValidar: true,
       },
       {
         id: "solicitudes",
@@ -232,7 +228,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-003",
         queHacer: "Abre una solicitud pendiente y resuélvela.",
         frase: "El crédito se pide, se revisa y se aprueba con su historial a la vista.",
-        porValidar: true,
       },
       {
         id: "credito",
@@ -241,7 +236,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-003",
         queHacer: "Abre el estado de cuenta de un cliente y su línea disponible.",
         frase: "Antes de vender a crédito se ve cuánto puede deber el cliente.",
-        porValidar: true,
       },
       {
         id: "recuperacion",
@@ -250,7 +244,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-003",
         queHacer: "Abre la hoja de una cuenta vencida.",
         frase: "La cuenta difícil tiene responsable, seguimiento y saldo recuperado.",
-        porValidar: true,
       },
       {
         id: "indicadores",
@@ -275,7 +268,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-006",
         queHacer: "Revisa los productos en riesgo de agotarse y pide la orden sugerida.",
         frase: "El sistema dice qué comprar y cuánto, antes de quedarse sin producto.",
-        porValidar: true,
       },
       {
         id: "pedidos",
@@ -332,7 +324,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-006",
         queHacer: "Registra la devolución de cascos de un cliente.",
         frase: "Los envases prestados se controlan: quién los tiene y desde cuándo.",
-        porValidar: true,
       },
       {
         id: "scorecard",
@@ -341,7 +332,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-006",
         queHacer: "Compara a los proveedores por cumplimiento.",
         frase: "Se sabe qué proveedor cumple y cuál no, con datos.",
-        porValidar: true,
       },
     ],
   },
@@ -358,7 +348,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-009",
         queHacer: "Abre la ficha de un cliente con sus compras, su crédito y su riesgo.",
         frase: "Todo lo del cliente está en una sola ficha.",
-        porValidar: true,
       },
       {
         id: "identidad",
@@ -367,7 +356,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-001",
         queHacer: "Resuelve un registro que parece un cliente repetido.",
         frase: "El mismo cliente no se da de alta dos veces.",
-        porValidar: true,
       },
       {
         id: "agenda",
@@ -376,7 +364,6 @@ export const FLUJOS_OLEADA_2 = {
         usuarioId: "usr-010",
         queHacer: "Muestra la agenda del día y por qué sale cada actividad.",
         frase: "El vendedor sabe a quién atender primero y por qué.",
-        porValidar: true,
       },
       {
         id: "cotizaciones",
@@ -394,7 +381,6 @@ export const FLUJOS_OLEADA_2 = {
         queHacer: "Revisa el borrador de aviso y envíalo (conexión de demostración).",
         frase:
           "El cliente recibe su aviso por WhatsApp; el vendedor solo lo revisa y lo envía.",
-        porValidar: true,
       },
     ],
   },

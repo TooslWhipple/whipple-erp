@@ -4,6 +4,7 @@ import {
   antiguedadSaldos,
   deudores,
   efectivoNetoAlDia,
+  fraccionVencida,
   kpisCartera,
   saldoCarteraAlDia,
 } from "./cartera";
@@ -218,5 +219,13 @@ describe("efectivoNetoAlDia", () => {
     expect(neto("2026-12-07")).toBe(400);
     expect(neto("2026-12-07", "suc-002")).toBe(40);
     expect(neto("2026-10-31")).toBe(0);
+  });
+});
+
+describe("fraccionVencida", () => {
+  it("es vencido entre saldo, o undefined sin saldo", () => {
+    expect(fraccionVencida({ saldo: 0, vencido: 0 })).toBeUndefined();
+    expect(fraccionVencida({ saldo: 200, vencido: 20 })).toBeCloseTo(0.1);
+    expect(fraccionVencida({ saldo: 200, vencido: 50 })).toBeCloseTo(0.25);
   });
 });

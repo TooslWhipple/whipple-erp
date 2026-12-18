@@ -187,7 +187,7 @@ export function PantallaCierreDiario({ fechaInicial }: { fechaInicial?: FechaISO
     <>
       <PageHeader
         titulo="Cierre diario"
-        descripcion="Corte del día por asesor: lo cobrado por forma de pago, el efectivo que entrega y su depósito al banco. Diseño propio, por validar con Allan."
+        descripcion="Corte del día por asesor: lo cobrado por forma de pago, el efectivo que entrega y su depósito al banco."
       />
 
       {error ? (

@@ -216,8 +216,7 @@ function RecuperarSaldo({
     >
       <p className="text-sm text-texto-secundario sm:col-span-2">
         Saldo de <span className="font-mono">{cuenta.folio}</span>:{" "}
-        <span className="tabular-nums">{formatMoneda(cuenta.saldo)}</span>. Diseño propio,
-        por validar con Allan.
+        <span className="tabular-nums">{formatMoneda(cuenta.saldo)}</span>.
       </p>
       <CampoFormulario
         etiqueta="Monto recuperado"

@@ -19,6 +19,18 @@ import {
   type PropsGrafica,
 } from "./grafica-barras";
 
+/** Índice de la última fila con valor numérico en `clave`; `undefined` si ninguna lo tiene. */
+export function indiceDelUltimoDato(
+  datos: PropsGrafica["datos"],
+  clave: string,
+): number | undefined {
+  for (let i = datos.length - 1; i >= 0; i--) {
+    const valor = datos[i]?.[clave];
+    if (typeof valor === "number" && Number.isFinite(valor)) return i;
+  }
+  return undefined;
+}
+
 /** Gráfica de líneas de 2 px, sin puntos salvo al pasar el cursor. */
 export function GraficaLineas({
   datos,
@@ -52,19 +64,39 @@ export function GraficaLineas({
                 />
               )}
             />
-            {series.map((serie) => (
-              <Line
-                key={serie.clave}
-                type="monotone"
-                dataKey={serie.clave}
-                name={serie.etiqueta}
-                stroke={COLOR_SERIE[serie.tono]}
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 4, strokeWidth: 0, fill: COLOR_SERIE[serie.tono] }}
-                isAnimationActive={false}
-              />
-            ))}
+            {series.map((serie) => {
+              const ultimo = serie.marcarUltimo
+                ? indiceDelUltimoDato(datos, serie.clave)
+                : undefined;
+              return (
+                <Line
+                  key={serie.clave}
+                  type="monotone"
+                  dataKey={serie.clave}
+                  name={serie.etiqueta}
+                  stroke={COLOR_SERIE[serie.tono]}
+                  strokeWidth={2}
+                  dot={
+                    ultimo === undefined
+                      ? false
+                      : ({ key, cx, cy, index }) =>
+                          index === ultimo ? (
+                            <circle
+                              key={key}
+                              cx={cx}
+                              cy={cy}
+                              r={4}
+                              fill={COLOR_SERIE[serie.tono]}
+                            />
+                          ) : (
+                            <g key={key} />
+                          )
+                  }
+                  activeDot={{ r: 4, strokeWidth: 0, fill: COLOR_SERIE[serie.tono] }}
+                  isAnimationActive={false}
+                />
+              );
+            })}
           </LineChart>
         </ResponsiveContainer>
       </div>

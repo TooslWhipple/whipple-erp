@@ -42,6 +42,7 @@ export {
   antiguedadSaldos,
   deudores,
   efectivoNetoAlDia,
+  fraccionVencida,
   kpisCartera,
   saldoCarteraAlDia,
   terceroDeCuenta,
@@ -270,3 +271,7 @@ export {
 } from "./dominio/hojas-recuperacion";
 
 export { repoHojasRecuperacion } from "./datos/repositorios-hojas";
+
+/* Gestión fiscal (sub-plan 18b): el tercero de una factura del buzón SAT. */
+
+export { terceroDeFactura } from "./dominio/buzon";

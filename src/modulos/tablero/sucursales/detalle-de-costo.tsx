@@ -50,7 +50,7 @@ export function DetalleDeCosto({
         fila
           ? [
               {
-                titulo: "Resultado del mes",
+                titulo: "Resultado de los últimos 30 días",
                 contenido: (
                   <dl className="divide-y divide-borde">
                     <Renglon etiqueta="Venta">

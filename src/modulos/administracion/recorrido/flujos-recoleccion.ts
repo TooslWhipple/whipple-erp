@@ -21,7 +21,6 @@ export const FLUJOS_RECOLECCION = {
           "Elige el cliente generador, abre el servicio asignado a la ruta del día, inicia la recolección, registra los kilos y avánzalo hasta la planta tratadora; luego cambia de mes y abre la vista imprimible.",
         frase:
           "Cada servicio de recolección viaja en la misma ruta que el reparto y deja su trazabilidad hasta la planta, con las toneladas y el CO2 del mes listos para el reporte del cliente.",
-        porValidar: true,
       },
     ],
   },

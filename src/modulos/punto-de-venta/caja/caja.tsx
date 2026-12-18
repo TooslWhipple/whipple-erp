@@ -183,7 +183,7 @@ export function PantallaCaja() {
     <>
       <PageHeader
         titulo="Caja"
-        descripcion="Apertura con fondo y paridad, retiros, cortes parciales y corte final por denominación. Diseño propio, por validar con Allan."
+        descripcion="Apertura con fondo y paridad, retiros, cortes parciales y corte final por denominación."
         acciones={<InsigniaDemostracion />}
       />
 

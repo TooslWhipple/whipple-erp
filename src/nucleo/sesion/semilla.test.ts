@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { contratoFactura, semillaContratos } from "@/modulos/inmuebles";
+import { semillaInversionistas } from "@/modulos/portales/inversionista/datos/semillas";
+import { semillaPacientes } from "@/modulos/portales/salud/datos/semillas";
 import { MODULOS } from "@/modulos/registro";
 
 import { semillaClientes, semillaProveedores } from "@/modulos/catalogos/datos/semillas";
@@ -67,6 +69,13 @@ describe("semilla de sesión", () => {
       ],
       "rol-cliente-portal": ["Cliente", "SUCURSAL", "/portales/cliente", false],
       "rol-cajero": ["Cajero", "SUCURSAL", "/punto-de-venta/caja", false],
+      "rol-inversionista": [
+        "Inversionista",
+        "SUCURSAL",
+        "/portales/inversionista",
+        false,
+      ],
+      "rol-paciente": ["Paciente", "SUCURSAL", "/portales/salud", false],
     };
     const roles = semillaRoles(HOY);
     expect(roles.map((r) => r.id)).toEqual(Object.keys(esperado));
@@ -113,7 +122,7 @@ describe("semilla de sesión", () => {
     expect(director?.permisos).not.toContain("administracion.catalogo.ver-origen");
   });
 
-  it("siembra los diecinueve usuarios con su rol y sucursal", () => {
+  it("siembra los veintiún usuarios con su rol y sucursal", () => {
     const usuarios = semillaUsuarios(HOY);
     expect(usuarios.map((u) => [u.id, u.rolId, u.sucursalId])).toEqual([
       ["usr-001", "rol-director", "suc-001"],
@@ -135,6 +144,8 @@ describe("semilla de sesión", () => {
       ["usr-017", "rol-operador-campo", "suc-001"],
       ["usr-018", "rol-cliente-portal", "suc-001"],
       ["usr-019", "rol-cajero", "suc-001"],
+      ["usr-020", "rol-inversionista", "suc-001"],
+      ["usr-021", "rol-paciente", "suc-001"],
     ]);
     expect(usuarios.find((u) => u.id === "usr-015")).toMatchObject({
       nombre: "Raúl Mendoza",
@@ -161,7 +172,7 @@ describe("semilla de sesión", () => {
     expect(terceros).not.toContain(normalizarRfc(empresa.rfc));
   });
 
-  it("los roles con patrones, menos el contratista, el proveedor, el operador de reparto y el cliente del portal, reciben los tres de Mi bandeja", () => {
+  it("los roles con patrones, menos el contratista, el proveedor, el operador de reparto, el cliente del portal, el inversionista y el paciente, reciben los tres de Mi bandeja", () => {
     const bandeja = [
       "bandeja.pendientes.ver",
       "bandeja.alertas.ver",
@@ -173,7 +184,9 @@ describe("semilla de sesión", () => {
         definicion.id === "rol-contratista" ||
         definicion.id === "rol-proveedor" ||
         definicion.id === "rol-operador-campo" ||
-        definicion.id === "rol-cliente-portal"
+        definicion.id === "rol-cliente-portal" ||
+        definicion.id === "rol-inversionista" ||
+        definicion.id === "rol-paciente"
       ) {
         expect(patrones.some((p) => p.startsWith("bandeja."))).toBe(false);
       } else {
@@ -440,6 +453,90 @@ describe("semilla de sesión", () => {
     expect(rol?.permisos.every((p) => p.startsWith("portales.cliente-"))).toBe(true);
   });
 
+  it("la Inversionista entra al portal como usr-020, ligada a inv-0001, con solo los tres permisos del portal (sub-plan 20)", () => {
+    const usuarios = semillaUsuarios(HOY);
+    const inversionista = usuarios.find((u) => u.id === "usr-020");
+    expect(inversionista).toMatchObject({
+      nombre: "Patricia Elizondo Garza",
+      cargo: "Inversionista",
+      rolId: "rol-inversionista",
+      sucursalId: "suc-001",
+      inversionistaId: "inv-0001",
+      activo: true,
+      esVendedor: false,
+    });
+    expect(usuarios.filter((u) => u.correo === inversionista?.correo)).toHaveLength(1);
+    const ficha = semillaInversionistas(HOY).find(
+      (i) => i.id === inversionista?.inversionistaId,
+    );
+    expect(ficha?.activo).toBe(true);
+
+    const roles = semillaRoles(HOY);
+    const rol = roles.find((r) => r.id === "rol-inversionista");
+    expect([...(rol?.permisos ?? [])].sort()).toEqual(
+      [
+        "portales.inversionista-inicio.ver",
+        "portales.inversionista-movimientos.ver",
+        "portales.inversionista-reportes.ver",
+      ].sort(),
+    );
+    for (const otro of roles.filter(
+      (r) => !r.deSistema && r.id !== "rol-inversionista",
+    )) {
+      expect(
+        otro.permisos.some((p) => p.startsWith("portales.inversionista-")),
+        otro.id,
+      ).toBe(false);
+    }
+  });
+
+  it("la Paciente entra a su app como usr-021, ligada a pac-0001, con solo sus cinco permisos de salud (sub-plan 20b)", () => {
+    const usuarios = semillaUsuarios(HOY);
+    const paciente = usuarios.find((u) => u.id === "usr-021");
+    expect(paciente).toMatchObject({
+      nombre: "Andrea Treviño Salinas",
+      cargo: "Paciente",
+      rolId: "rol-paciente",
+      sucursalId: "suc-001",
+      pacienteId: "pac-0001",
+      activo: true,
+      esVendedor: false,
+    });
+    expect(usuarios.filter((u) => u.correo === paciente?.correo)).toHaveLength(1);
+    const ficha = semillaPacientes(HOY).find((p) => p.id === paciente?.pacienteId);
+    expect(ficha?.nombre).toBe(paciente?.nombre);
+
+    const roles = semillaRoles(HOY);
+    const rol = roles.find((r) => r.id === "rol-paciente");
+    expect(rol?.descripcion).toBe(
+      "Ve en su app sus citas y su tratamiento, agenda o cancela citas y registra sus tomas",
+    );
+    expect([...(rol?.permisos ?? [])].sort()).toEqual(
+      [
+        "portales.salud-inicio.ver",
+        "portales.salud-citas.ver",
+        "portales.salud-citas.agendar",
+        "portales.salud-tratamiento.ver",
+        "portales.salud-tratamiento.registrar",
+      ].sort(),
+    );
+    for (const otro of roles.filter((r) => !r.deSistema && r.id !== "rol-paciente")) {
+      expect(
+        otro.permisos.some((p) => p.startsWith("portales.salud-")),
+        otro.id,
+      ).toBe(false);
+    }
+  });
+
+  it("ningún rol de negocio trae permisos de la sincronización con ERP externo (sub-plan 20c)", () => {
+    for (const rol of semillaRoles(HOY).filter((r) => !r.deSistema)) {
+      expect(
+        rol.permisos.some((p) => p.startsWith("administracion.integraciones.")),
+        rol.id,
+      ).toBe(false);
+    }
+  });
+
   it("el Gerente comercial opera todo espacios; los demás roles con patrones no lo ven (sub-plan 12b)", () => {
     const roles = semillaRoles(HOY);
     const deEspacios = todosLosPermisos(MODULOS).filter((p) => p.startsWith("espacios."));
@@ -683,7 +780,7 @@ describe("semilla de sesión", () => {
     for (const id of ["rol-director", "rol-admin"]) {
       expect([...propios(id)].sort(), id).toEqual([...dePersonal].sort());
     }
-    expect(semillaUsuarios(HOY)).toHaveLength(19);
+    expect(semillaUsuarios(HOY)).toHaveLength(21);
   });
 
   it("dirección y analítica (sub-plan 17): ningún rol de negocio trae el tablero operativo, por sucursal ni los reportes programados; Dirección y Administración, todos", () => {
@@ -718,6 +815,93 @@ describe("semilla de sesión", () => {
         esDeDireccion,
       );
       expect([...propios].sort(), id).toEqual([...deDireccion].sort());
+    }
+  });
+
+  it("copilotos (sub-plan 18): el Vendedor y el Gerente traen el de ventas, Compras el de abasto y el de operación es solo de sistema", () => {
+    const roles = semillaRoles(HOY);
+    const RECURSOS = ["copiloto.operacion.", "copiloto.abasto.", "copiloto.comercial."];
+    const deCopilotos = (id: string) =>
+      (roles.find((r) => r.id === id)?.permisos ?? []).filter((codigo) =>
+        RECURSOS.some((recurso) => codigo.startsWith(recurso)),
+      );
+    const esperado: Readonly<Record<string, readonly string[]>> = {
+      "rol-vendedor": ["copiloto.comercial.ver"],
+      "rol-gerente-ventas": ["copiloto.comercial.ver", "copiloto.comercial.supervisar"],
+      "rol-compras": ["copiloto.abasto.ver"],
+    };
+    const registrados = todosLosPermisos(MODULOS);
+    for (const rol of roles.filter((r) => !r.deSistema)) {
+      expect(deCopilotos(rol.id), rol.id).toEqual(esperado[rol.id] ?? []);
+      expect(registrados, rol.id).toEqual(
+        expect.arrayContaining([...(esperado[rol.id] ?? [])]),
+      );
+    }
+    for (const id of [
+      "rol-contador",
+      "rol-proveedor",
+      "rol-operador-campo",
+      "rol-cliente-portal",
+      "rol-cajero",
+    ]) {
+      expect(
+        roles.some((r) => r.id === id),
+        id,
+      ).toBe(true);
+      expect(deCopilotos(id), id).toEqual([]);
+    }
+  });
+
+  it("gestión fiscal e inteligencia (sub-plan 18b): Contador y Finanzas traen la fiscal, el Gerente comercial la de inteligencia y nadie más", () => {
+    const esperado: Readonly<Record<string, readonly string[]>> = {
+      "rol-contador": ["copiloto.fiscal.ver"],
+      "rol-finanzas": ["copiloto.fiscal.ver"],
+      "rol-gerente-ventas": [
+        "copiloto.inteligencia.ver",
+        "copiloto.inteligencia.dar-seguimiento",
+      ],
+    };
+    const roles = semillaRoles(HOY);
+    expect(roles.map((r) => r.id)).toEqual(expect.arrayContaining(Object.keys(esperado)));
+    expect(todosLosPermisos(MODULOS)).toEqual(
+      expect.arrayContaining(Object.values(esperado).flat()),
+    );
+    for (const rol of roles.filter((r) => !r.deSistema)) {
+      const suyos = rol.permisos.filter(
+        (codigo) =>
+          codigo.startsWith("copiloto.fiscal.") ||
+          codigo.startsWith("copiloto.inteligencia."),
+      );
+      expect(suyos, rol.id).toEqual(esperado[rol.id] ?? []);
+    }
+  });
+
+  it("ganadería (sub-plans 19 y 19b): ningún rol de negocio trae sus permisos y Director y Administrador los traen todos", () => {
+    const esDeGanaderia = (codigo: string) => codigo.startsWith("ganaderia.");
+    const registrados = todosLosPermisos(MODULOS).filter(esDeGanaderia);
+    expect(registrados).toEqual(
+      expect.arrayContaining([
+        "ganaderia.corrales.ver",
+        "ganaderia.corrales.pesar",
+        "ganaderia.alimentacion.ver",
+        "ganaderia.alimentacion.registrar",
+      ]),
+    );
+    const roles = semillaRoles(HOY);
+    for (const rol of roles.filter((r) => !r.deSistema)) {
+      expect(rol.permisos.filter(esDeGanaderia), rol.id).toEqual([]);
+    }
+    for (const definicion of ROLES.filter((r) => r.patrones !== undefined)) {
+      expect(
+        expandirPatrones(definicion.patrones ?? [], MODULOS).filter(esDeGanaderia),
+        definicion.id,
+      ).toEqual([]);
+    }
+    for (const id of ["rol-director", "rol-admin"]) {
+      const propios = (roles.find((r) => r.id === id)?.permisos ?? []).filter(
+        esDeGanaderia,
+      );
+      expect([...propios].sort(), id).toEqual([...registrados].sort());
     }
   });
 });

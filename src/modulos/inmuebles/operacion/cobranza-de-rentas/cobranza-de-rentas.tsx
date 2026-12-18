@@ -451,7 +451,7 @@ export function PantallaCobranzaDeRentas() {
       <p className="text-sm text-texto-secundario">
         {cargando
           ? "Contando los contratos que facturan…"
-          : `${formatCantidad(facturan.contratos, "contrato factura", "contratos facturan")} renta, de ${formatCantidad(facturan.plazas, "plaza", "plazas")}. En la demostración solo factura una lista de contratos; los que se firman durante la demostración no facturan (por validar con Allan). Avisos y ligas de pago son simulados${conAvisos ? "; «Enviar avisos» corre la cobranza automática de toda la sucursal" : ""}.`}
+          : `${formatCantidad(facturan.contratos, "contrato factura", "contratos facturan")} renta, de ${formatCantidad(facturan.plazas, "plaza", "plazas")}. En la demostración solo factura una lista de contratos; los que se firman durante la demostración no facturan. Avisos y ligas de pago son simulados${conAvisos ? "; «Enviar avisos» corre la cobranza automática de toda la sucursal" : ""}.`}
       </p>
 
       {error ? (

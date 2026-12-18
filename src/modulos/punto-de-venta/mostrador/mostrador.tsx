@@ -297,7 +297,7 @@ export function PantallaMostrador() {
       <div {...(resultado ? { "data-no-imprimir": true } : {})}>
         <PageHeader
           titulo="Mostrador"
-          descripcion="Venta por pieza, kilo o metro con la báscula en línea. Diseño propio, por validar con Allan."
+          descripcion="Venta por pieza, kilo o metro con la báscula en línea."
           acciones={<InsigniaDemostracion />}
         />
       </div>

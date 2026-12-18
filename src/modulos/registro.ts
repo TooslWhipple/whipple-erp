@@ -1,6 +1,7 @@
 import { combinarManifiestos } from "@/nucleo/modulos/aportes";
 import type { AporteDeModulo, ManifiestoModulo } from "@/nucleo/modulos/tipos";
 
+import { aporteIntegraciones } from "./administracion/aporte-integraciones";
 import { aporteTareas } from "./administracion/aporte-tareas";
 import { manifiestoAdministracion } from "./administracion/manifiesto";
 import { manifiestoBandeja } from "./bandeja/manifiesto";
@@ -9,12 +10,16 @@ import { manifiestoCatalogos } from "./catalogos/manifiesto";
 import { aporteComprasAbasto } from "./compras/aporte-abasto";
 import { manifiestoComercioExterior } from "./comercio-exterior/manifiesto";
 import { manifiestoCompras } from "./compras/manifiesto";
+import { aporteFiscalEInteligencia } from "./copiloto/aporte-fiscal-e-inteligencia";
+import { manifiestoCopiloto } from "./copiloto/manifiesto";
 import { aporteContabilidadAutomatica } from "./contabilidad/aporte-automatica";
 import { manifiestoContabilidad } from "./contabilidad/manifiesto";
 import { aporteFinanzasCartera } from "./finanzas/aporte-cartera";
 import { aporteFinanzasPagos } from "./finanzas/aporte-pagos";
 import { manifiestoFinanzas } from "./finanzas/manifiesto";
 import { manifiestoEspacios } from "./espacios/manifiesto";
+import { aporteCompraYCierre } from "./ganaderia/aporte-compra-y-cierre";
+import { manifiestoGanaderia } from "./ganaderia/manifiesto";
 import { aporteComercializacion } from "./inmuebles/aporte-comercializacion";
 import { aporteOperacionDePlazas } from "./inmuebles/aporte-operacion-de-plazas";
 import { manifiestoInmuebles } from "./inmuebles/manifiesto";
@@ -28,6 +33,8 @@ import { manifiestoMapas } from "./mapas/manifiesto";
 import { aporteLicitacionesYContratos } from "./obra/aporte-licitaciones-y-contratos";
 import { manifiestoObra } from "./obra/manifiesto";
 import { aporteCliente } from "./portales/aporte-cliente";
+import { aporteInversionistas } from "./portales/aporte-inversionistas";
+import { aporteSalud } from "./portales/aporte-salud";
 import { manifiestoPortales } from "./portales/manifiesto";
 import { manifiestoPersonal } from "./personal/manifiesto";
 import { aporteServicios } from "./proyectos/aporte-servicios";
@@ -63,6 +70,11 @@ export const APORTES: readonly AporteDeModulo[] = [
   aporteServicios,
   aporteEficiencia,
   aporteDireccion,
+  aporteFiscalEInteligencia,
+  aporteCompraYCierre,
+  aporteInversionistas,
+  aporteSalud,
+  aporteIntegraciones,
 ];
 
 /**
@@ -91,6 +103,8 @@ export const MODULOS: readonly ManifiestoModulo[] = combinarManifiestos(
     manifiestoPuntoDeVenta,
     manifiestoComercioExterior,
     manifiestoPersonal,
+    manifiestoCopiloto,
+    manifiestoGanaderia,
   ],
   APORTES,
 );

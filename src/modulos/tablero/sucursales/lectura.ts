@@ -9,12 +9,12 @@ import {
   ventasPorVendedor,
 } from "@/modulos/ventas";
 import { sumar } from "@/nucleo/dinero";
+import { sumarDias } from "@/nucleo/fechas";
 import { solucionPrendida } from "@/nucleo/modulos/solucion-prendida";
 import { repoSucursales, repoUsuarios } from "@/nucleo/sesion/repositorios";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import { parametrosDeTablero } from "../datos/parametros";
-import { periodoDeOpcion } from "../reportes/calculos";
 import type { FiltroReporte } from "../reportes/tipos";
 import {
   SOLUCION_FUENTE_DE_COSTO,
@@ -27,15 +27,19 @@ import {
   type InsightDeSucursal,
 } from "./agregados";
 
+/** Días de la ventana móvil del comparativo, contando `hoy`. */
+export const DIAS_DEL_COMPARATIVO = 30;
+
 /*
  * Lectura del comparativo por sucursal (decisiones 5 y 6 del sub-plan 17 del
- * catálogo 88). Lee todas las sucursales con `listarTodas`: el comparativo no
+ * catálogo 88; la ventana es la decisión 1 del 21b: los últimos 30 días, no el
+ * mes anterior, para que la utilidad no dependa del día del mes). Lee todas las sucursales con `listarTodas`: el comparativo no
  * depende de la sucursal activa. Cada costo sale de su dueño solo si su
  * solución está prendida; apagada, la fuente vale `null` y nada lanza.
  */
 
 export interface Comparativo {
-  /** El mes anterior completo. */
+  /** Los últimos 30 días, hasta hoy. */
   periodo: FiltroReporte;
   ventaMinima: number;
   filas: FilaDeSucursal[];
@@ -104,13 +108,16 @@ async function coberturaPorSucursal(
 }
 
 /**
- * El comparativo del mes anterior completo: una entrada por sucursal activa
+ * El comparativo de los últimos 30 días: una entrada por sucursal activa
  * con su venta (`resumenDeVentas` sobre sus facturas e historial), la venta
  * de cada vendedor activo y el costo de cada fuente prendida; una sucursal
  * sin llave en una fuente prendida vale 0.
  */
 export async function leerComparativo(hoy: FechaISO): Promise<Comparativo> {
-  const periodo = periodoDeOpcion("anterior", hoy, { desde: hoy, hasta: hoy });
+  const periodo: FiltroReporte = {
+    desde: sumarDias(hoy, 1 - DIAS_DEL_COMPARATIVO),
+    hasta: hoy,
+  };
   const [sucursales, usuarios, facturas, historicas, parametros, costos] =
     await Promise.all([
       repoSucursales.listarTodas(),

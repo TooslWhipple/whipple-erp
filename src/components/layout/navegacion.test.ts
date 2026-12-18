@@ -42,6 +42,7 @@ describe("navegación", () => {
       "bandeja",
       "inmuebles",
       "logistica",
+      "copiloto",
     ]);
     const logistica = secciones.find((s) => s.modulo.id === "logistica");
     expect(logistica?.items.map((i) => i.etiqueta)).toEqual([
@@ -249,6 +250,67 @@ describe("navegación", () => {
     ).toBe("PASAR");
   });
 
+  it("la Inversionista entra a su portal, ve solo las tres pantallas de Portales y el resto le da SIN_PERMISO (sub-plan 20)", () => {
+    const inversionista = rol("rol-inversionista");
+    expect(rutaDeEntrada(inversionista, MODULOS_COMPLETOS, TODAS, MODULOS)).toBe(
+      "/portales/inversionista",
+    );
+    const secciones = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, inversionista);
+    expect(secciones.map((s) => s.modulo.id)).toEqual(["portales"]);
+    expect(secciones[0].items.map((i) => i.ruta)).toEqual([
+      "/portales/inversionista",
+      "/portales/inversionista/movimientos",
+      "/portales/inversionista/reportes",
+    ]);
+    const sesion = { usuario: activo, rol: inversionista };
+    for (const ruta of [
+      "/portales/proveedor",
+      "/portales/cliente",
+      "/finanzas/cuentas-por-cobrar",
+    ]) {
+      expect(decidirAcceso(ruta, sesion, MODULOS_COMPLETOS, TODAS, MODULOS), ruta).toBe(
+        "SIN_PERMISO",
+      );
+    }
+    expect(
+      decidirAcceso(
+        "/portales/inversionista/reportes",
+        sesion,
+        MODULOS_COMPLETOS,
+        TODAS,
+        MODULOS,
+      ),
+    ).toBe("PASAR");
+  });
+
+  it("la Paciente entra a su app, ve solo las tres pantallas de Portales y el portal de inversionistas le da SIN_PERMISO (sub-plan 20b)", () => {
+    const paciente = rol("rol-paciente");
+    expect(rutaDeEntrada(paciente, MODULOS_COMPLETOS, TODAS, MODULOS)).toBe(
+      "/portales/salud",
+    );
+    const secciones = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, paciente);
+    expect(secciones.map((s) => s.modulo.id)).toEqual(["portales"]);
+    expect(secciones[0].items.map((i) => i.ruta)).toEqual([
+      "/portales/salud",
+      "/portales/salud/citas",
+      "/portales/salud/tratamiento",
+    ]);
+    const sesion = { usuario: activo, rol: paciente };
+    for (const ruta of [
+      "/portales/inversionista",
+      "/portales/proveedor",
+      "/portales/cliente",
+      "/finanzas/cuentas-por-cobrar",
+    ]) {
+      expect(decidirAcceso(ruta, sesion, MODULOS_COMPLETOS, TODAS, MODULOS), ruta).toBe(
+        "SIN_PERMISO",
+      );
+    }
+    expect(
+      decidirAcceso("/portales/salud/citas", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("PASAR");
+  });
+
   it("la Cajera entra a su caja, ve Punto de venta sin Balanceo y no ve Ventas (sub-plan 14)", () => {
     const cajero = rol("rol-cajero");
     expect(rutaDeEntrada(cajero, MODULOS_COMPLETOS, TODAS, MODULOS)).toBe(
@@ -451,5 +513,33 @@ describe("navegación", () => {
         ).toBe("SIN_PERMISO");
       }
     }
+  });
+
+  it("el Vendedor ve el Copiloto de ventas y el de operación le da SIN_PERMISO (sub-plan 18)", () => {
+    const sesion = { usuario: activo, rol: rol("rol-vendedor") };
+    const secciones = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, sesion.rol);
+    expect(
+      secciones.find((s) => s.modulo.id === "copiloto")?.items.map((i) => i.ruta),
+    ).toEqual(["/copiloto/comercial"]);
+    expect(
+      decidirAcceso("/copiloto/comercial", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("PASAR");
+    expect(
+      decidirAcceso("/copiloto/operacion", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("SIN_PERMISO");
+  });
+
+  it("el Contador ve Gestión fiscal y el Centro de inteligencia le da SIN_PERMISO (sub-plan 18b)", () => {
+    const sesion = { usuario: activo, rol: rol("rol-contador") };
+    const secciones = seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, sesion.rol);
+    expect(
+      secciones.find((s) => s.modulo.id === "copiloto")?.items.map((i) => i.ruta),
+    ).toEqual(["/copiloto/fiscal"]);
+    expect(
+      decidirAcceso("/copiloto/fiscal", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("PASAR");
+    expect(
+      decidirAcceso("/copiloto/inteligencia", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
+    ).toBe("SIN_PERMISO");
   });
 });

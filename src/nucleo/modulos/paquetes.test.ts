@@ -199,19 +199,21 @@ describe("paquete derivado de las soluciones prendidas", () => {
   });
 });
 
-/** Los módulos de la oleada 4 y los esenciales: no cuentan en el cálculo por áreas. */
-const FUERA_DEL_CALCULO: readonly IdModulo[] = [
-  "copiloto",
-  "ganaderia",
-  "tablero",
-  "catalogos",
-  "administracion",
-];
+/** Los tres esenciales (tablero, catálogos y administración): los trae todo paquete sin depender de las áreas. */
+const FUERA_DEL_CALCULO: readonly IdModulo[] = ["tablero", "catalogos", "administracion"];
 
 /** Lo que cada paquete de Allan no puede traer por sus áreas (catálogo completo). */
 const NO_TRAE: Record<Exclude<IdPaquete, "completo">, readonly IdModulo[]> = {
-  constructora: ["punto-de-venta", "personal", "portales"],
-  distribuidora: ["proyectos", "obra", "inmuebles", "espacios", "personal", "portales"],
+  constructora: ["punto-de-venta", "personal", "portales", "ganaderia"],
+  distribuidora: [
+    "proyectos",
+    "obra",
+    "inmuebles",
+    "espacios",
+    "personal",
+    "portales",
+    "ganaderia",
+  ],
   plazas: [
     "proyectos",
     "obra",
@@ -223,6 +225,7 @@ const NO_TRAE: Record<Exclude<IdPaquete, "completo">, readonly IdModulo[]> = {
     "punto-de-venta",
     "personal",
     "mapas",
+    "ganaderia",
   ],
   "servicios-industriales": [
     "inmuebles",
@@ -233,6 +236,7 @@ const NO_TRAE: Record<Exclude<IdPaquete, "completo">, readonly IdModulo[]> = {
     "contabilidad",
     "punto-de-venta",
     "portales",
+    "ganaderia",
   ],
 };
 

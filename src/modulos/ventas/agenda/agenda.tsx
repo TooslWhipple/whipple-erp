@@ -102,7 +102,7 @@ export function PantallaAgenda() {
       <PageHeader
         titulo="Agenda del día"
         conteo={actividades.length}
-        descripcion="Qué hacer hoy y por qué. Alta: entregas de hoy o atrasadas, cotizaciones que vencen hoy o mañana, recompras atrasadas, clientes con 30 días o más sin contacto (o sin ninguno) y cruces de identidad fuertes. «Marcar como hecha» sustituye a «Registrar entrega»: los pedidos no tienen estados de reparto. Reglas de diseño propio, por validar con Allan."
+        descripcion="Qué hacer hoy y por qué. Alta: entregas de hoy o atrasadas, cotizaciones que vencen hoy o mañana, recompras atrasadas, clientes con 30 días o más sin contacto (o sin ninguno) y cruces de identidad fuertes. «Marcar como hecha» sustituye a «Registrar entrega»: los pedidos no tienen estados de reparto."
       />
 
       {agenda.error ? (

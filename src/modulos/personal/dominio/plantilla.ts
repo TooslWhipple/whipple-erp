@@ -77,11 +77,16 @@ export function estadoDeEmpleado(empleado: Pick<Empleado, "activo">): EstadoDeEm
   return empleado.activo ? "ACTIVO" : "BAJA";
 }
 
-/** Personal de la empresa: un usuario no ligado a un proveedor ni a un cliente. */
+/** Personal de la empresa: un usuario no ligado a un proveedor, un cliente, un inversionista ni un paciente. */
 export function esUsuarioInterno(
-  usuario: Pick<Usuario, "proveedorId" | "clienteId">,
+  usuario: Pick<Usuario, "proveedorId" | "clienteId" | "inversionistaId" | "pacienteId">,
 ): boolean {
-  return usuario.proveedorId === undefined && usuario.clienteId === undefined;
+  return (
+    usuario.proveedorId === undefined &&
+    usuario.clienteId === undefined &&
+    usuario.inversionistaId === undefined &&
+    usuario.pacienteId === undefined
+  );
 }
 
 /** El empleado al que ya está ligado un usuario, sin contar a `empleadoId` (el que se edita). */

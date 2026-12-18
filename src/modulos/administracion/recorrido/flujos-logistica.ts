@@ -21,7 +21,6 @@ export const FLUJOS_LOGISTICA = {
           "Pulsa «Nueva ruta», marca unos pedidos, pulsa «Ordenar por cercanía» y prográmala.",
         frase:
           "La ruta se arma por cercanía y antes de salir ya dice cuántos kilómetros recorre y cuánto cuesta el traslado.",
-        porValidar: true,
       },
       {
         id: "ruta-del-dia",
@@ -32,7 +31,6 @@ export const FLUJOS_LOGISTICA = {
           "Revisa los traslados y la gasolina del mes, y marca una visita como hecha.",
         frase:
           "El vendedor ve su día completo: a quién visita, cuánto maneja, cuánta gasolina le queda y si pasa demasiado tiempo en el auto.",
-        porValidar: true,
       },
       {
         id: "monitor",
@@ -42,7 +40,6 @@ export const FLUJOS_LOGISTICA = {
         queHacer: "Abre la unidad en riesgo y muestra la ETA corrida de sus entregas.",
         frase:
           "Una unidad que va más de diez minutos atrasada se marca sola, con la nueva hora de llegada de cada entrega.",
-        porValidar: true,
       },
     ],
   },

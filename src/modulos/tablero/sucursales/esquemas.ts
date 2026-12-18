@@ -1,6 +1,10 @@
 import { z } from "zod";
 
+import { PARAMETROS_DE_TRASLADO_POR_OMISION } from "@/modulos/logistica";
+import { CARGAS_SOCIALES_POR_OMISION } from "@/modulos/personal";
 import { redondearCentavos } from "@/nucleo/dinero";
+
+import { VENTA_MINIMA_POR_OMISION } from "../datos/parametros";
 
 /*
  * Pestaña «Reglas» del tablero por sucursal (decisión 4 y paso 11 del
@@ -57,4 +61,13 @@ export function formularioDeReglas(vigentes: {
     cargasSociales: porcentajeDeFraccion(vigentes.cargasSociales),
     costoPorKm: vigentes.costoPorKm,
   };
+}
+
+/** Los valores del formulario con lo de omisión de cada dueño (no guarda nada). */
+export function reglasPorOmision(): ReglasFormulario {
+  return formularioDeReglas({
+    ventaMinimaFuncional: VENTA_MINIMA_POR_OMISION,
+    cargasSociales: CARGAS_SOCIALES_POR_OMISION,
+    costoPorKm: PARAMETROS_DE_TRASLADO_POR_OMISION.costoPorKm,
+  });
 }

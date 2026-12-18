@@ -781,11 +781,18 @@ function sembrarActivos(ctx: Contexto): {
   return { activos, enTaller };
 }
 
-/** Fechas de inicio y fin, y evidencia de catálogo, según el estatus de la orden. */
+/**
+ * Fechas de inicio y fin, y evidencia de catálogo, según el estatus de la orden.
+ * `desfaseDias` es el desfase de la orden respecto de hoy: una finalizada inicia
+ * y cierra a esa distancia aunque su fecha programada se haya acotado al año
+ * (si no, todas las de inicios de enero cerrarían juntas y el costo de
+ * mantenimiento de los últimos 30 días dependería del día).
+ */
 function completarOrden(
   orden: OrdenSinNumero,
   hoy: FechaISO,
   semilla: string,
+  desfaseDias?: number,
 ): OrdenSinNumero {
   const categoria = CATEGORIA_FOTO[orden.categoria];
   if (orden.estatus === "EN_PROCESO") {
@@ -796,7 +803,10 @@ function completarOrden(
     };
   }
   if (orden.estatus === "FINALIZADA") {
-    const fechaInicio = menor(orden.fechaProgramada, hoy);
+    const fechaInicio = menor(
+      desfaseDias === undefined ? orden.fechaProgramada : sumarDias(hoy, desfaseDias),
+      hoy,
+    );
     return {
       ...orden,
       fechaInicio,
@@ -832,6 +842,7 @@ function ordenFija(
     },
     hoy,
     `${centro.id}-${definicion.titulo}`,
+    definicion.desfaseDias,
   );
 }
 
@@ -878,6 +889,7 @@ function ordenDeTaller(
     },
     ctx.hoy,
     activo.id,
+    desfaseDias,
   );
 }
 
@@ -1018,6 +1030,7 @@ function ordenesDeObras(ctx: Contexto, activos: readonly Activo[]): OrdenSinNume
       );
       return Array.from({ length: ORDENES_POR_OBRA }, (_, n): OrdenSinNumero => {
         const ciclo = CICLO_ORDENES_DE_OBRA[n % CICLO_ORDENES_DE_OBRA.length];
+        const desfaseDias = prng.entero(ciclo.desde, ciclo.hasta);
         const activo = enLaObra[n];
         const tipoActivo = activo ? tipoDe(ctx.tipos, activo.tipoClave) : undefined;
         const trabajo =
@@ -1049,13 +1062,14 @@ function ordenesDeObras(ctx: Contexto, activos: readonly Activo[]): OrdenSinNume
               : trabajo.categoria,
             estatus: ciclo.estatus,
             proveedorId: ctx.proveedores[n % ctx.proveedores.length],
-            fechaProgramada: enElAnio(hoy, prng.entero(ciclo.desde, ciclo.hasta)),
+            fechaProgramada: enElAnio(hoy, desfaseDias),
             costoEstimado: prng.entero(4, 50) * 500,
             evidenciaAntes: [],
             evidenciaDespues: [],
           },
           hoy,
           `${centro.id}-${n}`,
+          desfaseDias,
         );
       }).map((orden) =>
         orden.estatus === "FINALIZADA"

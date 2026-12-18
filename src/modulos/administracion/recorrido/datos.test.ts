@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SOLUCIONES_OLEADA_3 } from "@/modulos/pruebas";
+import { SOLUCIONES_OLEADA_3, SOLUCIONES_OLEADA_4 } from "@/modulos/pruebas";
 import { MODULOS } from "@/modulos/registro";
 import { sistemasEn } from "@/nucleo/modulos/fixtures-origen";
 import { PAQUETES, solucionesDePaquete } from "@/nucleo/modulos/paquetes";
@@ -16,7 +16,14 @@ import { vistaDeRecorrido } from "./agregados";
 import { RECORRIDOS, recorridoDe } from "./datos";
 import { FLUJOS_APP_DE_CAMPO } from "./flujos-app-de-campo";
 import { FLUJOS_COMERCIO_EXTERIOR } from "./flujos-comercio-exterior";
+import { FLUJOS_COPILOTOS } from "./flujos-copilotos";
 import { FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE } from "./flujos-espacios-y-portal-del-cliente";
+import { FLUJOS_FISCAL_E_INTELIGENCIA } from "./flujos-fiscal-e-inteligencia";
+import { FLUJOS_GANADERIA } from "./flujos-ganaderia";
+import { FLUJOS_GANADERIA_COMPRA_Y_CIERRE } from "./flujos-ganaderia-compra-y-cierre";
+import { FLUJOS_INTEGRACIONES } from "./flujos-integraciones";
+import { FLUJOS_INVERSIONISTAS } from "./flujos-inversionistas";
+import { FLUJOS_SALUD } from "./flujos-salud";
 import { FLUJOS_LOGISTICA } from "./flujos-logistica";
 import { FLUJOS_OLEADA_1 } from "./flujos-oleada-1";
 import { FLUJOS_OLEADA_2 } from "./flujos-oleada-2";
@@ -79,9 +86,27 @@ function problemasDePaso(flujoId: string, paso: PasoDeRecorrido): string[] {
       );
     }
   }
+  problemas.push(...problemasDeRequiere(donde, paso, disponibles));
+  problemas.push(...problemasDeTexto(`${donde} qué hacer`, paso.queHacer));
+  problemas.push(...problemasDeTexto(`${donde} frase`, paso.frase));
+  return problemas;
+}
+
+/**
+ * Lo que está mal en el `requiereTambien` de un paso: una solución que no está
+ * en `disponiblesEn`, la propia del paso o repetida. Recibe el conjunto de
+ * disponibles para poder probar el caso «no disponible» sin depender de cuántas
+ * soluciones estén construidas.
+ */
+function problemasDeRequiere(
+  donde: string,
+  paso: PasoDeRecorrido,
+  disponiblesEn: ReadonlySet<IdSolucion>,
+): string[] {
+  const problemas: string[] = [];
   const requeridas = paso.requiereTambien ?? [];
   for (const [i, id] of requeridas.entries()) {
-    if (!disponibles.has(id)) {
+    if (!disponiblesEn.has(id)) {
       problemas.push(`${donde}: requiere ${id}, que no está disponible`);
     }
     if (id === paso.solucion) {
@@ -91,8 +116,6 @@ function problemasDePaso(flujoId: string, paso: PasoDeRecorrido): string[] {
       problemas.push(`${donde}: requiere ${id} dos veces`);
     }
   }
-  problemas.push(...problemasDeTexto(`${donde} qué hacer`, paso.queHacer));
-  problemas.push(...problemasDeTexto(`${donde} frase`, paso.frase));
   return problemas;
 }
 
@@ -211,13 +234,16 @@ describe("datos del Recorrido de demo", () => {
       "prueba/ordenes: requiere su propia solución mantenimiento-de-equipo",
       "prueba/ordenes: requiere talleres dos veces",
     ]);
-    const enConstruccion = SOLUCIONES.map((s) => s.id).find((id) => !disponibles.has(id));
-    expect(enConstruccion).toBeDefined();
-    if (enConstruccion) {
-      expect(
-        problemasDeFlujo(flujoCon({ ...PASO_VALIDO, requiereTambien: [enConstruccion] })),
-      ).toEqual([`prueba/ordenes: requiere ${enConstruccion}, que no está disponible`]);
-    }
+    const sinTalleres = new Set<IdSolucion>(
+      [...disponibles].filter((id) => id !== "talleres"),
+    );
+    expect(
+      problemasDeRequiere(
+        "prueba/ordenes",
+        { ...PASO_VALIDO, requiereTambien: ["talleres"] },
+        sinTalleres,
+      ),
+    ).toEqual(["prueba/ordenes: requiere talleres, que no está disponible"]);
   });
 });
 
@@ -324,7 +350,6 @@ describe("recorridos por paquete", () => {
       ["/logistica/seguimiento", "usr-009"],
       ["/logistica/asesores", "usr-010"],
     ]);
-    expect(flujo.pasos.every((p) => p.porValidar)).toBe(true);
     for (const paquete of PAQUETES) {
       expect(recorridoDe(paquete.id).flujos, paquete.id).toEqual(
         paquete.areas.includes("Campo y logística")
@@ -346,7 +371,6 @@ describe("recorridos por paquete", () => {
     expect(flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId])).toEqual([
       ["/logistica/recoleccion", "rutas-de-recoleccion", "usr-009"],
     ]);
-    expect(flujo.pasos.every((p) => p.porValidar)).toBe(true);
     const conRecoleccion = PAQUETES.filter((p) =>
       recorridoDe(p.id).flujos.includes(flujo),
     ).map((p) => p.id);
@@ -367,7 +391,6 @@ describe("recorridos por paquete", () => {
     for (const [clave, flujo] of Object.entries(FLUJOS_OPERACION_DE_PLAZAS)) {
       expect(flujo.id, clave).toBe(clave);
       expect(problemasDeFlujo(flujo), flujo.id).toEqual([]);
-      expect(flujo.pasos.every((p) => p.porValidar)).toBe(true);
     }
     expect(
       [...rentas.pasos, ...servicio.pasos].map((p) => [p.id, p.ruta, p.usuarioId]),
@@ -416,18 +439,24 @@ describe("recorridos por paquete", () => {
     expect(solucionesSinPaso(recorridoDe("completo"))).toEqual([]);
   });
 
-  it("cada paquete tiene un paso de cada solución de la oleada 3 que prende", () => {
-    const oleada = new Set(SOLUCIONES_OLEADA_3);
-    for (const paquete of PAQUETES) {
-      const prendidas = new Set(solucionesDePaquete(paquete.id, MODULOS));
-      expect(
-        solucionesSinPaso(recorridoDe(paquete.id)).filter(
-          (id) => oleada.has(id) && prendidas.has(id),
-        ),
-        paquete.id,
-      ).toEqual([]);
-    }
-  });
+  it.each([
+    ["3", SOLUCIONES_OLEADA_3],
+    ["4", SOLUCIONES_OLEADA_4],
+  ])(
+    "cada paquete tiene un paso de cada solución de la oleada %s que prende",
+    (_, ids) => {
+      const oleada = new Set(ids);
+      for (const paquete of PAQUETES) {
+        const prendidas = new Set(solucionesDePaquete(paquete.id, MODULOS));
+        expect(
+          solucionesSinPaso(recorridoDe(paquete.id)).filter(
+            (id) => oleada.has(id) && prendidas.has(id),
+          ),
+          paquete.id,
+        ).toEqual([]);
+      }
+    },
+  );
 
   it("un recorrido Completo sin un flujo deja soluciones sin paso", () => {
     const completo = recorridoDe("completo");
@@ -444,7 +473,6 @@ describe("recorridos por paquete", () => {
     for (const [clave, flujo] of Object.entries(FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE)) {
       expect(flujo.id, clave).toBe(clave);
       expect(problemasDeFlujo(flujo), flujo.id).toEqual([]);
-      expect(flujo.pasos.every((p) => p.porValidar)).toBe(true);
     }
     expect(oficinas.pasos.map((p) => [p.ruta, p.usuarioId])).toEqual([
       ["/espacios/plano", "usr-009"],
@@ -503,7 +531,6 @@ describe("recorridos por paquete", () => {
       ["/comercio-exterior/expedientes", "expedientes-aduanales", "usr-006"],
       ["/comercio-exterior/costos", "costos-logisticos", "usr-003"],
     ]);
-    expect(flujo.pasos.map((p) => p.porValidar === true)).toEqual([false, true, true]);
     const pasos: readonly PasoDeRecorrido[] = flujo.pasos;
     expect(pasos.every((p) => p.requiereTambien === undefined)).toBe(true);
     const paquetesCon = PAQUETES.filter((p) =>
@@ -573,11 +600,177 @@ describe("recorridos por paquete", () => {
       ["/personal/capacitacion", "personal-y-capacitacion", "usr-001"],
       ["/personal/capacitacion", "personal-y-capacitacion", "usr-015"],
     ]);
-    expect(flujo.pasos.every((p) => p.porValidar === true)).toBe(true);
     const paquetesCon = PAQUETES.filter((p) =>
       recorridoDe(p.id).flujos.includes(flujo),
     ).map((p) => p.id);
     expect(paquetesCon).toEqual(["servicios-industriales", "completo"]);
     expect(recorridoDe("constructora").flujos.some((f) => f.id === flujo.id)).toBe(false);
+  });
+
+  it("el flujo de los copilotos (sub-plan 18) es válido, con un paso por pantalla nueva, y lo traen Constructora, Distribuidora, Servicios industriales y Completo, no Plazas", () => {
+    const flujo: FlujoDeRecorrido = FLUJOS_COPILOTOS.copilotos;
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(
+      flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId, p.requiereTambien]),
+    ).toEqual([
+      ["/copiloto/operacion", "copiloto-operacion", "usr-001", undefined],
+      ["/copiloto/abasto", "copiloto-abasto", "usr-006", ["inventario-visual"]],
+      ["/copiloto/comercial", "copiloto-comercial", "usr-010", ["agenda-priorizada"]],
+      ["/copiloto/comercial", "copiloto-comercial", "usr-009", ["ventas-y-crm"]],
+    ]);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual([
+      "constructora",
+      "distribuidora",
+      "servicios-industriales",
+      "completo",
+    ]);
+  });
+
+  it("cada paquete enseña solo los pasos de los copilotos cuya fuente prende (sub-plan 18)", () => {
+    const pasosVisibles = (paquete: (typeof PAQUETES)[number]["id"]) =>
+      vistaDeRecorrido({
+        recorrido: recorridoDe(paquete),
+        activas: solucionesDePaquete(paquete, MODULOS),
+        vistos: [],
+        modulos: MODULOS,
+      })
+        .flujos.filter((f) => f.id === "copilotos")
+        .flatMap((f) => f.pasos.map((p) => p.paso.id));
+    expect(pasosVisibles("constructora")).toEqual(["focos-rojos", "que-comprar"]);
+    expect(pasosVisibles("servicios-industriales")).toEqual(["focos-rojos"]);
+    const todos = ["focos-rojos", "que-comprar", "que-hago-hoy", "mi-equipo"];
+    expect(pasosVisibles("distribuidora")).toEqual(todos);
+    expect(pasosVisibles("completo")).toEqual(todos);
+  });
+
+  it("los flujos fiscal y de inteligencia (sub-plan 18b) son válidos y cada uno está solo en los paquetes que prenden su solución", () => {
+    const CASOS: readonly {
+      flujo: FlujoDeRecorrido;
+      solucion: IdSolucion;
+      ruta: string;
+      usuarioId: string;
+      paquetes: readonly string[];
+    }[] = [
+      {
+        flujo: FLUJOS_FISCAL_E_INTELIGENCIA["gestion-fiscal"],
+        solucion: "gestion-fiscal",
+        ruta: "/copiloto/fiscal",
+        usuarioId: "usr-005",
+        paquetes: ["constructora", "distribuidora", "plazas", "completo"],
+      },
+      {
+        flujo: FLUJOS_FISCAL_E_INTELIGENCIA.inteligencia,
+        solucion: "centro-de-inteligencia",
+        ruta: "/copiloto/inteligencia",
+        usuarioId: "usr-009",
+        paquetes: ["constructora", "distribuidora", "servicios-industriales", "completo"],
+      },
+    ];
+    for (const { flujo, solucion, ruta, usuarioId, paquetes } of CASOS) {
+      expect(problemasDeFlujo(flujo)).toEqual([]);
+      expect(flujo.pasos.length, flujo.id).toBe(2);
+      for (const paso of flujo.pasos) {
+        expect(paso, `${flujo.id}/${paso.id}`).toMatchObject({
+          ruta,
+          solucion,
+          usuarioId,
+        });
+      }
+      const conElFlujo = PAQUETES.map((p) => p.id).filter((id) =>
+        recorridoDe(id).flujos.includes(flujo),
+      );
+      const conLaSolucion = PAQUETES.map((p) => p.id).filter((id) =>
+        solucionesDePaquete(id, MODULOS).includes(solucion),
+      );
+      expect(conElFlujo, flujo.id).toEqual(paquetes);
+      expect(conLaSolucion, flujo.id).toEqual(paquetes);
+    }
+  });
+
+  it("el flujo de ganadería (sub-plan 19) es válido, con un paso por pantalla, y solo lo trae Completo", () => {
+    const flujo: FlujoDeRecorrido = FLUJOS_GANADERIA["ganaderia-engorda"];
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId])).toEqual([
+      ["/ganaderia/corrales", "proyeccion-y-reimplante", "usr-001"],
+      ["/ganaderia/alimentacion", "alimentacion", "usr-001"],
+    ]);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual(["completo"]);
+  });
+
+  it("el flujo de compra y cierre de ganadería (sub-plan 19b) es válido, con un paso por pantalla, y solo lo trae Completo", () => {
+    const flujo: FlujoDeRecorrido =
+      FLUJOS_GANADERIA_COMPRA_Y_CIERRE["ganaderia-compra-y-cierre"];
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId])).toEqual([
+      ["/ganaderia/simulador", "simulador-de-compra", "usr-001"],
+      ["/ganaderia/cierre", "cierre-de-ciclo", "usr-001"],
+    ]);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual(["completo"]);
+  });
+
+  it("el flujo del portal de inversionistas (sub-plan 20) es válido, con un paso por pantalla como usr-020, y lo traen Plazas e inmobiliarias y Completo", () => {
+    const flujo: FlujoDeRecorrido = FLUJOS_INVERSIONISTAS["portal-de-inversionistas"];
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId])).toEqual([
+      ["/portales/inversionista", "portal-de-inversionistas", "usr-020"],
+      ["/portales/inversionista/movimientos", "portal-de-inversionistas", "usr-020"],
+      ["/portales/inversionista/reportes", "portal-de-inversionistas", "usr-020"],
+    ]);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual(["plazas", "completo"]);
+  });
+
+  it("el flujo de la app de salud (sub-plan 20b) es válido, con un paso por pantalla como usr-021, y lo traen Plazas e inmobiliarias y Completo", () => {
+    const flujo: FlujoDeRecorrido = FLUJOS_SALUD["app-de-salud"];
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.titulo).toBe("El paciente en su teléfono");
+    expect(flujo.gancho.length).toBeGreaterThan(0);
+    expect(flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId])).toEqual([
+      ["/portales/salud", "app-de-salud", "usr-021"],
+      ["/portales/salud/citas", "app-de-salud", "usr-021"],
+      ["/portales/salud/tratamiento", "app-de-salud", "usr-021"],
+    ]);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual(["plazas", "completo"]);
+  });
+
+  it("el flujo de la sincronización con ERP externo (sub-plan 20c) es válido, está en los cinco paquetes y solo el paso de pólizas exige Contabilidad", () => {
+    const flujo: FlujoDeRecorrido = FLUJOS_INTEGRACIONES["sincronizacion-erp-externo"];
+    expect(problemasDeFlujo(flujo)).toEqual([]);
+    expect(flujo.titulo).toBe("Sin recapturar en su ERP de siempre");
+    expect(flujo.gancho.length).toBeGreaterThan(0);
+    expect(
+      flujo.pasos.map((p) => [p.ruta, p.solucion, p.usuarioId, p.requiereTambien]),
+    ).toEqual([
+      [
+        "/administracion/integraciones",
+        "sincronizacion-erp-externo",
+        "usr-002",
+        undefined,
+      ],
+      [
+        "/administracion/integraciones",
+        "sincronizacion-erp-externo",
+        "usr-002",
+        ["contabilidad"],
+      ],
+    ]);
+    const paquetesCon = PAQUETES.filter((p) =>
+      recorridoDe(p.id).flujos.includes(flujo),
+    ).map((p) => p.id);
+    expect(paquetesCon).toEqual(PAQUETES.map((p) => p.id));
   });
 });

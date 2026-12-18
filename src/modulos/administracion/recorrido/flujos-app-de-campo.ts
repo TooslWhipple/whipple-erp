@@ -22,7 +22,6 @@ export const FLUJOS_APP_DE_CAMPO = {
         frase:
           "El operador ve su siguiente entrega con los materiales, y no puede marcarla sin foto y firma: la prueba de entrega queda en el sistema.",
         requiereTambien: ["planeador-de-rutas"],
-        porValidar: true,
       },
       {
         id: "seguimiento",
@@ -34,7 +33,6 @@ export const FLUJOS_APP_DE_CAMPO = {
         frase:
           "El cliente recibe un WhatsApp cuando surtimos, cuando sale la unidad con su hora estimada y cuando se entrega con su factura.",
         requiereTambien: ["app-de-reparto"],
-        porValidar: true,
       },
       {
         id: "asesores",
@@ -46,7 +44,6 @@ export const FLUJOS_APP_DE_CAMPO = {
         frase:
           "El vendedor levanta pedidos y cobra desde el teléfono aunque no tenga señal: todo se sincroniza solo cuando la recupera.",
         requiereTambien: ["ruta-del-dia", "ventas-y-crm", "cobranza-multiforma"],
-        porValidar: true,
       },
     ],
   },

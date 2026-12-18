@@ -142,7 +142,7 @@ export function PanelCredito({
               ) : null}
             </dl>
             <p className="text-xs text-texto-terciario">
-              Medidor: (límite − usado) / límite. Diseño propio, por validar con Allan.
+              Medidor: (límite − usado) / límite.
             </p>
           </div>
         </SectionCard>

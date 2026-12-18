@@ -49,6 +49,7 @@ export {
 
 export {
   JORNADA_MINUTOS,
+  PARAMETROS_DE_TRASLADO_POR_OMISION,
   costoDeTraslado,
   litrosDeTraslado,
   validarParametros,

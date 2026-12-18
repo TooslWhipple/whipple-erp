@@ -1,5 +1,10 @@
 import type { SectorDona, TonoSerie } from "@/components/shared";
-import { formatCantidad, formatNumero, formatPorcentaje } from "@/nucleo/formato";
+import {
+  formatCantidad,
+  formatKilos,
+  formatNumero,
+  formatPorcentaje,
+} from "@/nucleo/formato";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import type { BarraDelDia, KgDeTipo, PuntoAcumulado } from "./dominio/indicadores";
@@ -51,17 +56,14 @@ export function subtextoDelRecolectado(
   kg: number,
   variacion: number | undefined,
 ): string {
-  return variacion === 0 ? `${formatKg(kg)} · Igual que el mes anterior` : formatKg(kg);
+  return variacion === 0
+    ? `${formatKilos(kg)} · Igual que el mes anterior`
+    : formatKilos(kg);
 }
 
 /** "1.8 toneladas". */
 export function formatToneladas(toneladas: number): string {
   return formatCantidad(toneladas, "tonelada", "toneladas");
-}
-
-/** "1,250 kg". */
-export function formatKg(kg: number): string {
-  return `${formatNumero(kg)} kg`;
 }
 
 /** "312.5 kg CO2e". */

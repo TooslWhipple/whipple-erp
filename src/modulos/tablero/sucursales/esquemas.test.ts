@@ -5,6 +5,7 @@ import {
   formularioDeReglas,
   fraccionDePorcentaje,
   porcentajeDeFraccion,
+  reglasPorOmision,
   type ReglasFormulario,
 } from "./esquemas";
 
@@ -72,5 +73,14 @@ describe("esquema de las reglas del tablero por sucursal", () => {
         costoPorKm: 2,
       }),
     ).toEqual({ ventaMinimaFuncional: 1, cargasSociales: 29, costoPorKm: 2 });
+  });
+
+  it("los valores por omisión son 180 000 de venta mínima, 32 % de cargas sociales y 2 por km", () => {
+    expect(reglasPorOmision()).toEqual({
+      ventaMinimaFuncional: 180_000,
+      cargasSociales: 32,
+      costoPorKm: 2,
+    });
+    expect(esquemaReglas.safeParse(reglasPorOmision()).success).toBe(true);
   });
 });

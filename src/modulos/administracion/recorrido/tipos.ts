@@ -22,8 +22,6 @@ export interface PasoDeRecorrido {
   frase: string;
   /** Otras soluciones que deben estar prendidas para que el paso tenga sentido. */
   requiereTambien?: readonly IdSolucion[];
-  /** «Diseño propio, por validar con Allan». */
-  porValidar?: true;
 }
 
 /** Una secuencia de pasos con título; varios paquetes la reusan. */

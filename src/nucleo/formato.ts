@@ -104,6 +104,11 @@ export function formatNumero(valor: number): string {
   return numero.format(valor);
 }
 
+/** Kilos con separador de miles, hasta dos decimales y su unidad: "1,250 kg", "593.5 kg". */
+export function formatKilos(valor: number): string {
+  return `${formatNumero(valor)} kg`;
+}
+
 /**
  * Cantidad con su sustantivo concordado: "1 día", "3 días", "1,250 piezas".
  * El singular solo aplica a exactamente uno; el cero va en plural.

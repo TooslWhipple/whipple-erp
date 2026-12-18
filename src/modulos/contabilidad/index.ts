@@ -43,6 +43,8 @@ export {
   type ResultadoProyecto,
 } from "./dominio/resultado-por-proyecto";
 
+export { erroresDePoliza } from "./dominio/polizas";
+
 export {
   repoCuentasContables,
   repoCumplimientos,

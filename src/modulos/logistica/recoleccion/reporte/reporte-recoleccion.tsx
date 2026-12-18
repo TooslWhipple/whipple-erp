@@ -11,9 +11,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { descargarArchivo } from "@/nucleo/csv";
-import { formatFecha, formatMesAnio } from "@/nucleo/formato";
+import { formatFecha, formatKilos, formatMesAnio } from "@/nucleo/formato";
 
-import { deltaDeVariacion, formatCo2e, formatKg, formatToneladas } from "../agregados";
+import { deltaDeVariacion, formatCo2e, formatToneladas } from "../agregados";
 import { csvDelReporte, nombreDelCsv, type ResumenDeReporte } from "./reporte";
 
 /** «Descargar reporte»: la vista imprimible o el CSV del mes (decisión 13). */
@@ -113,7 +113,7 @@ export function ReporteRecoleccion({
                       <td className={CELDA}>{t.nombre}</td>
                       <td className={CELDA}>{t.clasificacion}</td>
                       <td className={`${CELDA} text-right tabular-nums`}>
-                        {formatKg(t.kg)}
+                        {formatKilos(t.kg)}
                       </td>
                       <td className={`${CELDA} text-right tabular-nums`}>
                         {formatCo2e(t.co2eKg)}
@@ -144,7 +144,7 @@ export function ReporteRecoleccion({
                       <td className={`${CELDA} font-mono`}>{s.folio}</td>
                       <td className={`${CELDA} tabular-nums`}>{formatFecha(s.fecha)}</td>
                       <td className={`${CELDA} text-right tabular-nums`}>
-                        {formatKg(s.kg)}
+                        {formatKilos(s.kg)}
                       </td>
                       <td className={`${CELDA} text-right tabular-nums`}>
                         {formatCo2e(s.co2eKg)}
@@ -158,7 +158,7 @@ export function ReporteRecoleccion({
                       Total
                     </td>
                     <td className="py-1.5 text-right tabular-nums">
-                      {formatKg(resumen.kg)}
+                      {formatKilos(resumen.kg)}
                     </td>
                     <td className="py-1.5 text-right tabular-nums">
                       {formatCo2e(resumen.co2eKg)}

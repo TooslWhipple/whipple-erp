@@ -40,6 +40,7 @@ export {
   TONO_ESTADO_DE_RESERVA,
   diasParaReservar,
   franjasLibres,
+  momentoLocal,
   puedeReservar,
   reservaEmpezo,
   textoDeFranjas,

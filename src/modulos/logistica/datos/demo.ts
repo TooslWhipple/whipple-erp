@@ -5,9 +5,6 @@ import type { HoraDelDia } from "../dominio/tipos";
  * archivo, así que no importa semillas, repositorios ni servicios.
  */
 
-/** Sucursal de la demostración (Matriz Monterrey). */
-export const SUCURSAL_DEMO = "suc-001";
-
 /** Salida de «Armar mi ruta de hoy». */
 export const SALIDA_DE_VISITAS: HoraDelDia = "09:00";
 

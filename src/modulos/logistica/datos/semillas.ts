@@ -1,6 +1,6 @@
 import { semillaClientes } from "@/modulos/catalogos";
 import { semillaPedidos, type Pedido } from "@/modulos/ventas";
-import { anioDe, mesDe, sumarDiasHabiles } from "@/nucleo/fechas";
+import { anioDe, inicioDeMes, sumarDiasHabiles, sumarMeses } from "@/nucleo/fechas";
 import { siguienteFolio } from "@/nucleo/folios";
 import type { Coordenadas } from "@/nucleo/geo";
 import { crearPrng, semillaDeTexto } from "@/nucleo/prng";
@@ -10,6 +10,7 @@ import type { FechaISO } from "@/nucleo/tipos";
 import { pedidosPorRepartir } from "../dominio/candidatos";
 import { sumarMinutos } from "../dominio/horario";
 import { horariosDeRuta, ordenarParadas } from "../dominio/rutas";
+import { PARAMETROS_DE_TRASLADO_POR_OMISION } from "../dominio/traslados";
 import type {
   EstadoParada,
   EstadoRuta,
@@ -20,12 +21,7 @@ import type {
   TipoDeRuta,
   UnidadDeReparto,
 } from "../dominio/tipos";
-import {
-  IDS_UNIDADES_DEMO,
-  OPERADOR_DEMO_ID,
-  SALIDA_DE_VISITAS,
-  SUCURSAL_DEMO,
-} from "./demo";
+import { IDS_UNIDADES_DEMO, OPERADOR_DEMO_ID, SALIDA_DE_VISITAS } from "./demo";
 import { coordenadasDeCliente, ubicacionDeSucursal } from "./ubicacion";
 
 /*
@@ -39,15 +35,12 @@ function momento(fecha: FechaISO): string {
   return `${fecha}T08:00:00`;
 }
 
-/** Valores iniciales de la ruta del día: $2 por km, 11 km/l, presupuesto $1,500 y tope $1,900. */
+/** Valores iniciales de la ruta del día: los de `PARAMETROS_DE_TRASLADO_POR_OMISION`. */
 export function semillaParametrosDeTraslado(hoy: FechaISO): ParametrosDeTraslado[] {
   return [
     {
       id: "ptr-0001",
-      costoPorKm: 2,
-      rendimientoKmPorLitro: 11,
-      presupuestoGasolinaMes: 1500,
-      topeGasolinaMes: 1900,
+      ...PARAMETROS_DE_TRASLADO_POR_OMISION,
       creadoEn: momento(hoy),
       actualizadoEn: momento(hoy),
     },
@@ -404,8 +397,22 @@ function paradasDeVisita(
     }));
 }
 
+/** Vendedores con historia de visitas: dos de la Matriz y uno de Guadalajara. */
+const VENDEDORES_CON_HISTORIA: readonly string[] = ["usr-010", "usr-011", "usr-012"];
+
+/**
+ * Visitas de los vendedores: la historia del mes anterior completo y del mes
+ * en curso (una ruta completada por día hábil anterior a hoy) y las de hoy.
+ * Cada ruta va en la sucursal de su vendedor, para que el costo de traslados
+ * por sucursal del mes anterior tenga datos en las dos.
+ */
 function rutasDeVisitas(hoy: FechaISO): RutaSinFolio[] {
-  const nombres = new Map(semillaUsuarios(hoy).map((u) => [u.id, u.nombre]));
+  const usuarios = new Map(semillaUsuarios(hoy).map((u) => [u.id, u]));
+  const usuarioDe = (vendedorId: string) => {
+    const usuario = usuarios.get(vendedorId);
+    if (!usuario) throw new Error(`La semilla de usuarios no trae a ${vendedorId}.`);
+    return usuario;
+  };
   const activos = clientesActivosPorVendedor(hoy);
   const activosDe = (vendedorId: string) => activos.get(vendedorId) ?? [];
   const visitas = (
@@ -421,9 +428,9 @@ function rutasDeVisitas(hoy: FechaISO): RutaSinFolio[] {
   ) =>
     armarRuta({
       tipo: "VISITAS",
-      sucursalId: SUCURSAL_DEMO,
+      sucursalId: usuarioDe(vendedorId).sucursalId,
       fecha,
-      nombre: `Visitas de ${nombres.get(vendedorId) ?? vendedorId}`,
+      nombre: `Visitas de ${usuarioDe(vendedorId).nombre}`,
       salida: SALIDA_DE_VISITAS,
       operadorId: vendedorId,
       tramos: [{ paradas, resultados }],
@@ -435,11 +442,13 @@ function rutasDeVisitas(hoy: FechaISO): RutaSinFolio[] {
   });
 
   const rutas: RutaSinFolio[] = [];
-  // Historia del mes: una ruta completada por cada día hábil anterior a hoy.
-  for (const vendedorId of ["usr-010", "usr-011"]) {
+  // Historia: una ruta completada por cada día hábil anterior a hoy, desde el
+  // primer día del mes anterior.
+  const desde = inicioDeMes(sumarMeses(hoy, -1));
+  for (const vendedorId of VENDEDORES_CON_HISTORIA) {
     for (
       let fecha = sumarDiasHabiles(hoy, -1);
-      mesDe(fecha) === mesDe(hoy);
+      fecha >= desde;
       fecha = sumarDiasHabiles(fecha, -1)
     ) {
       const cuantas = 5 + (semillaDeTexto(`${vendedorId}:${fecha}`) % 4);
@@ -483,7 +492,7 @@ function rutasDeVisitas(hoy: FechaISO): RutaSinFolio[] {
 
 /**
  * Rutas de la demo: las del día (reparto y visitas) y la historia de visitas
- * del mes, con id y folio consecutivos por fecha.
+ * del mes anterior y del en curso, con id y folio consecutivos por fecha.
  */
 export function semillaRutas(hoy: FechaISO): RutaDeReparto[] {
   const porFecha = [...rutasDeVisitas(hoy), ...rutasDeRepartoDeHoy(hoy)].sort((a, b) =>

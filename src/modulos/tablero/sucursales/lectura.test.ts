@@ -6,12 +6,13 @@ import {
   repoVentasHistoricas,
   resumenDeVentas,
 } from "@/modulos/ventas";
+import { diasEntre } from "@/nucleo/fechas";
 import { conContextoDatos } from "@/nucleo/datos/contexto";
 import { prepararDatosDePrueba } from "@/nucleo/datos/pruebas";
 import { storeConfiguracion } from "@/nucleo/modulos/configuracion";
 import { repoSucursales } from "@/nucleo/sesion/repositorios";
 
-import { leerComparativo } from "./lectura";
+import { DIAS_DEL_COMPARATIVO, leerComparativo } from "./lectura";
 
 const HOY = "2026-12-07";
 const original = storeConfiguracion.getState().solucionesActivas;
@@ -26,9 +27,9 @@ function sinSolucion(id: string) {
 }
 
 describe("lectura del comparativo por sucursal", () => {
-  it("con los datos demo hay una fila por sucursal activa con la venta de resumenDeVentas del mes anterior", async () => {
+  it("con los datos demo hay una fila por sucursal activa con la venta de resumenDeVentas de los últimos 30 días", async () => {
     const comparativo = await leerComparativo(HOY);
-    expect(comparativo.periodo).toEqual({ desde: "2026-11-01", hasta: "2026-11-30" });
+    expect(comparativo.periodo).toEqual({ desde: "2026-11-08", hasta: HOY });
     const activas = (await repoSucursales.listarTodas()).filter((s) => s.activa);
     expect(comparativo.filas.map((f) => f.id).sort()).toEqual(
       activas.map((s) => s.id).sort(),
@@ -39,8 +40,8 @@ describe("lectura del comparativo por sucursal", () => {
       const esperada = resumenDeVentas(
         facturas.filter((f) => f.sucursalId === fila.id),
         historicas.filter((h) => h.sucursalId === fila.id),
-        "2026-11-01",
-        "2026-11-30",
+        "2026-11-08",
+        HOY,
       ).total;
       expect(fila.venta, fila.id).toBe(esperada);
       expect(fila.utilidad, fila.id).toBeCloseTo(fila.venta - fila.costo, 2);
@@ -90,6 +91,24 @@ describe("lectura del comparativo por sucursal", () => {
         mantenimiento: null,
       });
       expect(fila.costo).toBe(0);
+    }
+  });
+
+  it("la ventana es de 30 días y la utilidad sale positiva en cualquier fecha de la demo", async () => {
+    for (const fecha of ["2026-12-02", "2026-12-17", "2026-12-30", "2027-01-03"]) {
+      await prepararDatosDePrueba({ hoy: fecha });
+      const comparativo = await leerComparativo(fecha);
+      expect(diasEntre(comparativo.periodo.desde, comparativo.periodo.hasta) + 1).toBe(
+        DIAS_DEL_COMPARATIVO,
+      );
+      expect(comparativo.periodo.hasta).toBe(fecha);
+      for (const fila of comparativo.filas) {
+        expect(fila.utilidad, `${fecha} ${fila.id} utilidad`).toBeGreaterThan(0);
+        expect(
+          fila.costos.traslados ?? 0,
+          `${fecha} ${fila.id} traslados`,
+        ).toBeGreaterThan(0);
+      }
     }
   });
 });

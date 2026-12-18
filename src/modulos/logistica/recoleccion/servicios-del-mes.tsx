@@ -4,9 +4,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { ClipboardList } from "lucide-react";
 
 import { DataTable, EmptyState, SectionCard, StatusChip } from "@/components/shared";
-import { formatFecha } from "@/nucleo/formato";
+import { formatFecha, formatKilos } from "@/nucleo/formato";
 
-import { formatCo2e, formatKg } from "./agregados";
+import { formatCo2e } from "./agregados";
 import type { FilaDeServicio } from "./datos/lectura";
 import { ETIQUETA_ESTADO_SERVICIO, TONO_ESTADO_SERVICIO } from "./dominio/trazabilidad";
 
@@ -41,7 +41,7 @@ const COLUMNAS: ColumnDef<FilaDeServicio>[] = [
     accessorFn: (f) => f.kg,
     cell: ({ row }) => (
       <span className="tabular-nums">
-        {row.original.kg > 0 ? formatKg(row.original.kg) : "—"}
+        {row.original.kg > 0 ? formatKilos(row.original.kg) : "—"}
       </span>
     ),
   },

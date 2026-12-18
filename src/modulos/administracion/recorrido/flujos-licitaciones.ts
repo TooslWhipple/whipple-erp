@@ -23,7 +23,6 @@ export const FLUJOS_LICITACIONES = {
           "Muestra el escaneo de hoy y sus ocho portales, elige la licitación de mayor encaje, revisa su pre-propuesta y pulsa «Validar».",
         frase:
           "El sistema revisa los portales y sugiere si conviene participar, con su encaje y lo que falta; la decisión y la firma siguen siendo de Comercial.",
-        porValidar: true,
       },
       {
         id: "contrato-marco",
@@ -34,7 +33,6 @@ export const FLUJOS_LICITACIONES = {
           "Abre el contrato que está por agotarse, muestra su barra y sus pedidos, y liga otro pedido del mismo cliente con «Ligar pedido».",
         frase:
           "Cada contrato marco lleva su monto máximo y sus precios pactados; los pedidos ligados consumen el saldo y el sistema avisa antes de que se agote o venza.",
-        porValidar: true,
       },
       {
         id: "consulta-control-de-obra",
@@ -45,7 +43,6 @@ export const FLUJOS_LICITACIONES = {
           "Entra como Control de obra y abre el mismo contrato: lo consulta, sin botones para ligar ni editar.",
         frase:
           "Obra ve lo que Comercial ya comprometió con el cliente, sin poder cambiarlo.",
-        porValidar: true,
       },
     ],
   },

@@ -25,7 +25,6 @@ export const FLUJOS_SERVICIOS = {
           "Lee los cuatro indicadores, filtra por línea y por zona, y abre el expediente de un servicio con focos desde su atajo.",
         frase:
           "En una sola lista se ve qué servicios van atrasados y en qué etapa está cada uno.",
-        porValidar: true,
       },
       {
         id: "expediente-por-servicio",
@@ -36,7 +35,6 @@ export const FLUJOS_SERVICIOS = {
           "Abre un servicio con focos, captura un surtido, avanza su etapa actual con una foto de evidencia e imprime la hoja del expediente.",
         frase:
           "El expediente junta el contrato, el abasto y la evidencia de cada etapa: nada se da por hecho sin su respaldo.",
-        porValidar: true,
       },
       {
         id: "riesgo-economico",
@@ -47,7 +45,6 @@ export const FLUJOS_SERVICIOS = {
           "Lee el riesgo diario y su equivalente a 30 días, filtra la región de un taller y abre el detalle por servicio.",
         frase:
           "Cada día que un equipo pasa en el taller deja de rentarse: aquí se ve cuánto dinero es y de qué servicio.",
-        porValidar: true,
       },
     ],
   },
@@ -66,7 +63,6 @@ export const FLUJOS_SERVICIOS = {
           "Lee la regla bajo el título, recorre las pestañas por línea, filtra una región y exporta la matriz.",
         frase:
           "Cada celda se compara contra su meta: se ve de un vistazo qué región y qué línea se están quedando atrás.",
-        porValidar: true,
       },
     ],
   },

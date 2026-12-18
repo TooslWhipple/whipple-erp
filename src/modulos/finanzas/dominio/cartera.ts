@@ -90,6 +90,13 @@ export interface KpisCartera {
   fueraDeMoneda: number;
 }
 
+/** Vencido entre saldo; `undefined` sin saldo, para no dividir entre cero. */
+export function fraccionVencida(
+  kpis: Pick<KpisCartera, "saldo" | "vencido">,
+): number | undefined {
+  return kpis.saldo > 0 ? kpis.vencido / kpis.saldo : undefined;
+}
+
 /** Días hacia adelante que cuentan como "por vencer". */
 export const DIAS_POR_VENCER = 7;
 

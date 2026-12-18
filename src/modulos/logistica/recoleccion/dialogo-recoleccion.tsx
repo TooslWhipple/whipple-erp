@@ -15,8 +15,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { useMutacion } from "@/nucleo/datos/hooks";
 import { sumar } from "@/nucleo/dinero";
+import { formatKilos } from "@/nucleo/formato";
 
-import { formatCo2e, formatKg } from "./agregados";
+import { formatCo2e } from "./agregados";
 import { registrarRecoleccion } from "./datos/servicios";
 import { TIPO_DE_RESIDUO, co2eDe } from "./dominio/residuos";
 import type { ServicioDeRecoleccion } from "./dominio/tipos";
@@ -111,7 +112,7 @@ export function DialogoRecoleccion({
           <p className="text-sm text-texto-secundario" aria-live="polite">
             Total:{" "}
             <span className="font-medium text-texto tabular-nums">
-              {formatKg(totalKg)}
+              {formatKilos(totalKg)}
             </span>{" "}
             · Emisiones:{" "}
             <span className="font-medium text-texto tabular-nums">

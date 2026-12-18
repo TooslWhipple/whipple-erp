@@ -99,6 +99,21 @@ describe("catálogo de soluciones", () => {
     expect(new Set(SOLUCIONES.map((s) => s.area)).size).toBe(13);
   });
 
+  it("las cuatro soluciones de ganadería están en «Operación especializada»", () => {
+    const deGanaderia = SOLUCIONES.filter((s) => s.modulo === "ganaderia").map(
+      (s) => s.id,
+    );
+    expect(deGanaderia).toEqual([
+      "proyeccion-y-reimplante",
+      "simulador-de-compra",
+      "alimentacion",
+      "cierre-de-ciclo",
+    ]);
+    for (const id of deGanaderia) {
+      expect(solucionDe(id).area, id).toBe("Operación especializada");
+    }
+  });
+
   it("IdSolucion es una unión literal, no string", () => {
     expectTypeOf<IdSolucion>().not.toEqualTypeOf<string>();
     expectTypeOf<"buzon-sat">().toExtend<IdSolucion>();

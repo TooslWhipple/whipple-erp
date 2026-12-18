@@ -23,7 +23,6 @@ export const FLUJOS_DIRECCION = {
           "Lee cuántas tareas urgentes hay, filtra por un módulo y abre la más vencida para llegar a su pantalla.",
         frase:
           "Empieza el día sabiendo qué se venció y en qué área, sin recorrer módulo por módulo.",
-        porValidar: true,
       },
       {
         id: "sucursales",
@@ -31,10 +30,9 @@ export const FLUJOS_DIRECCION = {
         solucion: "tablero-por-sucursal",
         usuarioId: "usr-001",
         queHacer:
-          "Revisa el comparativo del mes anterior, abre una sucursal para ver el desglose del costo y, en la pestaña «Reglas», sube la venta mínima funcional para ver cómo cambian las plazas.",
+          "Revisa el comparativo de los últimos 30 días, abre una sucursal para ver el desglose del costo y, en la pestaña «Reglas», sube la venta mínima funcional para ver cómo cambian las plazas.",
         frase:
           "Ve qué sucursal deja menos y qué plazas no se pagan solas, con reglas que él mismo ajusta.",
-        porValidar: true,
       },
       {
         id: "programados",
@@ -45,7 +43,6 @@ export const FLUJOS_DIRECCION = {
           "Lee el reporte diario de dirección, pulsa «Enviar ahora» en uno de los reportes y revisa las notificaciones que el sistema ya envía.",
         frase:
           "Los reportes le llegan al correo sin pedirlos, y sabe qué avisos salen solos a sus clientes.",
-        porValidar: true,
       },
     ],
   },

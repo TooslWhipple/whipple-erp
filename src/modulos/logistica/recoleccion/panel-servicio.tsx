@@ -12,11 +12,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useConsulta, useMutacion } from "@/nucleo/datos/hooks";
-import { formatFecha } from "@/nucleo/formato";
+import { formatFecha, formatKilos } from "@/nucleo/formato";
 import { usePermiso } from "@/nucleo/sesion/use-sesion";
 import type { FechaISO } from "@/nucleo/tipos";
 
-import { formatCo2e, formatKg } from "./agregados";
+import { formatCo2e } from "./agregados";
 import type { FilaDeServicio } from "./datos/lectura";
 import {
   asignarARutaDeReparto,
@@ -53,7 +53,7 @@ function Residuos({ servicio }: { servicio: ServicioDeRecoleccion }) {
         <li key={tipo} className="flex items-center justify-between gap-3">
           <span className="text-texto-secundario">{TIPO_DE_RESIDUO[tipo].nombre}</span>
           <span className="tabular-nums">
-            {recolectado ? formatKg(kgPorTipo.get(tipo) ?? 0) : "por pesar"}
+            {recolectado ? formatKilos(kgPorTipo.get(tipo) ?? 0) : "por pesar"}
           </span>
         </li>
       ))}
@@ -253,7 +253,7 @@ export function PanelServicio({
                 <Residuos servicio={servicio} />
                 {fila.kg > 0 ? (
                   <p className="text-texto-secundario">
-                    Total {formatKg(fila.kg)} · {formatCo2e(fila.co2eKg)}
+                    Total {formatKilos(fila.kg)} · {formatCo2e(fila.co2eKg)}
                   </p>
                 ) : null}
               </div>

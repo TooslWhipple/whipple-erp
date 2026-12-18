@@ -189,7 +189,7 @@ export function PantallaAvisos({ clienteInicial }: { clienteInicial?: string }) 
       <PageHeader
         titulo="Avisos por WhatsApp"
         conteo={visibles.length}
-        descripcion="Cada aviso es un borrador que sale de una plantilla con los datos del documento: lo revisas, lo ajustas y lo envías tú; nada sale solo. Las plantillas y sus eventos son diseño propio, por validar con Allan."
+        descripcion="Cada aviso es un borrador que sale de una plantilla con los datos del documento: lo revisas, lo ajustas y lo envías tú; nada sale solo."
         acciones={
           <div className="flex flex-wrap items-center gap-2">
             <InsigniaDemostracion />

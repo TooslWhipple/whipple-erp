@@ -177,6 +177,19 @@ export {
 
 export { agendaDelDia } from "./datos/agenda";
 
+/* Umbrales y ritmo del equipo para los copilotos (sub-plan 18 del catálogo 88). */
+
+export { DIAS_COTIZACION_POR_VENCER } from "./alertas";
+
+export { DIAS_ENTREGA_ATRASADA_MAXIMO, DIAS_ENTREGA_PROXIMA } from "./dominio/agenda";
+
+export {
+  kpisEquipo,
+  metaDe,
+  periodosDelMes,
+  ritmoDeVendedor,
+} from "./vendedores/agregados";
+
 /*
  * Comercial (sub-plan 13 del catálogo 88): lo que leen las licitaciones (13b),
  * el punto de venta (14) y la ficha de Cliente 360. Las pantallas no salen de

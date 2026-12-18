@@ -4,9 +4,7 @@ import type { FlujoDeRecorrido } from "./tipos";
  * Flujo del Recorrido de demo del punto de venta (sub-plan 14 del catálogo
  * 88): la cajera abre su caja, vende en el mostrador con báscula y en la
  * venta rápida, corta la caja, y la Gerente comercial balancea la mercancía
- * entre tiendas. `datos.ts` lo lista en Distribuidora y Completo. Lo marcado
- * `porValidar` es diseño propio, por validar con Allan (decisiones 7, 11, 15
- * y 16).
+ * entre tiendas. `datos.ts` lo lista en Distribuidora y Completo.
  */
 export const FLUJOS_PUNTO_DE_VENTA = {
   "punto-de-venta": {
@@ -24,7 +22,6 @@ export const FLUJOS_PUNTO_DE_VENTA = {
           "En «Caja 1 Matriz» captura un fondo inicial de 1,500 y la paridad del día, y pulsa «Abrir caja».",
         frase:
           "Sin caja abierta no se vende; el fondo y la paridad quedan fijos para todo el turno.",
-        porValidar: true,
       },
       {
         id: "mostrador",
@@ -35,7 +32,6 @@ export const FLUJOS_PUNTO_DE_VENTA = {
           "Busca una varilla, convierte 100 kg a piezas, agrégala con otro producto, mira el peso real contra el teórico y cobra en efectivo.",
         frase:
           "El mostrador vende por pieza, kilo o metro, compara la báscula con el peso teórico y deja factura, cobro y salida de inventario.",
-        porValidar: true,
       },
       {
         id: "venta-rapida",
@@ -56,7 +52,6 @@ export const FLUJOS_PUNTO_DE_VENTA = {
           "Revisa las ventas del turno con su forma de pago y pulsa «Corte final»: cuenta el efectivo por denominación y diez dólares.",
         frase:
           "El corte compara lo contado contra lo esperado al centavo y la caja queda cerrada.",
-        porValidar: true,
       },
       {
         id: "balanceo",
@@ -67,7 +62,6 @@ export const FLUJOS_PUNTO_DE_VENTA = {
           "Elige una sugerencia de la Matriz a Guadalajara, revisa la cobertura de las dos tiendas y pulsa «Enviar traspaso».",
         frase:
           "La tienda que tiene de sobra surte a la que debe reponer, sin contar dos veces lo que ya viene en camino.",
-        porValidar: true,
       },
     ],
   },

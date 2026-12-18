@@ -133,7 +133,7 @@ export function PantallaCobranza() {
     <>
       <PageHeader
         titulo="Cobranza multiforma"
-        descripcion="Cobro rápido en efectivo, transferencia, tarjeta o cheque con ticket impreso por Bluetooth. Diseño propio, por validar con Allan."
+        descripcion="Cobro rápido en efectivo, transferencia, tarjeta o cheque con ticket impreso por Bluetooth."
       />
 
       {error ? (

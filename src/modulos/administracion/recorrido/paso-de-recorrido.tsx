@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ExternalLink, UserRound } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { solucionDe } from "@/nucleo/modulos/soluciones";
@@ -57,9 +56,6 @@ export function TarjetaPaso({
           <span className="text-xs text-texto-terciario">
             {solucionDe(paso.solucion).nombre}
           </span>
-          {paso.porValidar ? (
-            <Badge variant="outline">Diseño propio, por validar con Allan</Badge>
-          ) : null}
         </div>
         {persona ? (
           <p className="flex items-start gap-1.5 text-xs text-texto-secundario">

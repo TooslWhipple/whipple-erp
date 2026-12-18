@@ -132,7 +132,7 @@ export function PantallaIdentidad() {
       <PageHeader
         titulo="Identidad de clientes"
         conteo={registros.datos.length}
-        descripcion="Cruza los registros de CRM, facturación y WhatsApp con el catálogo. Un RFC idéntico (no genérico) vincula solo; RFC distintos nunca se cruzan; sin RFC suman 60 puntos el teléfono igual y 50 o 30 el nombre muy parecido o parecido. Desde 50 puntos el registro entra a la cola y desde 80 es un cruce fuerte. Unir solo vincula. Diseño propio, por validar con Allan."
+        descripcion="Cruza los registros de CRM, facturación y WhatsApp con el catálogo. Un RFC idéntico (no genérico) vincula solo; RFC distintos nunca se cruzan; sin RFC suman 60 puntos el teléfono igual y 50 o 30 el nombre muy parecido o parecido. Desde 50 puntos el registro entra a la cola y desde 80 es un cruce fuerte. Unir solo vincula."
         acciones={<InsigniaDemostracion />}
       />
 

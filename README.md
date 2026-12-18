@@ -1,7 +1,7 @@
 # Whipple ERP
 
-ERP modular y de marca blanca, con un catálogo de 88 soluciones, de las que
-76 están construidas y se prenden por solución o por paquete (Constructora,
+ERP modular y de marca blanca, con un catálogo de 88 soluciones, todas
+construidas, que se prenden por solución o por paquete (Constructora,
 Distribuidora, Plazas e inmobiliarias, Servicios industriales y Completo). Es
 una **demo sin servidor**: todo corre en el navegador, con usuarios de un clic y datos de
 ejemplo que se guardan en `localStorage`. No necesita base de datos ni
@@ -100,12 +100,19 @@ flujos en orden: cada paso dice qué pantalla abrir, con qué usuario demo
 entrar, qué hacer y qué decir; desde ahí se aplica el paquete y se marcan los
 pasos vistos. Sus datos viven en `src/modulos/administracion/recorrido/`:
 cada oleada tiene su archivo de flujos (`flujos-oleada-1.ts` y
-`flujos-oleada-2.ts`), cada sub-plan de la oleada 3 el suyo
-(`flujos-<hijo>.ts`, p. ej. `flujos-logistica.ts`) y `datos.ts` los ordena por
-paquete. `datos.test.ts` impide que un paso apunte a una pantalla que no
-existe, a otra solución o a un usuario sin el permiso de esa pantalla, exige
-que el recorrido Completo cite toda solución con pantalla y que cada paquete
-tenga un paso de cada solución de la oleada 3 que prende.
+`flujos-oleada-2.ts`), cada sub-plan de las oleadas 3 y 4 el suyo
+(`flujos-<hijo>.ts`, p. ej. `flujos-logistica.ts`; los de la oleada 4 son
+`flujos-copilotos.ts`, `flujos-fiscal-e-inteligencia.ts`,
+`flujos-ganaderia.ts`, `flujos-ganaderia-compra-y-cierre.ts`,
+`flujos-inversionistas.ts`, `flujos-salud.ts` y `flujos-integraciones.ts`) y
+`datos.ts` los ordena por paquete. `datos.test.ts` impide que un paso apunte a
+una pantalla que no existe, a otra solución o a un usuario sin el permiso de
+esa pantalla, exige que el recorrido Completo cite toda solución con pantalla
+y que cada paquete tenga un paso de cada solución de las oleadas 3 y 4 que
+prende.
+
+El comparativo de Tablero → Tablero por sucursal usa los últimos 30 días hasta
+hoy y la utilidad de las dos sucursales sale positiva.
 
 ### Reglas para manifiestos y aportes
 

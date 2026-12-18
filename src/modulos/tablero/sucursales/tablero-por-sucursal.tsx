@@ -25,8 +25,8 @@ import { MODULOS } from "@/modulos/registro";
 import { cn } from "@/lib/utils";
 import { RAIZ_CONSULTAS, useConsulta } from "@/nucleo/datos/hooks";
 import { sumar } from "@/nucleo/dinero";
-import { hoy as hoyReal, mesDe } from "@/nucleo/fechas";
-import { formatMesAnio, formatMoneda, formatPorcentaje } from "@/nucleo/formato";
+import { hoy as hoyReal } from "@/nucleo/fechas";
+import { formatFecha, formatMoneda, formatPorcentaje } from "@/nucleo/formato";
 import { useConfiguracion } from "@/nucleo/modulos/configuracion";
 import { resolverRuta } from "@/nucleo/modulos/rutas";
 import { solucionDe } from "@/nucleo/modulos/soluciones";
@@ -127,7 +127,7 @@ function columnasDelComparativo(etiquetaUtilidad: string): ColumnDef<FilaDeSucur
 
 /**
  * Tablero por sucursal (captura p19-2, decisiones 4 a 8 del sub-plan 17):
- * el pulso de la operación con sus insights, el comparativo del mes anterior
+ * el pulso de la operación con sus insights, el comparativo de los últimos 30 días
  * de menor a mayor utilidad y la pestaña «Reglas» con los umbrales.
  */
 export function PantallaTableroPorSucursal() {
@@ -157,8 +157,8 @@ export function PantallaTableroPorSucursal() {
         titulo="Tablero por sucursal"
         descripcion={
           comparativo
-            ? `Mes anterior: ${formatMesAnio(mesDe(comparativo.periodo.desde))}. Venta, costo y utilidad de cada sucursal, de la que menos deja a la que más.`
-            : "Venta, costo y utilidad de cada sucursal en el mes anterior completo."
+            ? `Últimos 30 días: del ${formatFecha(comparativo.periodo.desde)} al ${formatFecha(comparativo.periodo.hasta)}. Venta, costo y utilidad de cada sucursal, de la que menos deja a la que más.`
+            : "Venta, costo y utilidad de cada sucursal en los últimos 30 días."
         }
       />
       <Tabs
@@ -183,17 +183,17 @@ export function PantallaTableroPorSucursal() {
             <>
               <KpiRow>
                 <KpiCard
-                  etiqueta="Venta del mes"
+                  etiqueta="Venta de 30 días"
                   valor={formatMoneda(sumar(filas.map((f) => f.venta)))}
                   cargando={consulta.cargando}
                 />
                 <KpiCard
-                  etiqueta="Costo del mes"
+                  etiqueta="Costo de 30 días"
                   valor={formatMoneda(sumar(filas.map((f) => f.costo)))}
                   cargando={consulta.cargando}
                 />
                 <KpiCard
-                  etiqueta={etiquetaDeUtilidad(apagadas, "Utilidad del mes")}
+                  etiqueta={etiquetaDeUtilidad(apagadas, "Utilidad de 30 días")}
                   valor={
                     <MoneyAmount valor={sumar(filas.map((f) => f.utilidad))} conSigno />
                   }
@@ -207,7 +207,7 @@ export function PantallaTableroPorSucursal() {
                 ) : insights.length === 0 ? (
                   <EmptyState
                     icono={CheckCheck}
-                    titulo="Sin focos rojos este mes"
+                    titulo="Sin focos rojos en los últimos 30 días"
                     descripcion="Aquí salen las plazas que no justifican su costo, el combustible alto y la capacitación incompleta."
                   />
                 ) : (

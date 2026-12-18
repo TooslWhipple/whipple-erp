@@ -138,9 +138,8 @@ export function PanelScorecard({
       contenido: (
         <div className="space-y-2 text-sm text-texto-secundario">
           <p>
-            Diseño propio, por validar con Allan. Se evalúan las órdenes de los últimos{" "}
-            {VENTANA_SCORECARD_MESES} meses que ya vencieron (comprometidas hasta hoy o
-            recibidas), de todas las sucursales.
+            Se evalúan las órdenes de los últimos {VENTANA_SCORECARD_MESES} meses que ya
+            vencieron (comprometidas hasta hoy o recibidas), de todas las sucursales.
           </p>
           <p>
             Puntaje de 0 a 100: {formatPorcentaje(PESOS_DEL_SCORE.puntualidad, 0)}{" "}

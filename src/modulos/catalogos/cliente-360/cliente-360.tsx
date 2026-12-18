@@ -180,7 +180,7 @@ export function PantallaCliente360() {
       <PageHeader
         titulo="Cliente 360"
         conteo={todas.length}
-        descripcion="Cada cliente con su clase, sus días sin contacto, su ciclo de recompra y su situación. Clase A, B o C por Pareto del monto histórico (70% y 90%); en riesgo si compra y lleva 30 días o más sin contacto, ninguno registrado o la recompra atrasada más de 15 días. Diseño propio, por validar con Allan."
+        descripcion="Cada cliente con su clase, sus días sin contacto, su ciclo de recompra y su situación. Clase A, B o C por Pareto del monto histórico (70% y 90%); en riesgo si compra y lleva 30 días o más sin contacto, ninguno registrado o la recompra atrasada más de 15 días."
       />
 
       {fichas.error ? (

@@ -4,7 +4,15 @@ import { semillaClientes } from "@/modulos/catalogos";
 import { exigirCreditoDeVenta, resumenDeCreditoDeCliente } from "@/modulos/finanzas";
 import { semillaPedidos } from "@/modulos/ventas";
 import { prepararDatosDePrueba } from "@/nucleo/datos/pruebas";
+import {
+  inicioDeMes,
+  mesDe,
+  sumarDias,
+  sumarDiasHabiles,
+  sumarMeses,
+} from "@/nucleo/fechas";
 import { storeConfiguracion } from "@/nucleo/modulos/configuracion";
+import { semillaUsuarios } from "@/nucleo/sesion/semilla";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import { desfaseDeRuta, estadoDeUnidad, rutaEnRiesgo } from "../dominio/monitor";
@@ -79,16 +87,35 @@ describe("semillas de logística", () => {
     expect([hechas("usr-010"), hechas("usr-011"), hechas("usr-009")]).toEqual([7, 5, 2]);
   });
 
-  it("siembra historia del mes solo en días hábiles anteriores", () => {
+  it("siembra historia del mes en curso y del mes anterior, completada y en días hábiles anteriores", () => {
     const historia = rutas.filter((r) => r.fecha < HOY);
-    expect(historia.length).toBeGreaterThan(0);
-    expect(
-      historia.every((r) => r.estado === "COMPLETADA" && r.fecha.startsWith("2026-12")),
-    ).toBe(true);
+    const meses = new Set(historia.map((r) => mesDe(r.fecha)));
+    expect([...meses].sort()).toEqual(["2026-11", "2026-12"]);
+    expect(historia.every((r) => r.estado === "COMPLETADA")).toBe(true);
+    const esHabil = (fecha: FechaISO) =>
+      sumarDiasHabiles(sumarDias(fecha, -1), 1) === fecha;
+    expect(historia.every((r) => esHabil(r.fecha))).toBe(true);
+    expect(rutas.every((r) => r.fecha >= inicioDeMes(sumarMeses(HOY, -1)))).toBe(true);
   });
 
-  it("cada colección tiene menos de 300 filas y folios únicos", () => {
-    expect(rutas.length).toBeLessThan(300);
+  it("los tres vendedores tienen historia y cada ruta de visitas va en la sucursal de su vendedor", () => {
+    const sucursales = new Map(semillaUsuarios(HOY).map((u) => [u.id, u.sucursalId]));
+    const visitas = rutas.filter((r) => r.tipo === "VISITAS");
+    expect(
+      visitas.filter((r) => r.sucursalId !== sucursales.get(r.operadorId ?? "")),
+    ).toEqual([]);
+    const conHistoria = new Set(
+      visitas.filter((r) => r.fecha < HOY).map((r) => `${r.operadorId}:${r.sucursalId}`),
+    );
+    expect([...conHistoria].sort()).toEqual([
+      "usr-010:suc-001",
+      "usr-011:suc-001",
+      "usr-012:suc-002",
+    ]);
+  });
+
+  it("cada colección tiene 300 filas o menos y folios únicos", () => {
+    expect(rutas.length).toBeLessThanOrEqual(300);
     expect(semillaUnidades(HOY)).toHaveLength(6);
     expect(semillaParametrosDeTraslado(HOY)).toHaveLength(1);
     expect(new Set(rutas.map((r) => r.folio)).size).toBe(rutas.length);

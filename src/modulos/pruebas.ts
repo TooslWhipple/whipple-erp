@@ -82,6 +82,29 @@ export const SOLUCIONES_OLEADA_3: readonly IdSolucion[] = [
   "reportes-programados",
 ];
 
+/** Las 12 soluciones de la oleada 4, en el orden de C9.1. */
+export const SOLUCIONES_OLEADA_4: readonly IdSolucion[] = [
+  // 18 copilotos de operación, abasto y ventas
+  "copiloto-operacion",
+  "copiloto-abasto",
+  "copiloto-comercial",
+  // 18b gestión fiscal y centro de inteligencia
+  "gestion-fiscal",
+  "centro-de-inteligencia",
+  // 19 ganadería: corrales y alimentación
+  "proyeccion-y-reimplante",
+  "alimentacion",
+  // 19b ganadería: compra y cierre
+  "simulador-de-compra",
+  "cierre-de-ciclo",
+  // 20 portal de inversionistas
+  "portal-de-inversionistas",
+  // 20b app de salud
+  "app-de-salud",
+  // 20c sincronización con ERP externo
+  "sincronizacion-erp-externo",
+];
+
 /**
  * Lo que está mal en la declaración de `ids`: no están en las `soluciones` de
  * su módulo, un aporte las declara en otro módulo, o no las declara ningún

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { SIN_RECOMENDACIONES } from "../dominio/indicadores";
 import type { CuentaContable, Poliza } from "../dominio/tipos";
-import { mesConCifras, reporteEjecutivo } from "./agregados";
+import { mesConCifras, renglonCarteraVencida, reporteEjecutivo } from "./agregados";
 
 const MOMENTO = "2026-01-01T10:00:00-06:00";
 
@@ -186,5 +186,28 @@ describe("reporteEjecutivo", () => {
       "verde",
       "verde",
     ]);
+  });
+});
+
+describe("renglonCarteraVencida", () => {
+  it("es sano hasta el 20 % y de alerta arriba", () => {
+    expect(renglonCarteraVencida({ saldo: 100, vencido: 20 })).toMatchObject({
+      clave: "carteraVencida",
+      tono: "verde",
+      estado: "Sana",
+      valor: "20.0%",
+    });
+    expect(renglonCarteraVencida({ saldo: 100, vencido: 21 })).toMatchObject({
+      tono: "ambar",
+      estado: "Alta",
+    });
+  });
+
+  it("sin saldo dice «Sin datos»", () => {
+    expect(renglonCarteraVencida({ saldo: 0, vencido: 0 })).toMatchObject({
+      tono: "neutro",
+      estado: "Sin datos",
+      valor: "—",
+    });
   });
 });

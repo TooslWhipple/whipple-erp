@@ -32,6 +32,7 @@ import {
   esquemaReglas,
   formularioDeReglas,
   fraccionDePorcentaje,
+  reglasPorOmision,
   type ReglasFormulario,
   type ReglasValidadas,
 } from "./esquemas";
@@ -106,7 +107,7 @@ function FormularioReglas({ vigentes }: { vigentes: Vigentes }) {
       costoPorKm: vigentes.traslado.costoPorKm,
     }),
   });
-  const { errors } = form.formState;
+  const { errors, isSubmitted } = form.formState;
   const guardar = useMutacion({
     ejecutar: guardarCambios,
     exito: (guardados) =>
@@ -117,6 +118,15 @@ function FormularioReglas({ vigentes }: { vigentes: Vigentes }) {
 
   async function enviar(valores: ReglasValidadas) {
     await guardar.ejecutar({ valores, vigentes });
+  }
+
+  /** Llena los campos habilitados con lo de omisión de cada dueño; no guarda. */
+  function restablecer() {
+    const omision = reglasPorOmision();
+    const opciones = { shouldDirty: true, shouldValidate: isSubmitted };
+    form.setValue("ventaMinimaFuncional", omision.ventaMinimaFuncional, opciones);
+    if (conPersonal) form.setValue("cargasSociales", omision.cargasSociales, opciones);
+    if (conTraslados) form.setValue("costoPorKm", omision.costoPorKm, opciones);
   }
 
   return (
@@ -214,7 +224,18 @@ function FormularioReglas({ vigentes }: { vigentes: Vigentes }) {
           />
         </CampoFormulario>
       </div>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+        <p id="reglas-restablecer-ayuda" className="text-sm text-texto-secundario">
+          No se guarda hasta que pulses Guardar reglas
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={restablecer}
+          aria-describedby="reglas-restablecer-ayuda"
+        >
+          Restablecer valores por omisión
+        </Button>
         <Button type="submit" disabled={guardar.pendiente}>
           {guardar.pendiente ? "Guardando…" : "Guardar reglas"}
         </Button>

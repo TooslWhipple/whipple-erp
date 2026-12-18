@@ -24,7 +24,6 @@ export const FLUJOS_PERSONAL = {
           "Lee el costo mensual con cargas sociales, filtra por un departamento y abre a un empleado para ver sus cursos obligatorios.",
         frase:
           "Sabe cuánta gente tiene en cada sucursal y lo que le cuesta con cargas sociales, no solo el sueldo.",
-        porValidar: true,
       },
       {
         id: "cumplimiento",
@@ -35,7 +34,6 @@ export const FLUJOS_PERSONAL = {
           "En «Cumplimiento», lee la tabla por departamento: el que menos cumple sale primero y en rojo bajo el umbral; expórtala a CSV.",
         frase:
           "Ve qué departamento no está tomando sus cursos y por qué, sin juntar listas de asistencia.",
-        porValidar: true,
       },
       {
         id: "certificaciones",
@@ -46,7 +44,6 @@ export const FLUJOS_PERSONAL = {
           "En «Cursos y certificaciones», revisa las certificaciones por vencer y vencidas de su sucursal; no tiene acceso a la plantilla ni a los sueldos.",
         frase:
           "El jefe de mantenimiento sabe a quién se le vence la certificación antes de mandarlo a una altura.",
-        porValidar: true,
       },
     ],
   },

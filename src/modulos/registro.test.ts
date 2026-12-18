@@ -158,6 +158,23 @@ const COMERCIO_EXTERIOR: readonly (readonly [IdSolucion, string, string, string]
   ],
 ];
 
+/** Los copilotos del sub-plan 18: solución, ruta, etiqueta y permiso. */
+const COPILOTOS: readonly (readonly [IdSolucion, string, string, string])[] = [
+  [
+    "copiloto-operacion",
+    "/copiloto/operacion",
+    "Copiloto de operación",
+    "copiloto.operacion.ver",
+  ],
+  ["copiloto-abasto", "/copiloto/abasto", "Copiloto de abasto", "copiloto.abasto.ver"],
+  [
+    "copiloto-comercial",
+    "/copiloto/comercial",
+    "Copiloto de ventas",
+    "copiloto.comercial.ver",
+  ],
+];
+
 /** Las tres soluciones de logística del sub-plan 11. */
 const RUTAS_Y_LOGISTICA: readonly IdSolucion[] = [
   "planeador-de-rutas",
@@ -352,6 +369,7 @@ describe("registro de módulos", () => {
           "logistica",
           "espacios",
           "comercio-exterior",
+          "copiloto",
         ],
         distribuidora: [
           "tablero",
@@ -368,6 +386,7 @@ describe("registro de módulos", () => {
           "logistica",
           "punto-de-venta",
           "comercio-exterior",
+          "copiloto",
         ],
         plazas: [
           "tablero",
@@ -380,6 +399,7 @@ describe("registro de módulos", () => {
           "mantenimiento",
           "portales",
           "espacios",
+          "copiloto",
         ],
         "servicios-industriales": [
           "tablero",
@@ -395,6 +415,7 @@ describe("registro de módulos", () => {
           "logistica",
           "comercio-exterior",
           "personal",
+          "copiloto",
         ],
         completo: [
           "tablero",
@@ -417,6 +438,8 @@ describe("registro de módulos", () => {
           "punto-de-venta",
           "comercio-exterior",
           "personal",
+          "copiloto",
+          "ganaderia",
         ],
       };
     for (const [paquete, esperados] of Object.entries(ACTIVOS_DE_HOY)) {
@@ -431,7 +454,12 @@ describe("registro de módulos", () => {
   it("el portal de proveedores (sub-plan 10c) estrena portales sin arrastrar módulos y entra con el área Portales y clientes", () => {
     const portales = MODULOS.find((m) => m.id === "portales");
     expect(portales?.requiere).toEqual([]);
-    expect(portales?.soluciones).toEqual(["portal-de-proveedores", "app-del-cliente"]);
+    expect(portales?.soluciones).toEqual([
+      "portal-de-proveedores",
+      "app-del-cliente",
+      "portal-de-inversionistas",
+      "app-de-salud",
+    ]);
     const activos = (paquete: Parameters<typeof solucionesDePaquete>[0]) =>
       modulosActivosDe(solucionesDePaquete(paquete, MODULOS), MODULOS);
     for (const paquete of ["plazas", "completo"] as const) {
@@ -1088,5 +1116,230 @@ describe("registro de módulos", () => {
       ]),
     );
     expect(MODULOS.find((m) => m.id === "tablero")?.tareas).toBeDefined();
+  });
+
+  it("copiloto (sub-plan 18): Constructora, Distribuidora, Servicios industriales y Completo traen las tres sin prender otro módulo; Plazas no", () => {
+    const modulo = MODULOS.find((m) => m.id === "copiloto");
+    expect(modulo?.requiere).toEqual([]);
+    expect(modulo?.area).toBe("IA y agentes");
+    expect(modulo?.esencial).toBe(false);
+    const soluciones = COPILOTOS.map(([solucion]) => solucion);
+    expect(modulo?.soluciones).toEqual(expect.arrayContaining(soluciones));
+    expect(solucionesDisponibles(MODULOS)).toEqual(expect.arrayContaining(soluciones));
+    for (const paquete of PAQUETES_DE_ESTE_REGISTRO) {
+      const delPaquete = solucionesDePaquete(paquete, MODULOS);
+      for (const solucion of soluciones) {
+        expect(delPaquete.includes(solucion), `${paquete}: ${solucion}`).toBe(
+          paquete !== "plazas",
+        );
+      }
+    }
+    expect([...modulosActivosDe(soluciones, MODULOS)].sort()).toEqual(
+      [...modulosActivosDe([], MODULOS), "copiloto"].sort(),
+    );
+  });
+
+  it("copiloto (sub-plan 18): cada ruta resuelve a su pantalla con su permiso y su solución", () => {
+    for (const [solucion, ruta, etiqueta, permiso] of COPILOTOS) {
+      const pantalla = resolverRuta(ruta, MODULOS);
+      expect(pantalla?.modulo.id, ruta).toBe("copiloto");
+      expect(pantalla?.item.etiqueta, ruta).toBe(etiqueta);
+      expect(pantalla?.item.permiso, ruta).toBe(permiso);
+      expect(pantalla?.item.solucion, ruta).toBe(solucion);
+    }
+    expect(todosLosPermisos(MODULOS)).toContain("copiloto.comercial.supervisar");
+  });
+
+  it("gestión fiscal e inteligencia (sub-plan 18b): cada paquete trae las de sus áreas, y Plazas prende el copiloto solo con la fiscal", () => {
+    const FUERA_DE: Readonly<Record<string, string>> = {
+      "gestion-fiscal": "servicios-industriales",
+      "centro-de-inteligencia": "plazas",
+    };
+    for (const paquete of PAQUETES_DE_ESTE_REGISTRO) {
+      const delPaquete: readonly string[] = solucionesDePaquete(paquete, MODULOS);
+      for (const [solucion, fuera] of Object.entries(FUERA_DE)) {
+        expect(delPaquete.includes(solucion), `${paquete}: ${solucion}`).toBe(
+          paquete !== fuera,
+        );
+      }
+    }
+    const delCopiloto = MODULOS.find((m) => m.id === "copiloto")?.soluciones ?? [];
+    expect(
+      solucionesDePaquete("plazas", MODULOS).filter((id) => delCopiloto.includes(id)),
+    ).toEqual(["gestion-fiscal"]);
+  });
+
+  it("gestión fiscal e inteligencia (sub-plan 18b): cada ruta resuelve a su pantalla con su permiso y su solución", () => {
+    const PANTALLAS_18B = [
+      ["gestion-fiscal", "/copiloto/fiscal", "Gestión fiscal", "copiloto.fiscal.ver"],
+      [
+        "centro-de-inteligencia",
+        "/copiloto/inteligencia",
+        "Centro de inteligencia",
+        "copiloto.inteligencia.ver",
+      ],
+    ] as const;
+    for (const [solucion, ruta, etiqueta, permiso] of PANTALLAS_18B) {
+      const pantalla = resolverRuta(ruta, MODULOS);
+      expect(pantalla?.modulo.id, ruta).toBe("copiloto");
+      expect(pantalla?.item, ruta).toMatchObject({ etiqueta, permiso, solucion });
+    }
+    expect(todosLosPermisos(MODULOS)).toContain("copiloto.inteligencia.dar-seguimiento");
+  });
+
+  it("ganadería (sub-planes 19 y 19b): sin requerir módulos, sus cuatro soluciones disponibles y solo en Completo", () => {
+    const modulo = MODULOS.find((m) => m.id === "ganaderia");
+    expect(modulo?.requiere).toEqual([]);
+    expect(modulo?.area).toBe("Operación especializada");
+    expect(modulo?.esencial).toBe(false);
+    const soluciones = [
+      "proyeccion-y-reimplante",
+      "alimentacion",
+      "simulador-de-compra",
+      "cierre-de-ciclo",
+    ] as const;
+    expect([...(modulo?.soluciones ?? [])].sort()).toEqual([...soluciones].sort());
+    expect(solucionesDisponibles(MODULOS)).toEqual(
+      expect.arrayContaining([...soluciones]),
+    );
+    for (const paquete of PAQUETES_DE_ESTE_REGISTRO) {
+      const delPaquete: readonly string[] = solucionesDePaquete(paquete, MODULOS);
+      for (const solucion of soluciones) {
+        expect(delPaquete.includes(solucion), `${paquete}: ${solucion}`).toBe(
+          paquete === "completo",
+        );
+      }
+    }
+  });
+
+  it("ganadería (sub-plan 19): cada ruta resuelve a su pantalla con su permiso y su solución", () => {
+    const PANTALLAS_19 = [
+      [
+        "proyeccion-y-reimplante",
+        "/ganaderia/corrales",
+        "Corrales y proyección",
+        "ganaderia.corrales.ver",
+      ],
+      [
+        "alimentacion",
+        "/ganaderia/alimentacion",
+        "Alimentación",
+        "ganaderia.alimentacion.ver",
+      ],
+    ] as const;
+    for (const [solucion, ruta, etiqueta, permiso] of PANTALLAS_19) {
+      const pantalla = resolverRuta(ruta, MODULOS);
+      expect(pantalla?.modulo.id, ruta).toBe("ganaderia");
+      expect(pantalla?.item, ruta).toMatchObject({ etiqueta, permiso, solucion });
+    }
+    expect(todosLosPermisos(MODULOS)).toEqual(
+      expect.arrayContaining([
+        "ganaderia.corrales.pesar",
+        "ganaderia.alimentacion.registrar",
+      ]),
+    );
+  });
+
+  it("ganadería (sub-plan 19b): el simulador y el cierre resuelven a su pantalla con su permiso y su solución", () => {
+    const PANTALLAS_19B = [
+      [
+        "simulador-de-compra",
+        "/ganaderia/simulador",
+        "Simulador de compra",
+        "ganaderia.simulador.ver",
+      ],
+      ["cierre-de-ciclo", "/ganaderia/cierre", "Cierre de ciclo", "ganaderia.cierre.ver"],
+    ] as const;
+    for (const [solucion, ruta, etiqueta, permiso] of PANTALLAS_19B) {
+      const pantalla = resolverRuta(ruta, MODULOS);
+      expect(pantalla?.modulo.id, ruta).toBe("ganaderia");
+      expect(pantalla?.item, ruta).toMatchObject({ etiqueta, permiso, solucion });
+    }
+    expect(todosLosPermisos(MODULOS)).toContain("ganaderia.cierre.cerrar");
+  });
+
+  it("el portal de inversionistas (sub-plan 20) entra a Plazas e inmobiliarias y Completo sin cambiar los módulos de ningún paquete", () => {
+    expect(solucionesDisponibles(MODULOS)).toContain("portal-de-inversionistas");
+    for (const paquete of PAQUETES_DE_ESTE_REGISTRO) {
+      expect(
+        solucionesDePaquete(paquete, MODULOS).includes("portal-de-inversionistas"),
+        paquete,
+      ).toBe(paquete === "plazas" || paquete === "completo");
+    }
+    const PANTALLAS_20 = [
+      ["/portales/inversionista", "Mi inversión", "portales.inversionista-inicio.ver"],
+      [
+        "/portales/inversionista/movimientos",
+        "Movimientos de capital",
+        "portales.inversionista-movimientos.ver",
+      ],
+      [
+        "/portales/inversionista/reportes",
+        "Reportes y estados de cuenta",
+        "portales.inversionista-reportes.ver",
+      ],
+    ] as const;
+    for (const [ruta, etiqueta, permiso] of PANTALLAS_20) {
+      const pantalla = resolverRuta(ruta, MODULOS);
+      expect(pantalla?.modulo.id, ruta).toBe("portales");
+      expect(pantalla?.item, ruta).toMatchObject({
+        etiqueta,
+        permiso,
+        solucion: "portal-de-inversionistas",
+      });
+    }
+  });
+
+  it("la app de salud (sub-plan 20b) entra a Plazas e inmobiliarias y Completo sin cambiar los módulos de ningún paquete", async () => {
+    expect(solucionesDisponibles(MODULOS)).toContain("app-de-salud");
+    for (const paquete of PAQUETES_DE_ESTE_REGISTRO) {
+      expect(
+        solucionesDePaquete(paquete, MODULOS).includes("app-de-salud"),
+        paquete,
+      ).toBe(paquete === "plazas" || paquete === "completo");
+    }
+    const PANTALLAS_20B = [
+      ["/portales/salud", "Mi salud", "portales.salud-inicio.ver"],
+      ["/portales/salud/citas", "Mis citas", "portales.salud-citas.ver"],
+      ["/portales/salud/tratamiento", "Mi tratamiento", "portales.salud-tratamiento.ver"],
+    ] as const;
+    for (const [ruta, etiqueta, permiso] of PANTALLAS_20B) {
+      const pantalla = resolverRuta(ruta, MODULOS);
+      expect(pantalla?.modulo.id, ruta).toBe("portales");
+      expect(pantalla?.item, ruta).toMatchObject({
+        etiqueta,
+        permiso,
+        solucion: "app-de-salud",
+      });
+    }
+    const codigos = todosLosPermisos(MODULOS);
+    expect(codigos).toContain("portales.salud-citas.agendar");
+    expect(codigos).toContain("portales.salud-tratamiento.registrar");
+    const tareas = await MODULOS.find((m) => m.id === "portales")?.tareas?.();
+    expect(tareas?.map((t) => t.clave)).toContain("portales.recordatorios-de-citas");
+  });
+
+  it("la sincronización con ERP externo (sub-plan 20c) entra a los cinco paquetes sin prender ningún módulo nuevo", async () => {
+    expect(solucionesDisponibles(MODULOS)).toContain("sincronizacion-erp-externo");
+    for (const paquete of PAQUETES_DE_ESTE_REGISTRO) {
+      expect(
+        solucionesDePaquete(paquete, MODULOS).includes("sincronizacion-erp-externo"),
+        paquete,
+      ).toBe(true);
+    }
+    const pantalla = resolverRuta("/administracion/integraciones", MODULOS);
+    expect(pantalla?.modulo.id).toBe("administracion");
+    expect(pantalla?.item).toMatchObject({
+      etiqueta: "Sincronización con ERP externo",
+      permiso: "administracion.integraciones.ver",
+      solucion: "sincronizacion-erp-externo",
+    });
+    const codigos = todosLosPermisos(MODULOS);
+    expect(codigos).toContain("administracion.integraciones.sincronizar");
+    expect(codigos).toContain("administracion.integraciones.configurar");
+    const tareas = await MODULOS.find((m) => m.id === "administracion")?.tareas?.();
+    expect(tareas?.map((t) => t.clave)).toContain(
+      "administracion.sincronizacion-erp-externo",
+    );
   });
 });

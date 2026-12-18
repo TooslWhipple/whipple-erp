@@ -1,4 +1,5 @@
 import type { TonoKpi } from "@/components/shared";
+import { fraccionVencida } from "@/modulos/finanzas";
 import { variacion } from "@/modulos/ventas";
 import {
   formatFecha,
@@ -87,6 +88,7 @@ function variacionSemanal(ventas: EntradaDelDiario["ventas"]): number | null {
 /** Los cuatro indicadores del diario y la serie semanal de la gráfica. */
 export function reporteDiarioDeDireccion(entrada: EntradaDelDiario): ResultadoDelDiario {
   const { entregas, cartera } = entrada;
+  const vencida = cartera === null ? undefined : fraccionVencida(cartera);
   return {
     indicadores: [
       indicador(
@@ -115,9 +117,7 @@ export function reporteDiarioDeDireccion(entrada: EntradaDelDiario): ResultadoDe
       indicador(
         "cartera",
         "Cartera al corriente",
-        cartera === null || cartera.saldo === 0
-          ? null
-          : 1 - cartera.vencido / cartera.saldo,
+        vencida === undefined ? null : 1 - vencida,
         (v) => formatPorcentaje(v),
         (v) => (v >= META_CARTERA_AL_CORRIENTE ? "positivo" : "alerta"),
       ),

@@ -36,7 +36,6 @@ export const FLUJOS_COMERCIO_EXTERIOR = {
           "Abre el expediente del embarque en aduana, marca sus documentos con el pedimento y la fracción, comprueba en Embarques que no pasa a Terrestre mientras falte alguno, libéralo, avánzalo e imprime la hoja del expediente.",
         frase:
           "La mercancía no sale de la aduana sin su checklist completo, y el expediente queda listo para imprimirse.",
-        porValidar: true,
       },
       {
         id: "costos-logisticos",
@@ -47,7 +46,6 @@ export const FLUJOS_COMERCIO_EXTERIOR = {
           "Abre el embarque cerrado con costos en dólares y compara su costo real contra el presupuesto, concepto por concepto y en pesos.",
         frase:
           "Finanzas ve cuánto costó de verdad traer cada contenedor y dónde se pasó del presupuesto.",
-        porValidar: true,
       },
     ],
   },

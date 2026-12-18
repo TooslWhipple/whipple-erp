@@ -5,7 +5,6 @@ import {
   datosDeBarras,
   deltaDeVariacion,
   formatCo2e,
-  formatKg,
   formatToneladas,
   sectoresDeDona,
   subtextoDelRecolectado,
@@ -51,7 +50,6 @@ describe("formatos", () => {
     );
     expect(formatToneladas(indicadores.toneladas)).toBe("1.8 toneladas");
     expect(formatToneladas(1)).toBe("1 tonelada");
-    expect(formatKg(1250)).toBe("1,250 kg");
     expect(formatCo2e(312.5)).toBe("312.5 kg CO2e");
   });
 

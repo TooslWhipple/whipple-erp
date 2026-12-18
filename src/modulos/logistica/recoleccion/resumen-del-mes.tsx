@@ -14,14 +14,13 @@ import {
   SegmentedControl,
 } from "@/components/shared";
 import { sumar } from "@/nucleo/dinero";
-import { formatCantidad } from "@/nucleo/formato";
+import { formatCantidad, formatKilos } from "@/nucleo/formato";
 
 import {
   datosDeAcumulado,
   datosDeBarras,
   deltaDeVariacion,
   formatCo2e,
-  formatKg,
   formatToneladas,
   sectoresDeDona,
   subtextoDelRecolectado,
@@ -92,7 +91,7 @@ export function ResumenDelMes({
         <KpiCard
           etiqueta="Emisiones equivalentes"
           valor={formatCo2e(indicadores?.co2eKg ?? 0)}
-          subtexto="factores por tipo de residuo, por validar"
+          subtexto="factores por tipo de residuo"
           cargando={cargando}
         />
         <KpiCard
@@ -109,7 +108,7 @@ export function ResumenDelMes({
               datos={datosDeAcumulado(tablero.acumulado)}
               claveX="dia"
               series={SERIES_ACUMULADO}
-              formatoValor={formatKg}
+              formatoValor={formatKilos}
               etiqueta={`Kilos acumulados por día de ${contexto}`}
               alto={240}
             />
@@ -123,7 +122,7 @@ export function ResumenDelMes({
               datos={datosDeBarras(tablero.barras)}
               claveX="dia"
               series={SERIES_POR_DIA}
-              formatoValor={formatKg}
+              formatoValor={formatKilos}
               etiqueta={`Kilos de manejo especial y peligrosos por día de ${contexto}`}
               alto={240}
             />
@@ -146,9 +145,9 @@ export function ResumenDelMes({
         {distribucion.length > 0 ? (
           <GraficaDona
             datos={sectoresDeDona(distribucion)}
-            formatoValor={formatKg}
+            formatoValor={formatKilos}
             etiqueta={`Distribución de residuos de ${ETIQUETA_CLASIFICACION[clasificacion].toLowerCase()} de ${contexto}`}
-            centro={{ valor: formatKg(totalClasificacion), texto: "en total" }}
+            centro={{ valor: formatKilos(totalClasificacion), texto: "en total" }}
           />
         ) : (
           <EmptyState

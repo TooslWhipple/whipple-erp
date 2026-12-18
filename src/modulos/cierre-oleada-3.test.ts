@@ -15,16 +15,14 @@ import { SOLUCIONES_OLEADA_3, problemasDeDeclaracion } from "./pruebas";
 import { APORTES, MODULOS } from "./registro";
 
 /*
- * Cierre de la oleada 3 del catálogo 88 (sub-plan 17b): fija el total de
- * soluciones disponibles, que las 32 de la oleada entraron por su módulo, sus
- * rutas (C8.3) y lo que trae cada paquete (C8.9).
+ * Cierre de la oleada 3 del catálogo 88 (sub-plan 17b): que las 32 de la
+ * oleada entraron por su módulo, sus rutas (C8.3) y lo que trae cada paquete
+ * (C8.9). El total de soluciones disponibles de cada momento lo fija la prueba
+ * de cierre de la última oleada, no esta.
  */
 
 /** Las soluciones que la oleada 3 hace disponibles (C8.1). */
 const NUEVAS_DE_LA_OLEADA = 32;
-
-/** 44 de la oleada 2 y 32 de la 3. */
-const DISPONIBLES_AL_CERRAR = 76;
 
 /** Las que entraron por el manifiesto de un módulo nuevo (C8.1); las demás, por un aporte. */
 const POR_MANIFIESTO: readonly IdSolucion[] = [
@@ -133,10 +131,6 @@ function activosDe(paquete: IdPaquete): IdModulo[] {
 }
 
 describe("cierre de la oleada 3", () => {
-  it(`hay ${DISPONIBLES_AL_CERRAR} soluciones disponibles`, () => {
-    expect(solucionesDisponibles(MODULOS)).toHaveLength(DISPONIBLES_AL_CERRAR);
-  });
-
   it(`las ${NUEVAS_DE_LA_OLEADA} de la oleada 3 son distintas y están todas disponibles`, () => {
     expect(new Set(SOLUCIONES_OLEADA_3).size).toBe(NUEVAS_DE_LA_OLEADA);
     const disponibles = solucionesDisponibles(MODULOS);
@@ -204,9 +198,6 @@ describe("cierre de la oleada 3", () => {
 
   it("Completo prende todo módulo con manifiesto en el registro", () => {
     const activos = activosDe("completo");
-    expect(MODULOS).toHaveLength(20);
     expect(MODULOS.map((m) => m.id).filter((id) => !activos.includes(id))).toEqual([]);
-    expect(activos).not.toContain("copiloto");
-    expect(activos).not.toContain("ganaderia");
   });
 });

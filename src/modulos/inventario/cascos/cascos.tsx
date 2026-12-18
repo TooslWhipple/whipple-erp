@@ -136,7 +136,7 @@ export function PantallaCascos() {
       <PageHeader
         titulo="Control de cascos"
         conteo={filas.length}
-        descripcion="Cascos de batería que cada cliente debe devolver, por tipo y sucursal; lo más viejo se devuelve primero. Diseño propio, por validar con Allan."
+        descripcion="Cascos de batería que cada cliente debe devolver, por tipo y sucursal; lo más viejo se devuelve primero."
         acciones={
           <SoloConPermiso permiso="inventario.cascos.crear">
             {botonRegistrar}

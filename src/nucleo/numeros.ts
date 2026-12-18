@@ -8,3 +8,8 @@ export function esEnteroEntre(
     valor !== undefined && Number.isInteger(valor) && valor >= minimo && valor <= maximo
   );
 }
+
+/** Promedio aritmético de `valores`; 0 si no hay ninguno. */
+export function promedio(valores: readonly number[]): number {
+  return valores.length === 0 ? 0 : valores.reduce((s, v) => s + v, 0) / valores.length;
+}

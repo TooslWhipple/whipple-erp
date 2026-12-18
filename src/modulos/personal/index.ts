@@ -15,6 +15,8 @@ export type {
 
 export { coberturaDeCapacitacion, costoDePersonalPorSucursal } from "./datos/lectura";
 
+export { CARGAS_SOCIALES_POR_OMISION } from "./dominio/plantilla";
+
 export { guardarParametrosDePersonal, parametrosDePersonal } from "./datos/parametros";
 
 export {

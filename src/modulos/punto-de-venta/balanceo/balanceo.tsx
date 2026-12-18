@@ -222,7 +222,7 @@ export function PantallaBalanceo() {
     <>
       <PageHeader
         titulo="Balanceo entre tiendas"
-        descripcion="Mueve mercancía de la tienda que tiene de sobra a la que debe reponer. Diseño propio, por validar con Allan."
+        descripcion="Mueve mercancía de la tienda que tiene de sobra a la que debe reponer."
       />
       {error ? (
         <EstadoError

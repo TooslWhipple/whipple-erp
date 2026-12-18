@@ -121,7 +121,7 @@ export function PantallaCobranzaAutomatica() {
     <>
       <PageHeader
         titulo="Cobranza automática"
-        descripcion="Recordatorios por reglas a una cuenta por cliente, sin repetir avisos, y el tablero de cartera por antigüedad o por etapa de gestión. El kanban por etapa es diseño propio, por validar con Allan."
+        descripcion="Recordatorios por reglas a una cuenta por cliente, sin repetir avisos, y el tablero de cartera por antigüedad o por etapa de gestión."
         acciones={
           <SoloConPermiso permiso="finanzas.cobranza-automatica.ejecutar">
             <Button

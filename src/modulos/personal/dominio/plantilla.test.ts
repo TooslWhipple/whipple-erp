@@ -63,10 +63,12 @@ describe("número de empleado", () => {
 });
 
 describe("usuario interno", () => {
-  it("un usuario con proveedorId o clienteId no es interno", () => {
+  it("un usuario con proveedorId, clienteId, inversionistaId o pacienteId no es interno", () => {
     expect(esUsuarioInterno({})).toBe(true);
     expect(esUsuarioInterno({ proveedorId: "prov-0004" })).toBe(false);
     expect(esUsuarioInterno({ clienteId: "cli-0002" })).toBe(false);
+    expect(esUsuarioInterno({ inversionistaId: "inv-0001" })).toBe(false);
+    expect(esUsuarioInterno({ pacienteId: "pac-0001" })).toBe(false);
   });
 });
 

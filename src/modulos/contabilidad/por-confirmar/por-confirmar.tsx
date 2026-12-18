@@ -236,7 +236,7 @@ export function PantallaPolizasPorConfirmar({ idInicial }: { idInicial?: string 
       <PageHeader
         titulo="Pólizas por confirmar"
         conteo={filas.length}
-        descripcion="Las pólizas que la contabilidad automática sugirió desde los CFDI del Buzón SAT: revisa, ajusta o confirma con un clic. Diseño propio, por validar con Allan."
+        descripcion="Las pólizas que la contabilidad automática sugirió desde los CFDI del Buzón SAT: revisa, ajusta o confirma con un clic."
         acciones={
           <>
             {botonSugerir}

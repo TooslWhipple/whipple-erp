@@ -90,7 +90,8 @@ export interface DefinicionRol {
 
 /**
  * Los tres permisos de Mi bandeja: todos los roles con patrones menos el
- * contratista, el proveedor, el operador de reparto y el cliente del portal.
+ * contratista, el proveedor, el operador de reparto, el cliente del portal, el
+ * inversionista y el paciente.
  */
 const BANDEJA: readonly string[] = [
   "bandeja.pendientes.ver",
@@ -190,6 +191,8 @@ export const ROLES: readonly DefinicionRol[] = [
       "inmuebles.comisiones.ver",
       // Consulta los costos logísticos de la importación (sub-plan 15).
       "comercio-exterior.costos.ver",
+      // Gestión fiscal: anomalías de CFDI e IVA estimado (sub-plan 18b).
+      "copiloto.fiscal.ver",
     ],
   },
   {
@@ -206,6 +209,8 @@ export const ROLES: readonly DefinicionRol[] = [
       "tablero.tablero.ver",
       "tablero.reportes.*",
       ...BANDEJA,
+      // Gestión fiscal: anomalías de CFDI e IVA estimado (sub-plan 18b).
+      "copiloto.fiscal.ver",
     ],
   },
   {
@@ -230,6 +235,8 @@ export const ROLES: readonly DefinicionRol[] = [
       "logistica.*",
       // Embarques, expedientes aduanales y costos de la importación (sub-plan 15).
       "comercio-exterior.*",
+      // Su copiloto: desabasto, contenedores y pedidos detenidos (sub-plan 18).
+      "copiloto.abasto.ver",
     ],
     // Pide las órdenes de compra sugeridas; las autorizan Dirección y Administración.
     // La entrega la marca el operador de reparto (sub-plan 11b).
@@ -335,6 +342,12 @@ export const ROLES: readonly DefinicionRol[] = [
       "obra.contratos-marco.*",
       // Punto de venta: cajas, mostrador, venta rápida y balanceo (sub-plan 14).
       "punto-de-venta.*",
+      // Copiloto de ventas, también en el perfil Supervisor (sub-plan 18).
+      "copiloto.comercial.ver",
+      "copiloto.comercial.supervisar",
+      // Centro de inteligencia: satisfacción y seguimiento de detractores (sub-plan 18b).
+      "copiloto.inteligencia.ver",
+      "copiloto.inteligencia.dar-seguimiento",
     ],
     // Supervisa y avisa al cliente; la entrega la marca el operador de reparto (sub-plan 11b).
     // El segundo nivel del descuento del cotizador es de Dirección (sub-plan 13).
@@ -393,6 +406,8 @@ export const ROLES: readonly DefinicionRol[] = [
       "ventas.descuentos.solicitar",
       "ventas.promociones.ver",
       "ventas.puntos.ver",
+      // Copiloto de ventas, en el perfil Vendedor (sub-plan 18).
+      "copiloto.comercial.ver",
     ],
   },
   {
@@ -481,6 +496,36 @@ export const ROLES: readonly DefinicionRol[] = [
       ...BANDEJA,
     ],
   },
+  {
+    id: "rol-inversionista",
+    nombre: "Inversionista",
+    descripcion:
+      "Ve en su portal sus fondos, sus movimientos de capital y sus estados de cuenta.",
+    alcance: "SUCURSAL",
+    rutaInicial: "/portales/inversionista",
+    // Solo su portal y sin bandeja, como el proveedor y el cliente (sub-plan 20).
+    patrones: [
+      "portales.inversionista-inicio.ver",
+      "portales.inversionista-movimientos.ver",
+      "portales.inversionista-reportes.ver",
+    ],
+  },
+  {
+    id: "rol-paciente",
+    nombre: "Paciente",
+    descripcion:
+      "Ve en su app sus citas y su tratamiento, agenda o cancela citas y registra sus tomas",
+    alcance: "SUCURSAL",
+    rutaInicial: "/portales/salud",
+    // Solo su app y sin bandeja, como el inversionista (sub-plan 20b).
+    patrones: [
+      "portales.salud-inicio.ver",
+      "portales.salud-citas.ver",
+      "portales.salud-citas.agendar",
+      "portales.salud-tratamiento.ver",
+      "portales.salud-tratamiento.registrar",
+    ],
+  },
 ];
 
 export function semillaRoles(hoy: FechaISO): Rol[] {
@@ -507,7 +552,12 @@ type DefinicionUsuario = Pick<
   Usuario,
   "id" | "nombre" | "cargo" | "rolId" | "sucursalId"
 > &
-  Partial<Pick<Usuario, "esVendedor" | "proveedorId" | "clienteId">>;
+  Partial<
+    Pick<
+      Usuario,
+      "esVendedor" | "proveedorId" | "clienteId" | "inversionistaId" | "pacienteId"
+    >
+  >;
 
 const USUARIOS: readonly DefinicionUsuario[] = [
   {
@@ -649,6 +699,22 @@ const USUARIOS: readonly DefinicionUsuario[] = [
     cargo: "Cajera",
     rolId: "rol-cajero",
     sucursalId: "suc-001",
+  },
+  {
+    id: "usr-020",
+    nombre: "Patricia Elizondo Garza",
+    cargo: "Inversionista",
+    rolId: "rol-inversionista",
+    sucursalId: "suc-001",
+    inversionistaId: "inv-0001",
+  },
+  {
+    id: "usr-021",
+    nombre: "Andrea Treviño Salinas",
+    cargo: "Paciente",
+    rolId: "rol-paciente",
+    sucursalId: "suc-001",
+    pacienteId: "pac-0001",
   },
 ];
 

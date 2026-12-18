@@ -2,8 +2,10 @@ import type { Rol, Sucursal, Usuario } from "@/nucleo/sesion/tipos";
 
 /**
  * Roles cuyo acceso depende de una entidad ligada al usuario: un proveedor
- * (`Usuario.proveedorId`: el contratista y el proveedor) o un cliente
- * (`Usuario.clienteId`: el cliente del portal, sub-plan 12b). El diálogo de
+ * (`Usuario.proveedorId`: el contratista y el proveedor), un cliente
+ * (`Usuario.clienteId`: el cliente del portal, sub-plan 12b), un inversionista
+ * (`Usuario.inversionistaId`, sub-plan 20) o un paciente
+ * (`Usuario.pacienteId`, sub-plan 20b). El diálogo de
  * usuarios no liga entidades, así que no se ofrecen al elegir rol; quien ya
  * los tiene los conserva. Los ids son los de `ROLES` en
  * `@/nucleo/sesion/semilla`, que los declara como literales.
@@ -12,6 +14,8 @@ export const IDS_ROLES_LIGADOS_A_UNA_ENTIDAD: ReadonlySet<string> = new Set([
   "rol-contratista",
   "rol-proveedor",
   "rol-cliente-portal",
+  "rol-inversionista",
+  "rol-paciente",
 ]);
 
 export type EstadoUsuario = "activos" | "inactivos";

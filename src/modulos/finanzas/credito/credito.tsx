@@ -190,7 +190,7 @@ export function PantallaCredito({ clienteInicial }: { clienteInicial?: string })
       <PageHeader
         titulo="Crédito y estado de cuenta"
         conteo={lineas.datos.length}
-        descripcion="Líneas de crédito por cliente, su medidor, las validaciones automáticas y el estado de cuenta. La fórmula del medidor y el candado de ventas son diseño propio, por validar con Allan."
+        descripcion="Líneas de crédito por cliente, su medidor, las validaciones automáticas y el estado de cuenta."
         acciones={
           <div data-no-imprimir className="flex flex-wrap items-center gap-2">
             <div className="w-64">

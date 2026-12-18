@@ -18,6 +18,13 @@ const FUENTES_DE_LA_CONVERSION = [
   "src/modulos/ventas/solicitudes/esquemas.ts",
 ];
 
+/** La marca que la demo ya no muestra (decisión 67 del paraguas). */
+const MARCA_POR_VALIDAR = /por validar con Allan|Diseño propio, por validar/i;
+
+function sinComentarios(texto: string): string {
+  return texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
+
 function violan(patron: RegExp, permitidas: readonly string[]): string[] {
   return fuentesDelProyecto()
     .filter(({ ruta, texto }) => patron.test(texto) && !permitidas.includes(ruta))
@@ -38,20 +45,42 @@ describe("una sola fuente por regla", () => {
   it("ningún archivo convierte por tipo de cambio fuera de dinero.ts", () => {
     expect(violan(CONVERSION_POR_TIPO_DE_CAMBIO, FUENTES_DE_LA_CONVERSION)).toEqual([]);
   });
+
+  it("ninguna pantalla ni dato de la demo dice «por validar con Allan»", () => {
+    const visibles = fuentesDelProyecto().filter(({ texto }) =>
+      MARCA_POR_VALIDAR.test(sinComentarios(texto)),
+    );
+    expect(visibles.map(({ ruta }) => ruta)).toEqual([]);
+  });
+
+  it("el candado de la marca delata una copia y respeta los comentarios", () => {
+    const copia = 'const descripcion = "Diseño propio, por validar con Allan.";';
+    expect(MARCA_POR_VALIDAR.test(sinComentarios(copia))).toBe(true);
+    expect(
+      MARCA_POR_VALIDAR.test(
+        sinComentarios(
+          "/* diseño propio, por validar con Allan */\n// por validar con Allan",
+        ),
+      ),
+    ).toBe(false);
+  });
 });
 
 /*
  * Candados de la oleada 3 (sub-plan 17b, paso 8): cada regla vive en su casa
  * de `src/nucleo/`. Ninguna tiene excepciones hoy; si alguna hiciera falta, va
- * en la lista de casas de su candado con el motivo.
+ * en la lista de casas de su candado con el motivo (ver
+ * `COPIAS_DEL_PROMEDIO_ANTERIORES_A_LA_OLEADA_4`, en los de la oleada 4).
  */
-const CANDADOS_DE_LA_OLEADA_3: readonly {
+interface Candado {
   regla: string;
   patron: RegExp;
   casas: readonly string[];
   /** Una copia que el candado debe delatar. */
   copia: string;
-}[] = [
+}
+
+const CANDADOS_DE_LA_OLEADA_3: readonly Candado[] = [
   {
     regla: "la fórmula de distancia (haversine)",
     patron: /\b6371\b|haversine|Math\.PI\s*\/\s*180/i,
@@ -90,8 +119,59 @@ const CANDADOS_DE_LA_OLEADA_3: readonly {
   },
 ];
 
-describe("candados de la oleada 3", () => {
-  for (const { regla, patron, casas } of CANDADOS_DE_LA_OLEADA_3) {
+/*
+ * Candados de la oleada 4 (sub-plan 21, paso 4): reglas de la oleada que una
+ * pantalla nueva podría volver a copiar. Cada una vive en su casa y las demás
+ * la importan.
+ */
+
+/**
+ * Copias del promedio anteriores a la oleada 4: el plan las deja fuera de
+ * alcance, así que son la única excepción del candado del promedio. Cualquier
+ * copia nueva, en cualquier carpeta de `src/`, sí lo dispara.
+ */
+const COPIAS_DEL_PROMEDIO_ANTERIORES_A_LA_OLEADA_4 = [
+  "src/modulos/catalogos/productos/agregados.ts",
+  "src/modulos/compras/dominio/mrp.ts",
+  "src/modulos/finanzas/dominio/estado-de-cuenta.ts",
+  "src/modulos/finanzas/dominio/indicadores-pagos.ts",
+  "src/modulos/inmuebles/operacion/dominio/casos.ts",
+  "src/modulos/inmuebles/precios/agregados.ts",
+] as const;
+
+const CANDADOS_DE_LA_OLEADA_4: readonly Candado[] = [
+  {
+    regla: "el formato de kilos (se usa `formatKilos`)",
+    patron: /\$\{formatNumero\([^)]*\)\} kg`/,
+    casas: ["src/nucleo/formato.ts"],
+    copia: "return `${formatNumero(kg)} kg`;",
+  },
+  {
+    regla: "la clasificación de una respuesta de NPS (se usa `tipoDeRespuesta`)",
+    patron: /calificacion\s*>=\s*9\b/,
+    casas: ["src/modulos/copiloto/dominio/encuestas.ts"],
+    copia: 'if (calificacion >= 9) return "PROMOTOR";',
+  },
+  {
+    regla: "la merma de peso del ganado (se usa `mermaDePeso`)",
+    patron: /\([\w.]*[oO]rigen\s*-\s*[\w.]*\)\s*\/\s*[\w.]*[oO]rigen\b/,
+    casas: ["src/modulos/ganaderia/dominio/parametros.ts"],
+    copia: "const merma = (c.pesoOrigen - c.pesoJaula) / c.pesoOrigen;",
+  },
+  {
+    regla: "el promedio de una lista (se usa `promedio`)",
+    patron:
+      /\.reduce\(\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*=>\s*\1\s*\+\s*\2\s*,\s*0\s*\)\s*\/\s*[\w.]+\.length/,
+    casas: ["src/nucleo/numeros.ts", ...COPIAS_DEL_PROMEDIO_ANTERIORES_A_LA_OLEADA_4],
+    copia: "const media = pesos.reduce((s, p) => s + p, 0) / pesos.length;",
+  },
+];
+
+describe.each([
+  ["3", CANDADOS_DE_LA_OLEADA_3],
+  ["4", CANDADOS_DE_LA_OLEADA_4],
+])("candados de la oleada %s", (_, candados) => {
+  for (const { regla, patron, casas } of candados) {
     it(`ningún archivo repite ${regla} fuera de su casa`, () => {
       expect(violan(patron, casas)).toEqual([]);
     });
@@ -99,9 +179,9 @@ describe("candados de la oleada 3", () => {
 
   it("cada candado delata una copia", () => {
     expect(
-      CANDADOS_DE_LA_OLEADA_3.filter(({ patron, copia }) => !patron.test(copia)).map(
-        ({ regla }) => regla,
-      ),
+      candados
+        .filter(({ patron, copia }) => !patron.test(copia))
+        .map(({ regla }) => regla),
     ).toEqual([]);
   });
 });

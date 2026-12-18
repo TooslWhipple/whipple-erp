@@ -162,7 +162,7 @@ export function PantallaHojasDeRecuperacion() {
       <PageHeader
         titulo="Hojas de recuperación"
         conteo={hojas.datos.length}
-        descripcion="Mercancía por recoger o saldos vencidos por cobrar, desde cobranza o atención al cliente. La parte de saldo es diseño propio, por validar con Allan."
+        descripcion="Mercancía por recoger o saldos vencidos por cobrar, desde cobranza o atención al cliente."
         acciones={
           <SoloConPermiso permiso="finanzas.hojas-recuperacion.crear">
             {botonNueva}

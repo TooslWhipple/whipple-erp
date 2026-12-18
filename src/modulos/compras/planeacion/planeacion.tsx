@@ -162,8 +162,7 @@ export function PantallaPlaneacion() {
         <span className="inline-flex flex-wrap items-center gap-2">
           <span>
             Riesgo de abasto por proveedor: cobertura contra objetivo más tiempo de
-            entrega. Predicción simulada con el consumo real de la demo. Diseño propio,
-            por validar con Allan.
+            entrega. Predicción simulada con el consumo real de la demo.
           </span>
           <InsigniaDemostracion />
         </span>

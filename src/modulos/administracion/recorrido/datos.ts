@@ -3,8 +3,15 @@ import type { IdPaquete } from "@/nucleo/modulos/paquetes";
 import { FLUJOS_APP_DE_CAMPO } from "./flujos-app-de-campo";
 import { FLUJOS_COMERCIAL } from "./flujos-comercial";
 import { FLUJOS_COMERCIO_EXTERIOR } from "./flujos-comercio-exterior";
+import { FLUJOS_COPILOTOS } from "./flujos-copilotos";
 import { FLUJOS_DIRECCION } from "./flujos-direccion";
 import { FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE } from "./flujos-espacios-y-portal-del-cliente";
+import { FLUJOS_FISCAL_E_INTELIGENCIA } from "./flujos-fiscal-e-inteligencia";
+import { FLUJOS_GANADERIA } from "./flujos-ganaderia";
+import { FLUJOS_GANADERIA_COMPRA_Y_CIERRE } from "./flujos-ganaderia-compra-y-cierre";
+import { FLUJOS_INTEGRACIONES } from "./flujos-integraciones";
+import { FLUJOS_INVERSIONISTAS } from "./flujos-inversionistas";
+import { FLUJOS_SALUD } from "./flujos-salud";
 import { FLUJOS_LICITACIONES } from "./flujos-licitaciones";
 import { FLUJOS_LOGISTICA } from "./flujos-logistica";
 import { FLUJOS_OLEADA_1 } from "./flujos-oleada-1";
@@ -44,6 +51,10 @@ export const RECORRIDOS: readonly RecorridoDePaquete[] = [
       FLUJOS_SERVICIOS.servicios,
       FLUJOS_SERVICIOS.eficiencia,
       FLUJOS_DIRECCION.direccion,
+      FLUJOS_COPILOTOS.copilotos,
+      FLUJOS_FISCAL_E_INTELIGENCIA["gestion-fiscal"],
+      FLUJOS_FISCAL_E_INTELIGENCIA.inteligencia,
+      FLUJOS_INTEGRACIONES["sincronizacion-erp-externo"],
     ],
   },
   {
@@ -65,6 +76,10 @@ export const RECORRIDOS: readonly RecorridoDePaquete[] = [
       FLUJOS_COMERCIO_EXTERIOR["comercio-exterior"],
       FLUJOS_SERVICIOS.eficiencia,
       FLUJOS_DIRECCION.direccion,
+      FLUJOS_COPILOTOS.copilotos,
+      FLUJOS_FISCAL_E_INTELIGENCIA["gestion-fiscal"],
+      FLUJOS_FISCAL_E_INTELIGENCIA.inteligencia,
+      FLUJOS_INTEGRACIONES["sincronizacion-erp-externo"],
     ],
   },
   {
@@ -83,8 +98,12 @@ export const RECORRIDOS: readonly RecorridoDePaquete[] = [
       FLUJOS_OLEADA_2.proveedor,
       FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE["oficinas-y-salas"],
       FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE["app-del-cliente"],
+      FLUJOS_INVERSIONISTAS["portal-de-inversionistas"],
+      FLUJOS_SALUD["app-de-salud"],
       FLUJOS_SERVICIOS.eficiencia,
       FLUJOS_DIRECCION.direccion,
+      FLUJOS_FISCAL_E_INTELIGENCIA["gestion-fiscal"],
+      FLUJOS_INTEGRACIONES["sincronizacion-erp-externo"],
     ],
   },
   {
@@ -104,6 +123,9 @@ export const RECORRIDOS: readonly RecorridoDePaquete[] = [
       FLUJOS_COMERCIO_EXTERIOR["comercio-exterior"],
       FLUJOS_SERVICIOS.servicios,
       FLUJOS_PERSONAL.personal,
+      FLUJOS_COPILOTOS.copilotos,
+      FLUJOS_FISCAL_E_INTELIGENCIA.inteligencia,
+      FLUJOS_INTEGRACIONES["sincronizacion-erp-externo"],
     ],
   },
   {
@@ -132,10 +154,18 @@ export const RECORRIDOS: readonly RecorridoDePaquete[] = [
       FLUJOS_COMERCIO_EXTERIOR["comercio-exterior"],
       FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE["oficinas-y-salas"],
       FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE["app-del-cliente"],
+      FLUJOS_INVERSIONISTAS["portal-de-inversionistas"],
+      FLUJOS_SALUD["app-de-salud"],
       FLUJOS_SERVICIOS.servicios,
       FLUJOS_SERVICIOS.eficiencia,
       FLUJOS_PERSONAL.personal,
       FLUJOS_DIRECCION.direccion,
+      FLUJOS_COPILOTOS.copilotos,
+      FLUJOS_FISCAL_E_INTELIGENCIA["gestion-fiscal"],
+      FLUJOS_FISCAL_E_INTELIGENCIA.inteligencia,
+      FLUJOS_GANADERIA["ganaderia-engorda"],
+      FLUJOS_GANADERIA_COMPRA_Y_CIERRE["ganaderia-compra-y-cierre"],
+      FLUJOS_INTEGRACIONES["sincronizacion-erp-externo"],
     ],
   },
 ];

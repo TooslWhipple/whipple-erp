@@ -23,7 +23,6 @@ export const FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE = {
           "En el piso 1 abre una oficina libre, apártala para un prospecto y muestra que cambia a ámbar; luego abre «Compartir plano».",
         frase:
           "El plano dice al momento qué oficina está libre, apartada o rentada y qué salas tienen hueco hoy; el resumen se cuenta del propio plano.",
-        porValidar: true,
       },
       {
         id: "alta-y-contrato",
@@ -34,7 +33,6 @@ export const FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE = {
           "Crea una oficina como borrador, intenta publicarla sin foto y lee los motivos; sube una foto, publícala y genera su contrato con un cliente.",
         frase:
           "Una oficina solo se publica completa y con su tarifa; el contrato toma la renta del tarifario y su mensualidad se factura cada mes con la misma regla que los locales.",
-        porValidar: true,
       },
       {
         id: "recepcion",
@@ -46,7 +44,6 @@ export const FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE = {
         frase:
           "La recepción sabe quién está dentro y qué sala se está usando, sin pedir identificaciones ni fotos.",
         requiereTambien: ["plano-de-espacios"],
-        porValidar: true,
       },
     ],
   },
@@ -66,7 +63,6 @@ export const FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE = {
         frase:
           "Es la misma app para el arrendatario de un local y para quien renta una oficina: cada uno ve solo lo suyo.",
         requiereTambien: ["erp-de-plazas"],
-        porValidar: true,
       },
       {
         id: "pagar",
@@ -78,7 +74,6 @@ export const FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE = {
         frase:
           "El cliente paga su renta por liga y el pago se concilia solo: Finanzas lo ve aplicado sin capturarlo.",
         requiereTambien: ["cobranza-de-rentas", "pagos-y-conciliacion"],
-        porValidar: true,
       },
       {
         id: "estado-de-cuenta",
@@ -89,7 +84,6 @@ export const FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE = {
         frase:
           "El estado de cuenta del cliente es el mismo que ve crédito y cobranza: no hay dos versiones del saldo.",
         requiereTambien: ["credito-y-estado-de-cuenta"],
-        porValidar: true,
       },
       {
         id: "casos",
@@ -101,7 +95,6 @@ export const FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE = {
         frase:
           "El reporte llega directo a servicio a clientes con su meta de respuesta; el cliente ve el avance sin llamar.",
         requiereTambien: ["erp-de-plazas"],
-        porValidar: true,
       },
       {
         id: "salas",
@@ -113,7 +106,6 @@ export const FLUJOS_ESPACIOS_Y_PORTAL_DEL_CLIENTE = {
         frase:
           "Las salas se reservan por hora sin choques, y la recepción ve la reserva para hacer el check-in.",
         requiereTambien: ["plano-de-espacios"],
-        porValidar: true,
       },
     ],
   },

@@ -103,6 +103,7 @@ export {
 
 export {
   OBJETIVO_COBERTURA_DIAS,
+  TONO_NIVEL_COBERTURA,
   VENTANA_CONSUMO_DIAS,
   cantidadSugerida,
   claveDeTransito,

@@ -195,12 +195,14 @@ describe("filtrarUsuarios", () => {
 describe("rolesSeleccionables", () => {
   const roles = semillaRoles(HOY);
 
-  it("en el alta no ofrece el rol contratista, el proveedor ni el cliente del portal", () => {
+  it("en el alta no ofrece el rol contratista, el proveedor, el cliente del portal, el inversionista ni el paciente", () => {
     const ids = rolesSeleccionables(roles).map((r) => r.id);
     expect(ids).not.toContain("rol-contratista");
     expect(ids).not.toContain("rol-proveedor");
     expect(ids).not.toContain("rol-cliente-portal");
-    expect(ids).toHaveLength(roles.length - 3);
+    expect(ids).not.toContain("rol-inversionista");
+    expect(ids).not.toContain("rol-paciente");
+    expect(ids).toHaveLength(roles.length - 5);
   });
 
   it("al editar conserva el rol que el usuario ya tiene", () => {
@@ -209,10 +211,16 @@ describe("rolesSeleccionables", () => {
     expect(ids).not.toContain("rol-contratista");
   });
 
-  it("cubre exactamente los roles de la semilla cuyos usuarios tienen proveedor o cliente ligado", () => {
+  it("cubre exactamente los roles de la semilla cuyos usuarios tienen proveedor, cliente, inversionista o paciente ligado", () => {
     const conEntidad = new Set(
       semillaUsuarios(HOY)
-        .filter((u) => u.proveedorId !== undefined || u.clienteId !== undefined)
+        .filter(
+          (u) =>
+            u.proveedorId !== undefined ||
+            u.clienteId !== undefined ||
+            u.inversionistaId !== undefined ||
+            u.pacienteId !== undefined,
+        )
         .map((u) => u.rolId),
     );
     expect([...conEntidad].sort()).toEqual([...IDS_ROLES_LIGADOS_A_UNA_ENTIDAD].sort());

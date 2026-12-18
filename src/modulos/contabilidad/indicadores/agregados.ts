@@ -1,4 +1,5 @@
 import type { TonoChip } from "@/components/shared";
+import { fraccionVencida, type KpisCartera } from "@/modulos/finanzas";
 import { finDeMes, mesDe } from "@/nucleo/fechas";
 import { formatNumero, formatPorcentaje } from "@/nucleo/formato";
 
@@ -30,8 +31,17 @@ import { mesesHasta, periodoDe } from "../estados-financieros/agregados";
 
 const MESES_HISTORIAL = 6;
 
+/** Cartera vencida desde la que el renglón deja de ser sano: 20 % del saldo por cobrar. */
+const CARTERA_VENCIDA_ALTA = 0.2;
+
 export interface RenglonResumen {
-  clave: "margenNeto" | "pruebaAcida" | "roe" | "diasCuentasPorCobrar" | "endeudamiento";
+  clave:
+    | "margenNeto"
+    | "pruebaAcida"
+    | "roe"
+    | "diasCuentasPorCobrar"
+    | "endeudamiento"
+    | "carteraVencida";
   etiqueta: string;
   valor: string;
   tono: TonoChip;
@@ -183,6 +193,42 @@ function resumenEjecutivo(
           }),
     },
   ];
+}
+
+/**
+ * Renglón «Cartera vencida» al día de hoy: vencido entre saldo por cobrar, sano
+ * hasta el 20 %. Sin saldo no hay qué medir. No entra en `reporteEjecutivo`: la
+ * cartera no sale de las pólizas.
+ */
+export function renglonCarteraVencida(
+  kpis: Pick<KpisCartera, "saldo" | "vencido">,
+): RenglonResumen {
+  const vencida = fraccionVencida(kpis);
+  const base = { clave: "carteraVencida", etiqueta: "Cartera vencida" } as const;
+  if (vencida === undefined) {
+    return {
+      ...base,
+      valor: "—",
+      tono: "neutro",
+      estado: "Sin datos",
+      texto: "Sin saldo por cobrar no hay cartera que medir.",
+    };
+  }
+  return {
+    ...base,
+    valor: formatPorcentaje(vencida),
+    ...(vencida > CARTERA_VENCIDA_ALTA
+      ? {
+          tono: "ambar",
+          estado: "Alta",
+          texto: "Más del 20% del saldo por cobrar ya venció. Al día de hoy.",
+        }
+      : {
+          tono: "verde",
+          estado: "Sana",
+          texto: "Hasta el 20% del saldo por cobrar está vencido. Al día de hoy.",
+        }),
+  };
 }
 
 /**

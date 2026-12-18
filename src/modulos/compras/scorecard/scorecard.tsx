@@ -156,7 +156,7 @@ export function PantallaScorecard() {
       <PageHeader
         titulo="Scorecard de proveedores"
         conteo={todos.length}
-        descripcion={`Desempeño de los últimos ${VENTANA_SCORECARD_MESES} meses en todas las sucursales. Diseño propio, por validar con Allan.`}
+        descripcion={`Desempeño de los últimos ${VENTANA_SCORECARD_MESES} meses en todas las sucursales.`}
       />
 
       <KpiRow>

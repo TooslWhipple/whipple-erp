@@ -15,6 +15,14 @@ export type CamposDeParametros = Pick<
   "costoPorKm" | "rendimientoKmPorLitro" | "presupuestoGasolinaMes" | "topeGasolinaMes"
 >;
 
+/** Valores por omisión de la ruta del día: $2 por km, 11 km/l, presupuesto $1,500 y tope $1,900. */
+export const PARAMETROS_DE_TRASLADO_POR_OMISION: Readonly<CamposDeParametros> = {
+  costoPorKm: 2,
+  rendimientoKmPorLitro: 11,
+  presupuestoGasolinaMes: 1500,
+  topeGasolinaMes: 1900,
+};
+
 /** Costo de recorrer unos km: km × costo por km, en centavos. */
 export function costoDeTraslado(
   km: number,

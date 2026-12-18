@@ -147,7 +147,7 @@ export function PantallaSolicitudesDeCredito() {
       <PageHeader
         titulo="Solicitudes de crédito"
         conteo={solicitudes.datos.length}
-        descripcion="Alta de clientes nuevos y ampliaciones con validación de identidad, buró y aseguradora simulada. El detalle y la línea sugerida son diseño propio, por validar con Allan."
+        descripcion="Alta de clientes nuevos y ampliaciones con validación de identidad, buró y aseguradora simulada."
         acciones={
           <SoloConPermiso permiso="finanzas.solicitudes-credito.crear">
             {botonNueva}
