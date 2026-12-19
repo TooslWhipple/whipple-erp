@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { TASA_IVA } from "@/nucleo/dinero";
-import { crearPrng } from "@/nucleo/prng";
+import { crearPrng, semillaDeTexto } from "@/nucleo/prng";
 
 import {
   cuentasPorFactura,
   estadoVisibleCotizacion,
   importePartida,
-  semillaDeTexto,
   totalesDeDocumento,
   transicionValidaCotizacion,
   transicionValidaPedido,

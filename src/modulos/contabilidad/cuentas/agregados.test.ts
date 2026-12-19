@@ -141,7 +141,7 @@ describe("indicadoresDelCatalogo", () => {
       total: 7,
       activas: 6,
       inactivas: 1,
-      deSistema: 2,
+      deSistema: 3,
       faltaDeSistema: true,
       subcuentasSinMovimientos: 1,
     });

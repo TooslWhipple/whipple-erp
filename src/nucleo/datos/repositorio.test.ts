@@ -64,6 +64,27 @@ const repoBancos = crearRepositorio<Banco>({
   ],
 });
 
+const repoRecortado = crearRepositorio<Cuenta>({
+  coleccion: "prueba.recortada",
+  etiqueta: "Filas recortadas",
+  prefijoId: "rec",
+  porSucursal: true,
+  maximoFilas: 3,
+  semilla: () => [],
+});
+
+interface Ejecucion extends Entidad {
+  clave: string;
+}
+
+const repoSinSucursal = crearRepositorio<Ejecucion>({
+  coleccion: "prueba.ejecuciones",
+  etiqueta: "Ejecuciones de prueba",
+  prefijoId: "eje",
+  maximoFilas: 2,
+  semilla: () => [],
+});
+
 function eventos(): EventoBitacora[] {
   return almacenActivo().leer<EventoBitacora>(COLECCION_BITACORA) ?? [];
 }
@@ -193,5 +214,23 @@ describe("crearRepositorio", () => {
     restablecerDatos("demo");
     expect(await repoCuentas.listarTodas()).toHaveLength(3);
     expect(siembras).toBe(2);
+  });
+
+  it("maximoFilas recorta al crear, conserva las más recientes y no escribe evento por fila borrada", async () => {
+    for (const folio of ["A", "B", "C", "D", "E"]) {
+      await repoRecortado.crear({ folio, total: 1 });
+    }
+    const filas = await repoRecortado.listarTodas();
+    expect(filas.map((f) => f.folio)).toEqual(["C", "D", "E"]);
+    expect(filas.map((f) => f.id)).toEqual(["rec-0003", "rec-0004", "rec-0005"]);
+    expect(eventos().map((e) => e.accion)).toEqual(Array(5).fill("CREAR"));
+  });
+
+  it("maximoFilas también recorta una colección sin sucursal", async () => {
+    for (const clave of ["a", "b", "c"]) {
+      await repoSinSucursal.crear({ clave });
+    }
+    expect((await repoSinSucursal.listarTodas()).map((f) => f.clave)).toEqual(["b", "c"]);
+    expect(eventos().filter((e) => e.accion === "ELIMINAR")).toEqual([]);
   });
 });

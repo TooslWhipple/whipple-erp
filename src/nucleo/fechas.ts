@@ -86,9 +86,19 @@ export function diasEntre(desde: FechaISO, hasta: FechaISO): number {
   return Math.round((aUtc(hasta) - aUtc(desde)) / MS_DIA);
 }
 
+/** La más temprana de dos fechas (las ISO se comparan como texto). */
+export function menorFecha(a: FechaISO, b: FechaISO): FechaISO {
+  return a < b ? a : b;
+}
+
 /** Mes de la fecha: "AAAA-MM". */
 export function mesDe(fecha: FechaISO): string {
   return fecha.slice(0, 7);
+}
+
+/** Año de la fecha, como número. */
+export function anioDe(fecha: FechaISO): number {
+  return Number(fecha.slice(0, 4));
 }
 
 /** Primer día del mes de la fecha. */
@@ -100,4 +110,13 @@ export function inicioDeMes(fecha: FechaISO): FechaISO {
 export function finDeMes(fecha: FechaISO): FechaISO {
   const [anio, mes] = fecha.split("-").map(Number);
   return deUtc(Date.UTC(anio, mes, 0));
+}
+
+/** Los meses ("AAAA-MM") que toca el periodo de `desde` a `hasta`, en orden. */
+export function mesesDelPeriodo(desde: FechaISO, hasta: FechaISO): string[] {
+  const meses: string[] = [];
+  for (let mes = inicioDeMes(desde); mes <= hasta; mes = sumarMeses(mes, 1)) {
+    meses.push(mesDe(mes));
+  }
+  return meses;
 }

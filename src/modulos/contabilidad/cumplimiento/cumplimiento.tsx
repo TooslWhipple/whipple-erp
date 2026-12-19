@@ -237,7 +237,7 @@ export function PantallaCumplimiento() {
     <>
       <PageHeader
         titulo="Cumplimiento fiscal"
-        conteo={obligaciones.datos.length}
+        conteo={filas.length}
         descripcion="El semáforo de las obligaciones fiscales: qué vence en el mes, qué está en riesgo y qué ya se presentó."
         acciones={
           <SoloConPermiso permiso="contabilidad.cumplimiento.editar">

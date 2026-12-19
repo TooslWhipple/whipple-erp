@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { SIN_RECOMENDACIONES } from "../dominio/indicadores";
 import type { CuentaContable, Poliza } from "../dominio/tipos";
-import { mesConCifras, reporteEjecutivo } from "./agregados";
+import { mesConCifras, renglonCarteraVencida, reporteEjecutivo } from "./agregados";
 
 const MOMENTO = "2026-01-01T10:00:00-06:00";
 
@@ -141,6 +141,39 @@ describe("reporteEjecutivo", () => {
     expect(reporte.resultados.utilidadAcumulada).toBe(2_100);
   });
 
+  it("sin saldo de clientes, el cartel de días de cobro dice «Sin datos» y no recomienda cobranza", () => {
+    const cobrado = [
+      ...SANOS,
+      poliza("cobro-total", "2026-11-10", [
+        ["bancos", 100, 0],
+        ["clientes", 0, 100],
+      ]),
+    ];
+    const reporte = reporteEjecutivo(cobrado, CUENTAS, "2026-11");
+    expect(reporte.indicadores.diasCuentasPorCobrar).toBe(0);
+    const renglon = reporte.resumen.find((fila) => fila.clave === "diasCuentasPorCobrar");
+    expect(renglon).toMatchObject({ tono: "neutro", estado: "Sin datos", valor: "—" });
+    expect(reporte.recomendaciones).toEqual([
+      { nivel: "POSITIVO", texto: SIN_RECOMENDACIONES },
+    ]);
+  });
+
+  it("con saldo de clientes negativo tampoco mide días ni recomienda cobranza", () => {
+    const sobrecobrado = [
+      ...SANOS,
+      poliza("cobro-de-mas", "2026-11-10", [
+        ["bancos", 150, 0],
+        ["clientes", 0, 150],
+      ]),
+    ];
+    const reporte = reporteEjecutivo(sobrecobrado, CUENTAS, "2026-11");
+    const renglon = reporte.resumen.find((fila) => fila.clave === "diasCuentasPorCobrar");
+    expect(renglon).toMatchObject({ tono: "neutro", estado: "Sin datos" });
+    expect(reporte.recomendaciones).toEqual([
+      { nivel: "POSITIVO", texto: SIN_RECOMENDACIONES },
+    ]);
+  });
+
   it("entrega «Sin recomendaciones específicas» cuando ningún umbral se cumple", () => {
     const reporte = reporteEjecutivo(SANOS, CUENTAS, "2026-11");
     expect(reporte.recomendaciones).toEqual([
@@ -153,5 +186,28 @@ describe("reporteEjecutivo", () => {
       "verde",
       "verde",
     ]);
+  });
+});
+
+describe("renglonCarteraVencida", () => {
+  it("es sano hasta el 20 % y de alerta arriba", () => {
+    expect(renglonCarteraVencida({ saldo: 100, vencido: 20 })).toMatchObject({
+      clave: "carteraVencida",
+      tono: "verde",
+      estado: "Sana",
+      valor: "20.0%",
+    });
+    expect(renglonCarteraVencida({ saldo: 100, vencido: 21 })).toMatchObject({
+      tono: "ambar",
+      estado: "Alta",
+    });
+  });
+
+  it("sin saldo dice «Sin datos»", () => {
+    expect(renglonCarteraVencida({ saldo: 0, vencido: 0 })).toMatchObject({
+      tono: "neutro",
+      estado: "Sin datos",
+      valor: "—",
+    });
   });
 });

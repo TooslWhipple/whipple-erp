@@ -26,6 +26,8 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 px-2 text-xs max-lg:h-11 [&_svg:not([class*='size-'])]:size-3.5",
         sm: "h-7 gap-1 px-2.5 text-xs max-lg:h-11 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 px-4 max-lg:h-11",
+        multilinea:
+          "min-h-control h-auto justify-start px-3 py-1.5 text-left whitespace-normal",
         icon: "size-control",
         "icon-xs": "size-6 max-lg:size-11 [&_svg:not([class*='size-'])]:size-3.5",
         "icon-sm": "size-7 max-lg:size-11",

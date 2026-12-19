@@ -37,3 +37,13 @@ export function crearPrng(semilla: number): Prng {
     },
   };
 }
+
+/** Semilla numérica estable a partir de un texto (FNV-1a): la misma cadena da siempre la misma semilla. */
+export function semillaDeTexto(texto: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) {
+    hash ^= texto.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}

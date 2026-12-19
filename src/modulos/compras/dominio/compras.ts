@@ -34,6 +34,22 @@ export function totalesDeOrden(orden: {
   return { subtotal, iva: orden.iva, total: sumar([subtotal, orden.iva]) };
 }
 
+/**
+ * Lo recibido de una orden con su IVA (sub-plan 07 del catálogo 88): la suma
+ * de cantidad recibida por costo, más el IVA de la orden en la proporción de
+ * lo recibido. Con subtotal pedido en cero, el IVA es cero. No usa
+ * `totalesDeOrden`, que da el IVA de la orden completa. Es la regla única de
+ * la pantalla de discrepancias, la recepción y el portal de proveedores.
+ */
+export function totalRecibidoDeOrden(
+  orden: Pick<OrdenCompra, "partidas" | "iva">,
+): number {
+  const pedido = sumar(orden.partidas.map((p) => p.cantidad * p.costoUnitario));
+  const recibido = sumar(orden.partidas.map((p) => p.cantidadRecibida * p.costoUnitario));
+  const iva = pedido === 0 ? 0 : redondearCentavos((recibido * orden.iva) / pedido);
+  return sumar([recibido, iva]);
+}
+
 function recibidaCompleta(partida: OrdenCompra["partidas"][number]): boolean {
   return partida.cantidadRecibida + TOLERANCIA >= partida.cantidad;
 }

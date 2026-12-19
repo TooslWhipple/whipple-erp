@@ -13,6 +13,8 @@ declare module "@tanstack/react-table" {
     valorCsv?: (fila: TData, valor?: TValue) => Celda;
     /** Alinea la columna a la derecha (importes y cantidades). */
     alinear?: "derecha";
+    /** Texto libre: la columna envuelve con un ancho máximo en vez de ensanchar la tabla. */
+    textoLargo?: true;
   }
 }
 

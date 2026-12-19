@@ -104,6 +104,7 @@ export function PantallaProductos() {
         );
       },
       meta: {
+        textoLargo: true,
         etiquetaCsv: "Descripción",
         valorCsv: (producto) => {
           const detalle = marcaYModelo(producto);

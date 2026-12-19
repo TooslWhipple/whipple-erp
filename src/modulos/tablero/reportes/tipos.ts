@@ -6,9 +6,11 @@ import type {
 import type { Categoria, Cliente, Producto, Proveedor } from "@/modulos/catalogos";
 import type { OrdenCompra } from "@/modulos/compras";
 import type { CuentaPorCobrar, CuentaPorPagar, Pago } from "@/modulos/finanzas";
+import type { ContratoRenta, Local, Plaza } from "@/modulos/inmuebles";
 import type { ContratoObra, CorteSemanal, Estimacion } from "@/modulos/obra";
 import type { Proyecto } from "@/modulos/proyectos";
 import type { FacturaVenta, Pedido, VentaHistorica } from "@/modulos/ventas";
+import type { IdSolucion } from "@/nucleo/modulos/soluciones";
 import type { IdModulo } from "@/nucleo/modulos/tipos";
 import type { Usuario } from "@/nucleo/sesion/tipos";
 import type { FechaISO } from "@/nucleo/tipos";
@@ -83,6 +85,9 @@ export interface ColeccionesReporte {
   movimientos: MovimientoInventario[];
   productos: Producto[];
   almacenes: AlmacenInventario[];
+  plazas: Plaza[];
+  locales: Local[];
+  contratosDeRenta: ContratoRenta[];
 }
 
 export type ClaveColeccion = keyof ColeccionesReporte;
@@ -105,12 +110,13 @@ export type IdReporte =
   | "ventas-por-cliente"
   | "pedidos-sin-facturar"
   | "compras-por-proveedor"
-  | "existencias-valorizadas";
+  | "existencias-valorizadas"
+  | "ocupacion-semanal-plazas";
 
 /** Grupo de la lista de reportes: el módulo del que sale. */
 export type GrupoReporte = Extract<
   IdModulo,
-  "finanzas" | "obra" | "contabilidad" | "ventas" | "compras" | "inventario"
+  "finanzas" | "obra" | "contabilidad" | "ventas" | "compras" | "inventario" | "inmuebles"
 >;
 
 export interface DefinicionReporte {
@@ -118,6 +124,8 @@ export interface DefinicionReporte {
   grupo: GrupoReporte;
   /** Módulos que deben estar encendidos para listarlo. */
   modulos: readonly IdModulo[];
+  /** Solución que además debe estar prendida, si sus cifras no bastan con el módulo. */
+  solucion?: IdSolucion;
   /** Permiso `ver` de su pantalla de origen (contrato C3). */
   permiso: string;
   /** Pantalla de origen de sus cifras, para ir a ella desde un reporte vacío. */

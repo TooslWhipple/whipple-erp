@@ -9,7 +9,7 @@ import {
 } from "@/modulos/catalogos";
 import { semillaProyectos, type Proyecto } from "@/modulos/proyectos";
 import { TASA_IVA, redondearCentavos, sumar } from "@/nucleo/dinero";
-import { diasEntre, sumarDias } from "@/nucleo/fechas";
+import { diasEntre, inicioDeMes, sumarDias } from "@/nucleo/fechas";
 import { siguienteFolio } from "@/nucleo/folios";
 import { crearPrng, type Prng } from "@/nucleo/prng";
 import {
@@ -75,6 +75,44 @@ const SEGUIMIENTOS = 25;
 const MOVIMIENTOS_MANUALES = 15;
 /** Las ventas se emiten dentro de los últimos cuatro meses (con margen). */
 const DIAS_VENTAS = 115;
+
+/** Rango de subtotal (mínimo y máximo, en pesos). */
+type Rango = readonly [minimo: number, maximo: number];
+
+/*
+ * Subtotal de cada cuenta por cobrar según el estado al que se lleva. La
+ * escala sigue a la venta de los libros (unos 3.2 M al mes entre las dos
+ * sucursales) y lo cobrado pesa más que lo abierto, para que la cartera quede
+ * entre 40 y 65 días de venta y el vencido en 20% del saldo o menos (decisión
+ * 20 del sub-plan 07). El estado se conoce antes de sortear el importe, así
+ * que cambiar un rango no cambia el número de sorteos.
+ */
+const IMPORTES_VENTA: Readonly<Record<Objetivo, Rango>> = {
+  PAGADA: [15_000, 120_000],
+  PARCIAL: [20_000, 150_000],
+  PENDIENTE: [15_000, 140_000],
+  VENCIDA: [3_000, 25_000],
+  CANCELADA: [8_000, 120_000],
+};
+
+const IMPORTES_PROYECTO: Readonly<Record<Objetivo, Rango>> = {
+  PAGADA: [90_000, 450_000],
+  PARCIAL: [80_000, 380_000],
+  PENDIENTE: [60_000, 330_000],
+  VENCIDA: [10_000, 55_000],
+  CANCELADA: [60_000, 300_000],
+};
+
+const IMPORTES_SUELTOS: Readonly<Record<Objetivo, Rango>> = {
+  PAGADA: [5_000, 80_000],
+  PARCIAL: [3_000, 40_000],
+  PENDIENTE: [3_000, 40_000],
+  VENCIDA: [2_000, 20_000],
+  CANCELADA: [5_000, 80_000],
+};
+
+/** Los cobros en dólares conservan su escala: no entran en la cartera en pesos. */
+const IMPORTE_SUELTO_USD: Rango = [1_500, 40_000];
 
 const TOTAL_FACTURAS_BUZON = 18;
 const RONDAS_BUZON: readonly number[] = [-38, -27, -18, -10, -4, 0];
@@ -245,6 +283,10 @@ function importe(prng: Prng, minimo: number, maximo: number): number {
   return redondearCentavos(prng.entero(minimo * 100, maximo * 100) / 100);
 }
 
+function importeEn(prng: Prng, [minimo, maximo]: Rango): number {
+  return importe(prng, minimo, maximo);
+}
+
 /** Una parte del total, entre los porcentajes dados, siempre mayor que cero y menor que el total. */
 function parteDe(prng: Prng, total: number, minimo: number, maximo: number): number {
   const parte = redondearCentavos((total * prng.entero(minimo, maximo)) / 100);
@@ -314,9 +356,12 @@ interface FacturaRegistrada {
 
 /**
  * 18 facturas de seis sincronizaciones pasadas: 10 nuevas, 6 registradas (4
- * recibidas y 2 emitidas, de terceros activos del catálogo, las más antiguas)
- * y 2 descartadas. Las registradas apuntan a las cuentas que se siembran con
- * origen `BUZON_SAT`.
+ * recibidas y 2 emitidas, de terceros activos del catálogo) y 2 descartadas.
+ * Las registradas apuntan a las cuentas que se siembran con origen
+ * `BUZON_SAT`. Las emitidas registradas son las más antiguas; las 4 recibidas
+ * registradas llegan en una sincronización del mes en curso (sub-plan 09 del
+ * catálogo 88, decisión 7): así la contabilidad automática tiene CFDI que
+ * sugerir como pólizas por confirmar en una demo recién sembrada.
  */
 function sembrarBuzon(
   hoy: FechaISO,
@@ -366,8 +411,12 @@ function sembrarBuzon(
       });
     }
   }
+  const delMes = recibidas.map((registrada) => ({
+    ...registrada,
+    factura: alMesEnCurso(registrada.factura, hoy),
+  }));
   const registradas = new Map(
-    [...recibidas, ...emitidas].map(({ factura }) => [factura.id, factura]),
+    [...delMes, ...emitidas].map(({ factura }) => [factura.id, factura]),
   );
   const descartadas = new Set(
     generadas
@@ -392,7 +441,24 @@ function sembrarBuzon(
       registradas.get(factura.id) ??
       (descartadas.has(factura.id) ? { ...factura, estado: "DESCARTADA" } : factura),
   );
-  return { facturas, recibidas, emitidas };
+  return { facturas, recibidas: delMes, emitidas };
+}
+
+/**
+ * Lleva una factura registrada a la sincronización del mes en curso, que es
+ * hoy: conserva cuántos días antes de su sincronización se emitió, sin salir
+ * del mes. Una factura nunca lleva fecha posterior a su sincronización.
+ */
+function alMesEnCurso(factura: FacturaSat, hoy: FechaISO): FacturaSat {
+  const antes = diasEntre(factura.fecha, factura.creadoEn.slice(0, 10));
+  const fecha = sumarDias(hoy, -antes);
+  const sincronizada = momento(hoy, "09:15:00");
+  return {
+    ...factura,
+    fecha: fecha < inicioDeMes(hoy) ? inicioDeMes(hoy) : fecha,
+    creadoEn: sincronizada,
+    actualizadoEn: sincronizada,
+  };
 }
 
 /* ------------------------------------------------------------------ cuentas */
@@ -488,7 +554,7 @@ function borradoresPorCobrar(
         hoy,
         DIAS_VENTAS,
       );
-      const subtotal = importe(prng, 8_000, 350_000);
+      const subtotal = importeEn(prng, IMPORTES_VENTA[objetivo]);
       borradores.push({
         cuenta: {
           ...baseDeCuenta(
@@ -524,7 +590,7 @@ function borradoresPorCobrar(
         hoy,
         maxAtrasDeProyecto(proyecto, hoy),
       );
-      const subtotal = importe(prng, 150_000, 2_500_000);
+      const subtotal = importeEn(prng, IMPORTES_PROYECTO[objetivo]);
       borradores.push({
         cuenta: {
           ...baseDeCuenta(
@@ -596,7 +662,10 @@ function borradoresPorCobrar(
         : tomarObjetivo();
     const cliente = prng.elegir(ref.clientes);
     const { emision, vencimiento } = fechasSegunObjetivo(objetivo, prng, hoy, 200);
-    const subtotal = usd ? importe(prng, 1_500, 40_000) : importe(prng, 5_000, 180_000);
+    const subtotal = importeEn(
+      prng,
+      usd ? IMPORTE_SUELTO_USD : IMPORTES_SUELTOS[objetivo],
+    );
     borradores.push({
       cuenta: {
         ...baseDeCuenta(
@@ -738,11 +807,15 @@ function borradoresPorPagar(
       const objetivo = prng.elegir<Objetivo>(["PENDIENTE", "PARCIAL", "PAGADA"]);
       const registro = minFecha(hoy, sumarDias(factura.creadoEn.slice(0, 10), 1));
       const categoria = prng.elegir(egresos);
+      // Los CFDI recibidos se registran en la Matriz, la sucursal del Contador
+      // demo (sub-plan 09 del catálogo 88). El sorteo de sucursal se conserva
+      // para no mover la secuencia del resto de la semilla.
+      prng.elegir(IDS_SUCURSALES_DEMO);
       borradores.push({
         cuenta: {
           ...baseDeCuenta(
             id,
-            prng.elegir(IDS_SUCURSALES_DEMO),
+            SUCURSAL_MATRIZ,
             factura.fecha,
             vencimientoSugerido(factura.fecha, diasCredito),
             factura.subtotal,
@@ -908,12 +981,15 @@ function abonosDe(prng: Prng, borrador: Borrador<CuentaBase>, hoy: FechaISO): Ab
   return [];
 }
 
+/**
+ * Método de un pago sembrado. A los proveedores se les paga siempre desde el
+ * banco (transferencia o cheque): pagos en efectivo dejarían la caja de los
+ * libros en negativo, porque solo se nutre de los cobros en efectivo.
+ */
 function metodoAlAzar(prng: Prng, tipo: Pago["tipo"]): MetodoPago {
   const tirada = prng.siguiente();
   if (tipo === "PAGO") {
-    if (tirada < 0.8) return "TRANSFERENCIA";
-    if (tirada < 0.95) return "CHEQUE";
-    return "EFECTIVO";
+    return tirada < 0.84 ? "TRANSFERENCIA" : "CHEQUE";
   }
   if (tirada < 0.65) return "TRANSFERENCIA";
   if (tirada < 0.8) return "CHEQUE";
@@ -1112,13 +1188,21 @@ function construir(hoy: FechaISO): DatosSemilla {
   };
 }
 
-/** Comisiones mensuales, intereses y un traspaso entre las cuentas de la matriz. */
+/**
+ * Comisiones mensuales, intereses y un traspaso entre las cuentas de la matriz.
+ * Todos caen a más tardar el último día del mes anterior a `hoy`: no tienen
+ * póliza automática, así que en el mes en curso descuadrarían bancos contra
+ * los libros (la semilla contable los concilia al cierre de ese mes).
+ */
 function movimientosManuales(
   prng: Prng,
   hoy: FechaISO,
   bancos: readonly CuentaBancaria[],
   desde: number,
 ): MovimientoBancario[] {
+  const cierreDelMesAnterior = sumarDias(inicioDeMes(hoy), -1);
+  const haceDias = (dias: number): FechaISO =>
+    minFecha(sumarDias(hoy, -dias), cierreDelMesAnterior);
   const enPesos = bancos.filter((banco) => banco.moneda === "MXN");
   const dolares = bancos.filter((banco) => banco.moneda === "USD");
   const definiciones: Omit<
@@ -1130,7 +1214,7 @@ function movimientosManuales(
       definiciones.push({
         sucursalId: banco.sucursalId,
         cuentaBancariaId: banco.id,
-        fecha: sumarDias(hoy, -(meses * 30 - prng.entero(0, 3))),
+        fecha: haceDias(meses * 30 - prng.entero(0, 3)),
         concepto: "Comisión por manejo de cuenta",
         tipo: "EGRESO",
         monto: importe(prng, 150, 850),
@@ -1139,7 +1223,7 @@ function movimientosManuales(
     definiciones.push({
       sucursalId: banco.sucursalId,
       cuentaBancariaId: banco.id,
-      fecha: sumarDias(hoy, -prng.entero(5, 25)),
+      fecha: haceDias(prng.entero(5, 25)),
       concepto: "Intereses de inversión a la vista",
       tipo: "INGRESO",
       monto: importe(prng, 300, 2_500),
@@ -1147,7 +1231,7 @@ function movimientosManuales(
   }
   const matriz = enPesos.filter((banco) => banco.sucursalId === SUCURSAL_MATRIZ);
   if (matriz.length >= 2) {
-    const fecha = sumarDias(hoy, -prng.entero(10, 40));
+    const fecha = haceDias(prng.entero(10, 40));
     const monto = importe(prng, 80_000, 150_000);
     definiciones.push(
       {
@@ -1172,7 +1256,7 @@ function movimientosManuales(
     definiciones.push({
       sucursalId: banco.sucursalId,
       cuentaBancariaId: banco.id,
-      fecha: sumarDias(hoy, -prng.entero(5, 25)),
+      fecha: haceDias(prng.entero(5, 25)),
       concepto: "Comisión por transferencia internacional",
       tipo: "EGRESO",
       monto: importe(prng, 15, 45),

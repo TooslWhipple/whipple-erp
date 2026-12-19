@@ -135,11 +135,6 @@ function mesesDelAnio(anio: number): string[] {
 
 /* ------------------------------------------------------------------ fórmulas */
 
-/** Año de una fecha ISO. */
-export function anioDe(fecha: FechaISO): number {
-  return Number(fecha.slice(0, 4));
-}
-
 /**
  * Vendedores activos de la sucursal (decisión 1); con `null` ("Todas"), los de
  * todas las sucursales.

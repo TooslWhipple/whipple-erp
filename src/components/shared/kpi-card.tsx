@@ -7,7 +7,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-type TonoKpi = "neutro" | "positivo" | "alerta" | "peligro";
+export type TonoKpi = "neutro" | "positivo" | "alerta" | "peligro";
 
 const TEXTO_TONO: Record<TonoKpi, string> = {
   neutro: "text-texto-secundario",
@@ -18,11 +18,13 @@ const TEXTO_TONO: Record<TonoKpi, string> = {
 
 /**
  * Franja de indicadores: una sola superficie con borde, dividida en celdas por
- * líneas de 1 px. Dos columnas bajo 1024 px.
+ * líneas de 1 px. Una columna bajo 640 px (`sm`) para que la cifra quepa en
+ * teléfono, dos hasta 1024 px y, desde `lg`, una celda por indicador en fila
+ * (`lg:grid-flow-col lg:grid-cols-none`).
  */
 export function KpiRow({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-borde bg-borde lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-borde bg-borde sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
       {children}
     </div>
   );
@@ -67,7 +69,7 @@ export function KpiCard({
         <>
           <span
             className={cn(
-              "mt-1 text-2xl leading-8 font-semibold tracking-[-0.01em] tabular-nums",
+              "mt-1 text-2xl leading-8 font-semibold tracking-[-0.01em] break-words tabular-nums",
               tono === "neutro" ? "text-texto" : TEXTO_TONO[tono],
             )}
           >

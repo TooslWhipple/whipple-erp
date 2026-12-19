@@ -7,20 +7,25 @@ export const manifiestoObra: ManifiestoModulo = {
   nombre: "Control de obra",
   descripcion: "Avance, cortes semanales, estimaciones y licitaciones de contratistas.",
   icono: HardHat,
+  area: "Proyectos y obra",
   esencial: false,
   requiere: ["proyectos", "finanzas"],
+  soluciones: ["control-de-obra"],
+  alertas: async () => (await import("./alertas")).alertasDeObraActiva(),
   navegacion: [
     {
       ruta: "/obra",
       etiqueta: "Control de obra",
       icono: HardHat,
       permiso: "obra.control.ver",
+      solucion: "control-de-obra",
     },
     {
       ruta: "/mis-licitaciones",
       etiqueta: "Mis licitaciones",
       icono: Gavel,
       permiso: "obra.portal-contratista.ver",
+      solucion: "control-de-obra",
     },
   ],
   recursos: [

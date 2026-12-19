@@ -22,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { repoCategorias, repoClientes, repoProveedores } from "@/modulos/catalogos";
 import { repoProyectos } from "@/modulos/proyectos";
-import { RAIZ_CONSULTAS, useLista, useMutacion } from "@/nucleo/datos/hooks";
+import { RAIZ_CONSULTAS, useConsulta, useLista, useMutacion } from "@/nucleo/datos/hooks";
 import { hoy } from "@/nucleo/fechas";
 import { formatFecha, formatMonedaCompacta, formatNumero } from "@/nucleo/formato";
 import { repoEmpresas } from "@/nucleo/sesion/repositorios";
@@ -34,7 +34,7 @@ import {
   puedeRegistrarse,
 } from "../dominio/buzon";
 import type { FacturaSat, TipoFacturaSat } from "../dominio/tipos";
-import { repoFacturasSat } from "../datos/repositorios";
+import { repoCuentasPorPagar, repoFacturasSat } from "../datos/repositorios";
 import { descartarFacturaSat } from "../datos/servicios-buzon";
 import {
   conteoPorEstadoFactura,
@@ -43,7 +43,7 @@ import {
   ultimaSincronizacion,
   type FiltroEstadoFactura,
 } from "./agregados";
-import { DialogoRegistrar } from "./dialogo-registrar";
+import { DialogoRegistrar, type AlRegistrarFactura } from "./dialogo-registrar";
 import { TarjetaConexion } from "./tarjeta-conexion";
 
 const ETIQUETA_PESTANA: Record<FiltroEstadoFactura, string> = {
@@ -63,14 +63,19 @@ const PESTANAS: readonly FiltroEstadoFactura[] = [
 /**
  * Buzón SAT (simulado): las facturas que "caen" del SAT y se registran como
  * cuentas por pagar (recibidas) o por cobrar (emitidas), o se descartan.
+ * `alRegistrar` (opcional) corre después de registrar cada factura: lo usa la
+ * contabilidad automática para sugerir la póliza.
  */
-export function PantallaBuzonSat() {
+export function PantallaBuzonSat({ alRegistrar }: { alRegistrar?: AlRegistrarFactura }) {
   const facturas = useLista(repoFacturasSat);
   const empresas = useLista(repoEmpresas);
   const proveedores = useLista(repoProveedores);
   const clientes = useLista(repoClientes);
   const categorias = useLista(repoCategorias);
   const proyectos = useLista(repoProyectos);
+  const cuentasPorPagar = useConsulta([repoCuentasPorPagar.coleccion, "todas"], () =>
+    repoCuentasPorPagar.listarTodas(),
+  );
   const puedeRegistrar = usePermiso("finanzas.buzon-sat.registrar");
   const clienteConsultas = useQueryClient();
   const fechaHoy = hoy();
@@ -80,7 +85,15 @@ export function PantallaBuzonSat() {
   const [registrando, setRegistrando] = useState<FacturaSat | null>(null);
   const [descartando, setDescartando] = useState<FacturaSat | null>(null);
 
-  const consultas = [facturas, empresas, proveedores, clientes, categorias, proyectos];
+  const consultas = [
+    facturas,
+    empresas,
+    proveedores,
+    clientes,
+    categorias,
+    proyectos,
+    cuentasPorPagar,
+  ];
   const cargando = consultas.some((consulta) => consulta.cargando);
   const error = consultas.find((consulta) => consulta.error !== null)?.error ?? null;
 
@@ -304,6 +317,8 @@ export function PantallaBuzonSat() {
           clientes={clientes.datos}
           categorias={categorias.datos}
           proyectos={proyectos.datos}
+          cuentasPorPagar={cuentasPorPagar.datos ?? []}
+          alRegistrar={alRegistrar}
         />
       ) : null}
 

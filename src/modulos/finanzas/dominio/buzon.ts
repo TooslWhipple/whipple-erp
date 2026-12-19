@@ -1,5 +1,5 @@
 import type { TonoChip } from "@/components/shared";
-import type { Cliente, Proveedor } from "@/modulos/catalogos";
+import type { Categoria, Cliente, Proveedor } from "@/modulos/catalogos";
 import { TASA_IVA, redondearCentavos } from "@/nucleo/dinero";
 import { sumarDias } from "@/nucleo/fechas";
 import { siguienteFolio } from "@/nucleo/folios";
@@ -7,7 +7,12 @@ import { crearPrng, type Prng } from "@/nucleo/prng";
 import { normalizarRfc } from "@/nucleo/rfc";
 import type { DatosNuevos, FechaISO } from "@/nucleo/tipos";
 
-import type { EstadoFacturaSat, FacturaSat, TipoFacturaSat } from "./tipos";
+import type {
+  CuentaPorPagar,
+  EstadoFacturaSat,
+  FacturaSat,
+  TipoFacturaSat,
+} from "./tipos";
 
 export const ETIQUETA_ESTADO_FACTURA_SAT: Record<EstadoFacturaSat, string> = {
   NUEVA: "Nueva",
@@ -202,4 +207,37 @@ export function terceroDeFactura(
 /** Solo una factura nueva se registra o se descarta. */
 export function puedeRegistrarse(factura: Pick<FacturaSat, "estado">): boolean {
   return factura.estado === "NUEVA";
+}
+
+/**
+ * Categoría de egreso que se sugiere al registrar una factura recibida: la de
+ * la cuenta por pagar más reciente del proveedor (por emisión y luego por
+ * creación), sin contar canceladas ni cuentas sin categoría, y solo si la
+ * categoría es de egreso y está activa. Sin historial no sugiere nada.
+ */
+export function categoriaSugerida(
+  proveedorId: string,
+  cuentasPorPagar: readonly Pick<
+    CuentaPorPagar,
+    "proveedorId" | "cancelada" | "categoriaId" | "fechaEmision" | "creadoEn"
+  >[],
+  categorias: readonly Pick<Categoria, "id" | "tipo" | "activa">[],
+): string | undefined {
+  const validas = new Set(
+    categorias.filter((c) => c.tipo === "EGRESO" && c.activa).map((c) => c.id),
+  );
+  const candidatas = cuentasPorPagar
+    .filter(
+      (cuenta) =>
+        cuenta.proveedorId === proveedorId &&
+        !cuenta.cancelada &&
+        cuenta.categoriaId !== undefined &&
+        validas.has(cuenta.categoriaId),
+    )
+    .sort(
+      (a, b) =>
+        b.fechaEmision.localeCompare(a.fechaEmision) ||
+        b.creadoEn.localeCompare(a.creadoEn),
+    );
+  return candidatas[0]?.categoriaId;
 }

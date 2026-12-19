@@ -4,6 +4,7 @@ import { ErrorDeNegocio } from "@/nucleo/tipos";
 
 import {
   claseDeMovimiento,
+  etiquetaDeMovimiento,
   existenciaDe,
   existencias,
   kardex,
@@ -212,5 +213,17 @@ describe("existencias", () => {
         }),
       ),
     ).toBe("ENTRADA");
+  });
+
+  it("una salida por venta se rotula «Venta de mostrador» y se clasifica como salida", () => {
+    const venta = movimiento({
+      tipo: "SALIDA",
+      cantidad: 2,
+      costoUnitario: 50,
+      origen: "VENTA",
+      origenId: "fac-0001",
+    });
+    expect(etiquetaDeMovimiento(venta)).toBe("Venta de mostrador");
+    expect(claseDeMovimiento(venta)).toBe("SALIDA");
   });
 });

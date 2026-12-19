@@ -55,6 +55,7 @@ export function DialogoCotizacion({
   vendedorPorOmision,
   puedeElegirVendedor,
   hoy,
+  clienteIdInicial,
   onGuardada,
 }: {
   abierto: boolean;
@@ -70,13 +71,15 @@ export function DialogoCotizacion({
   vendedorPorOmision: string;
   puedeElegirVendedor: boolean;
   hoy: FechaISO;
+  /** En un alta, el cliente que ya viene elegido (por ejemplo, desde la ficha 360). */
+  clienteIdInicial?: string;
   onGuardada?: (cotizacion: Cotizacion) => void;
 }) {
   const form = useForm<CotizacionFormulario>({
     resolver: zodResolver(esquemaCotizacion),
     defaultValues: cotizacion
       ? formularioDeCotizacion(cotizacion)
-      : cotizacionVacia(hoy, vendedorPorOmision),
+      : cotizacionVacia(hoy, vendedorPorOmision, clienteIdInicial),
   });
   const { errors } = form.formState;
   const destinatario = useWatch({ control: form.control, name: "destinatario" });
@@ -87,10 +90,10 @@ export function DialogoCotizacion({
       form.reset(
         cotizacion
           ? formularioDeCotizacion(cotizacion)
-          : cotizacionVacia(hoy, vendedorPorOmision),
+          : cotizacionVacia(hoy, vendedorPorOmision, clienteIdInicial),
       );
     }
-  }, [abierto, cotizacion, hoy, vendedorPorOmision, form]);
+  }, [abierto, cotizacion, hoy, vendedorPorOmision, clienteIdInicial, form]);
 
   const guardar = useMutacion({
     ejecutar: (valores: CotizacionFormulario) =>

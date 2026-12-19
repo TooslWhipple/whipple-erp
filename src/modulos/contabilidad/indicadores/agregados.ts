@@ -1,4 +1,5 @@
 import type { TonoChip } from "@/components/shared";
+import { fraccionVencida, type KpisCartera } from "@/modulos/finanzas";
 import { finDeMes, mesDe } from "@/nucleo/fechas";
 import { formatNumero, formatPorcentaje } from "@/nucleo/formato";
 
@@ -10,6 +11,7 @@ import {
 } from "../dominio/estados";
 import {
   UMBRALES,
+  cobroMedible,
   indicadoresFinancieros,
   liquidezDe,
   margenNetoDe,
@@ -29,8 +31,17 @@ import { mesesHasta, periodoDe } from "../estados-financieros/agregados";
 
 const MESES_HISTORIAL = 6;
 
+/** Cartera vencida desde la que el renglón deja de ser sano: 20 % del saldo por cobrar. */
+const CARTERA_VENCIDA_ALTA = 0.2;
+
 export interface RenglonResumen {
-  clave: "margenNeto" | "pruebaAcida" | "roe" | "diasCuentasPorCobrar" | "endeudamiento";
+  clave:
+    | "margenNeto"
+    | "pruebaAcida"
+    | "roe"
+    | "diasCuentasPorCobrar"
+    | "endeudamiento"
+    | "carteraVencida";
   etiqueta: string;
   valor: string;
   tono: TonoChip;
@@ -84,7 +95,11 @@ export function mesConCifras(polizas: readonly Poliza[], mes: string): string | 
   return anteriores.at(-1) ?? meses.at(-1) ?? null;
 }
 
-function resumenEjecutivo(indicadores: IndicadoresFinancieros): RenglonResumen[] {
+/** `medible` es falso sin saldo de clientes positivo: el cartel de cobro dice «Sin datos». */
+function resumenEjecutivo(
+  indicadores: IndicadoresFinancieros,
+  medible: boolean,
+): RenglonResumen[] {
   const { margenNeto, pruebaAcida, roe, diasCuentasPorCobrar, razonEndeudamiento } =
     indicadores;
   return [
@@ -142,18 +157,24 @@ function resumenEjecutivo(indicadores: IndicadoresFinancieros): RenglonResumen[]
     {
       clave: "diasCuentasPorCobrar",
       etiqueta: "Días de cuentas por cobrar",
-      valor: formatNumero(Math.round(diasCuentasPorCobrar)),
-      ...(diasCuentasPorCobrar > UMBRALES.diasCobroAltos
+      valor: medible ? formatNumero(Math.round(diasCuentasPorCobrar)) : "—",
+      ...(!medible
         ? {
-            tono: "ambar",
-            estado: "Lento",
-            texto: "Los clientes tardan más de 60 días en pagar.",
+            tono: "neutro",
+            estado: "Sin datos",
+            texto: "Sin saldo de clientes no hay días de cobro que medir.",
           }
-        : {
-            tono: "verde",
-            estado: "En rango",
-            texto: "La cobranza se recupera en menos de 60 días.",
-          }),
+        : diasCuentasPorCobrar > UMBRALES.diasCobroAltos
+          ? {
+              tono: "ambar",
+              estado: "Lento",
+              texto: "Los clientes tardan más de 60 días en pagar.",
+            }
+          : {
+              tono: "verde",
+              estado: "En rango",
+              texto: "La cobranza se recupera en menos de 60 días.",
+            }),
     },
     {
       clave: "endeudamiento",
@@ -172,6 +193,42 @@ function resumenEjecutivo(indicadores: IndicadoresFinancieros): RenglonResumen[]
           }),
     },
   ];
+}
+
+/**
+ * Renglón «Cartera vencida» al día de hoy: vencido entre saldo por cobrar, sano
+ * hasta el 20 %. Sin saldo no hay qué medir. No entra en `reporteEjecutivo`: la
+ * cartera no sale de las pólizas.
+ */
+export function renglonCarteraVencida(
+  kpis: Pick<KpisCartera, "saldo" | "vencido">,
+): RenglonResumen {
+  const vencida = fraccionVencida(kpis);
+  const base = { clave: "carteraVencida", etiqueta: "Cartera vencida" } as const;
+  if (vencida === undefined) {
+    return {
+      ...base,
+      valor: "—",
+      tono: "neutro",
+      estado: "Sin datos",
+      texto: "Sin saldo por cobrar no hay cartera que medir.",
+    };
+  }
+  return {
+    ...base,
+    valor: formatPorcentaje(vencida),
+    ...(vencida > CARTERA_VENCIDA_ALTA
+      ? {
+          tono: "ambar",
+          estado: "Alta",
+          texto: "Más del 20% del saldo por cobrar ya venció. Al día de hoy.",
+        }
+      : {
+          tono: "verde",
+          estado: "Sana",
+          texto: "Hasta el 20% del saldo por cobrar está vencido. Al día de hoy.",
+        }),
+  };
 }
 
 /**
@@ -237,7 +294,7 @@ export function reporteEjecutivo(
       ingresosAcumulados: resultadosAcumulados.ingresos,
     },
     indicadores,
-    resumen: resumenEjecutivo(indicadores),
+    resumen: resumenEjecutivo(indicadores, cobroMedible(saldos)),
     liquidez,
     historial,
     recomendaciones: recomendaciones(indicadores, resultadosDelMes.utilidad),

@@ -2,10 +2,19 @@
 
 import { Toaster as SonnerToaster, type ToasterProps } from "sonner";
 
+/**
+ * Avisos abajo a la izquierda: las acciones del ERP se alinean a la derecha
+ * (pie del panel de detalle, pie de los diálogos y de los formularios), y el
+ * aviso de una acción no debe tapar la siguiente que aparece en ese mismo pie.
+ * Quedan fuera de la navegación: el borde izquierdo se corre lo que mide el riel
+ * (más el panel, si está visible), y nada fuera del cascarón o bajo 1024 px;
+ * bajo 600 px sonner usa todo el ancho.
+ */
 function Toaster(props: ToasterProps) {
   return (
     <SonnerToaster
-      position="bottom-right"
+      position="bottom-left"
+      offset={{ left: "calc(var(--ancho-navegacion) + 1rem)", bottom: "1rem" }}
       gap={8}
       toastOptions={{
         unstyled: true,

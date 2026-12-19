@@ -25,33 +25,16 @@ import { useLista, useMutacion } from "@/nucleo/datos/hooks";
 import { hoy } from "@/nucleo/fechas";
 import { formatMoneda } from "@/nucleo/formato";
 
+import { bancosParaCuenta, nombreDeBanco } from "../dominio/bancos";
 import { ETIQUETA_METODO_PAGO, METODOS_PAGO } from "../dominio/cuentas";
-import type { CuentaBancaria, CuentaBase, MetodoPago, Pago } from "../dominio/tipos";
+import type { CuentaBase, MetodoPago, Pago } from "../dominio/tipos";
 import { repoCuentasBancarias } from "../datos/repositorios";
 import { registrarPago } from "../datos/servicios";
 import { esquemaPago, opcional, pagoVacio, type PagoFormulario } from "./esquemas";
 
+export { bancosParaCuenta, nombreDeBanco };
+
 const SIN_BANCO = "ninguna";
-
-/** "BBVA · Operación Monterrey · 4821" */
-export function nombreDeBanco(
-  banco: Pick<CuentaBancaria, "banco" | "alias" | "terminacion">,
-): string {
-  return `${banco.banco} · ${banco.alias} · ${banco.terminacion}`;
-}
-
-/** Bancos donde puede caer el pago: activos, de la sucursal y la moneda de la cuenta (decisión 11). */
-export function bancosParaCuenta(
-  bancos: readonly CuentaBancaria[],
-  cuenta: Pick<CuentaBase, "sucursalId" | "moneda">,
-): CuentaBancaria[] {
-  return bancos.filter(
-    (banco) =>
-      banco.activa &&
-      banco.sucursalId === cuenta.sucursalId &&
-      banco.moneda === cuenta.moneda,
-  );
-}
 
 /**
  * Registrar un cobro o un pago: propone el saldo, valida contra él y solo

@@ -9,6 +9,7 @@ import {
   importePorRecibir,
   ivaDeSubtotal,
   pendientePorRecibir,
+  totalRecibidoDeOrden,
   totalesDeOrden,
   transicionRequisicion,
   validarRecepcion,
@@ -134,5 +135,24 @@ describe("transiciones de requisición", () => {
     expect(() => transicionRequisicion("ORDENADA", "ORDENAR")).toThrow(
       "No se puede generar la orden de una requisición ordenada.",
     );
+  });
+});
+
+describe("totalRecibidoDeOrden", () => {
+  it("suma lo recibido por su costo más el IVA proporcional de la orden", () => {
+    const orden = { partidas: [partida("p1", 10, 100, 6)], iva: 160 };
+    expect(totalRecibidoDeOrden(orden)).toBe(696);
+    expect(totalesDeOrden(orden).total).toBe(1_160);
+  });
+
+  it("sin nada recibido da cero", () => {
+    expect(totalRecibidoDeOrden({ partidas: [partida("p1", 10, 100)], iva: 160 })).toBe(
+      0,
+    );
+  });
+
+  it("con subtotal pedido en cero el IVA es cero", () => {
+    expect(totalRecibidoDeOrden({ partidas: [partida("p1", 0, 100)], iva: 160 })).toBe(0);
+    expect(totalRecibidoDeOrden({ partidas: [partida("p1", 4, 0, 4)], iva: 16 })).toBe(0);
   });
 });

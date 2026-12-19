@@ -64,6 +64,11 @@ export function liquidezDe(saldos: SaldosIndicadores): Liquidez {
   };
 }
 
+/** Hay cobro que medir solo con saldo de clientes positivo: con cero o negativo, los días no significan nada. */
+export function cobroMedible(saldos: Pick<SaldosIndicadores, "clientes">): boolean {
+  return saldos.clientes > 0;
+}
+
 export interface IndicadoresFinancieros {
   /** Del mes: utilidad de operación / ingresos de operación. */
   margenOperativo: number;
@@ -74,6 +79,7 @@ export interface IndicadoresFinancieros {
   capitalDeTrabajo: number;
   /** De 12 meses: ingresos / clientes. */
   rotacionCuentasPorCobrar: number;
+  /** Cero sin saldo de clientes positivo: no hay cobro que medir (ver `cobroMedible`). */
   diasCuentasPorCobrar: number;
   /** De 12 meses: costos / inventario. */
   rotacionInventarios: number;
@@ -111,7 +117,9 @@ export function indicadoresFinancieros(
     margenNeto: margenNetoDe(resultadosDelMes),
     ...liquidezDe(saldos),
     rotacionCuentasPorCobrar,
-    diasCuentasPorCobrar: dividir(DIAS_DEL_ANIO, rotacionCuentasPorCobrar),
+    diasCuentasPorCobrar: cobroMedible(saldos)
+      ? dividir(DIAS_DEL_ANIO, rotacionCuentasPorCobrar)
+      : 0,
     rotacionInventarios,
     diasInventario: dividir(DIAS_DEL_ANIO, rotacionInventarios),
     razonEndeudamiento: dividir(pasivoTotal, activoTotal),

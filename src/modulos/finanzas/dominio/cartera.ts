@@ -6,6 +6,7 @@ import type {
   CuentaBase,
   CuentaPorCobrar,
   CuentaPorPagar,
+  Pago,
   RangoAntiguedad,
 } from "./tipos";
 
@@ -89,6 +90,13 @@ export interface KpisCartera {
   fueraDeMoneda: number;
 }
 
+/** Vencido entre saldo; `undefined` sin saldo, para no dividir entre cero. */
+export function fraccionVencida(
+  kpis: Pick<KpisCartera, "saldo" | "vencido">,
+): number | undefined {
+  return kpis.saldo > 0 ? kpis.vencido / kpis.saldo : undefined;
+}
+
 /** Días hacia adelante que cuentan como "por vencer". */
 export const DIAS_POR_VENCER = 7;
 
@@ -148,4 +156,66 @@ export function deudores(
     .sort(
       (a, b) => b.saldoVencido - a.saldoVencido || a.terceroId.localeCompare(b.terceroId),
     );
+}
+
+/** Ids de las cuentas en pesos y no canceladas: las únicas que llegan a los libros. */
+function idsEnPesos(cuentas: readonly CuentaBase[]): Set<string> {
+  return new Set(
+    cuentas
+      .filter((cuenta) => !cuenta.cancelada && cuenta.moneda === "MXN")
+      .map((cuenta) => cuenta.id),
+  );
+}
+
+/**
+ * Saldo de la cartera de la sucursal al cierre de `fecha`: de las cuentas en
+ * MXN no canceladas emitidas hasta ese día, el total menos sus pagos con fecha
+ * hasta ese día. Sirve para cobrar y para pagar (es lo que llevan 1201 y 2101).
+ */
+export function saldoCarteraAlDia(
+  cuentas: readonly CuentaBase[],
+  pagos: readonly Pago[],
+  sucursalId: string,
+  fecha: FechaISO,
+): number {
+  const emitidas = cuentas.filter(
+    (cuenta) => cuenta.sucursalId === sucursalId && cuenta.fechaEmision <= fecha,
+  );
+  const ids = idsEnPesos(emitidas);
+  const pagado = pagos
+    .filter((pago) => ids.has(pago.cuentaId) && pago.fecha <= fecha)
+    .map((pago) => pago.monto);
+  const total = emitidas
+    .filter((cuenta) => ids.has(cuenta.id))
+    .map((cuenta) => cuenta.total);
+  return redondearCentavos(sumar(total) - sumar(pagado));
+}
+
+/**
+ * Efectivo neto de la sucursal al cierre de `fecha`: cobros menos pagos sin
+ * cuenta bancaria, de cuentas en MXN no canceladas. Es el mismo criterio con
+ * que las pólizas automáticas mandan un cobro o un pago a caja.
+ */
+export function efectivoNetoAlDia(
+  cuentasPorCobrar: readonly CuentaPorCobrar[],
+  cuentasPorPagar: readonly CuentaPorPagar[],
+  pagos: readonly Pago[],
+  sucursalId: string,
+  fecha: FechaISO,
+): number {
+  const porCobrar = idsEnPesos(cuentasPorCobrar);
+  const porPagar = idsEnPesos(cuentasPorPagar);
+  const enEfectivo = pagos.filter(
+    (pago) =>
+      pago.sucursalId === sucursalId &&
+      pago.cuentaBancariaId === undefined &&
+      pago.fecha <= fecha,
+  );
+  const cobros = enEfectivo
+    .filter((pago) => pago.tipo === "COBRO" && porCobrar.has(pago.cuentaId))
+    .map((pago) => pago.monto);
+  const pagados = enEfectivo
+    .filter((pago) => pago.tipo === "PAGO" && porPagar.has(pago.cuentaId))
+    .map((pago) => pago.monto);
+  return redondearCentavos(sumar(cobros) - sumar(pagados));
 }

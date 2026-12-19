@@ -1,15 +1,27 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { repoClientes } from "@/modulos/catalogos";
+import { repoClientes, type Cliente } from "@/modulos/catalogos";
 import {
+  TIPO_EXCEPCION_DE_CREDITO,
   crearCuentaPorCobrar,
   registrarPago,
   repoCuentasPorCobrar,
+  repoLineasDeCredito,
 } from "@/modulos/finanzas";
+import {
+  autorizacionVigente,
+  repoAutorizaciones,
+  resolverPaso,
+} from "@/nucleo/autorizaciones";
 import { TASA_IVA } from "@/nucleo/dinero";
-import { configurarContextoDatos, contextoDatos } from "@/nucleo/datos/contexto";
+import {
+  conContextoDatos,
+  configurarContextoDatos,
+  contextoDatos,
+} from "@/nucleo/datos/contexto";
 import { prepararDatosDePrueba } from "@/nucleo/datos/pruebas";
 import { siguienteFolio } from "@/nucleo/folios";
+import { storeConfiguracion } from "@/nucleo/modulos/configuracion";
 
 import { totalesDeDocumento } from "../dominio/documentos";
 import type { PartidaVenta, Pedido } from "../dominio/tipos";
@@ -22,11 +34,13 @@ import {
   repoProspectos,
   repoSolicitudes,
 } from "./repositorios";
+import { repoAvisos } from "./repositorios-comercial";
 import {
   MENSAJE_COTIZACION_SIN_CLIENTE,
   MENSAJE_SUCURSAL_DEL_PEDIDO,
   aceptarCotizacion,
   cancelarFactura,
+  cancelarPedido,
   cotizarSolicitud,
   crearPedido,
   crearPedidoDeCotizacion,
@@ -326,3 +340,221 @@ function cambiarSucursalActiva(sucursalActivaId: string | null): void {
   const contexto = { ...contextoDatos(), sucursalActivaId };
   configurarContextoDatos(() => contexto);
 }
+
+describe("candado de crédito", () => {
+  const solucionesOriginales = storeConfiguracion.getState().solucionesActivas;
+  const conCredito = () =>
+    storeConfiguracion.setState({
+      solucionesActivas: [
+        ...solucionesOriginales.filter((id) => id !== "credito-y-estado-de-cuenta"),
+        "credito-y-estado-de-cuenta",
+      ],
+    });
+  const sinCredito = () =>
+    storeConfiguracion.setState({
+      solucionesActivas: solucionesOriginales.filter(
+        (id) => id !== "credito-y-estado-de-cuenta",
+      ),
+    });
+  afterEach(() =>
+    storeConfiguracion.setState({ solucionesActivas: solucionesOriginales }),
+  );
+
+  /** Cliente a 30 días con 40 000 usados de una línea de 50 000. */
+  async function clienteConLinea(): Promise<Cliente> {
+    const cliente = await repoClientes.crear({
+      nombre: "Obras del Candado",
+      rfc: "OCA200101AB1",
+      tipoPersona: "MORAL",
+      diasCredito: 30,
+      activo: true,
+    });
+    await crearCuentaPorCobrar({
+      clienteId: cliente.id,
+      folio: "CAND-1",
+      descripcion: "Saldo previo",
+      fechaEmision: HOY,
+      subtotal: 40_000,
+      iva: 0,
+      origen: "MANUAL",
+    });
+    await repoLineasDeCredito.crear({
+      clienteId: cliente.id,
+      limite: 50_000,
+      plazoDias: 30,
+      estado: "ACTIVA",
+      vigenteDesde: HOY,
+    });
+    return cliente;
+  }
+
+  const pedidoDe = (clienteId: string) =>
+    crearPedido({
+      clienteId,
+      vendedorId: "usr-010",
+      fecha: HOY,
+      partidas: [
+        {
+          descripcion: "Varilla corrugada",
+          cantidad: 1,
+          unidad: "PZA",
+          precioUnitario: 20_000,
+          descuento: 0,
+        },
+      ],
+      tasaIva: 0,
+    });
+
+  async function excepcionDe(clienteId: string) {
+    const excepcion = autorizacionVigente(
+      TIPO_EXCEPCION_DE_CREDITO,
+      clienteId,
+      await repoAutorizaciones.listarTodas(),
+    );
+    if (!excepcion) throw new Error("El candado debió pedir la excepción");
+    return excepcion;
+  }
+
+  it("un pedido que rebasa la línea pide la excepción y no se crea; autorizada, pasa", async () => {
+    conCredito();
+    const cliente = await clienteConLinea();
+    const antes = (await repoPedidos.listarTodas()).length;
+    await expect(pedidoDe(cliente.id)).rejects.toThrow(/AUT-2026-\d{4}/);
+    expect(await repoPedidos.listarTodas()).toHaveLength(antes);
+    const excepcion = await excepcionDe(cliente.id);
+    expect(excepcion).toMatchObject({ estado: "PENDIENTE", importe: 10_000 });
+    await expect(pedidoDe(cliente.id)).rejects.toThrow("Ya hay una excepción pendiente");
+
+    await repoAutorizaciones.actualizar(excepcion.id, {
+      estado: "AUTORIZADA",
+      pasos: excepcion.pasos.map((paso) => ({
+        ...paso,
+        decision: "AUTORIZAR" as const,
+        resueltoPor: "usr-003",
+        resueltoEn: `${HOY}T11:00:00`,
+      })),
+    });
+    expect((await pedidoDe(cliente.id)).total).toBe(20_000);
+  });
+
+  it("Finanzas autoriza la excepción en la bandeja y el pedido pasa; vencida a los 8 días, no", async () => {
+    conCredito();
+    const cliente = await clienteConLinea();
+    await expect(pedidoDe(cliente.id)).rejects.toThrow("Se pidió la autorización");
+    const excepcion = await excepcionDe(cliente.id);
+    await conContextoDatos({ usuarioId: "usr-003" }, () =>
+      resolverPaso(excepcion.id, "AUTORIZAR"),
+    );
+    expect((await pedidoDe(cliente.id)).total).toBe(20_000);
+
+    const otro = await repoClientes.crear({
+      nombre: "Obras de Hace Ocho Días",
+      rfc: "OHO200101AB1",
+      tipoPersona: "MORAL",
+      diasCredito: 30,
+      activo: true,
+    });
+    await crearCuentaPorCobrar({
+      clienteId: otro.id,
+      folio: "CAND-2",
+      descripcion: "Saldo previo",
+      fechaEmision: HOY,
+      subtotal: 40_000,
+      iva: 0,
+      origen: "MANUAL",
+    });
+    await repoLineasDeCredito.crear({
+      clienteId: otro.id,
+      limite: 50_000,
+      plazoDias: 30,
+      estado: "ACTIVA",
+      vigenteDesde: HOY,
+    });
+    await expect(pedidoDe(otro.id)).rejects.toThrow("Se pidió la autorización");
+    const vieja = await excepcionDe(otro.id);
+    await conContextoDatos(
+      { usuarioId: "usr-003", hoy: "2026-11-29", ahora: "2026-11-29T10:00:00" },
+      () => resolverPaso(vieja.id, "AUTORIZAR"),
+    );
+    await expect(pedidoDe(otro.id)).rejects.toThrow("Se pidió la autorización");
+  });
+
+  it("con la solución apagada, sin línea o de contado, el pedido pasa", async () => {
+    sinCredito();
+    const cliente = await clienteConLinea();
+    expect((await pedidoDe(cliente.id)).estado).toBe("ABIERTO");
+    conCredito();
+    const sinLinea = await repoClientes.crear({
+      nombre: "Cliente sin línea",
+      rfc: "CSL200101AB1",
+      tipoPersona: "MORAL",
+      diasCredito: 30,
+      activo: true,
+    });
+    expect((await pedidoDe(sinLinea.id)).estado).toBe("ABIERTO");
+    await repoClientes.actualizar(cliente.id, { diasCredito: 0 });
+    expect((await pedidoDe(cliente.id)).estado).toBe("ABIERTO");
+  });
+
+  it("emitirFactura aplica el mismo candado", async () => {
+    sinCredito();
+    const cliente = await clienteConLinea();
+    const pedido = await pedidoDe(cliente.id);
+    conCredito();
+    await expect(emitirFactura(pedido.id)).rejects.toThrow("rebasa la línea de crédito");
+    expect((await repoPedidos.obtener(pedido.id))?.estado).toBe("ABIERTO");
+  });
+});
+
+describe("avisos de pedidos", () => {
+  const solucionesOriginales = storeConfiguracion.getState().solucionesActivas;
+  const fijar = (avisos: boolean, ventas: boolean) =>
+    storeConfiguracion.setState({
+      solucionesActivas: [
+        ...solucionesOriginales.filter(
+          (id) => id !== "avisos-por-whatsapp" && id !== "ventas-y-crm",
+        ),
+        ...(avisos ? (["avisos-por-whatsapp"] as const) : []),
+        ...(ventas ? (["ventas-y-crm"] as const) : []),
+      ],
+    });
+  afterEach(() =>
+    storeConfiguracion.setState({ solucionesActivas: solucionesOriginales }),
+  );
+
+  async function avisosDe(pedidoId: string) {
+    return (await repoAvisos.listarTodas()).filter((a) => a.origen.id === pedidoId);
+  }
+
+  it("crear, facturar y cancelar dejan su borrador con el folio", async () => {
+    fijar(true, true);
+    const facturado = await pedidoNuevo();
+    expect(await avisosDe(facturado.id)).toMatchObject([
+      { evento: "PEDIDO_CREADO", estado: "BORRADOR", origen: { folio: facturado.folio } },
+    ]);
+    const { factura } = await emitirFactura(facturado.id);
+    const deFactura = (await avisosDe(facturado.id)).find(
+      (a) => a.evento === "PEDIDO_FACTURADO",
+    );
+    expect(deFactura?.cuerpo).toContain(factura.folio);
+    const cancelado = await pedidoNuevo();
+    await cancelarPedido(cancelado.id);
+    expect((await avisosDe(cancelado.id)).map((a) => a.evento)).toEqual([
+      "PEDIDO_CREADO",
+      "PEDIDO_CANCELADO",
+    ]);
+  });
+
+  it("con avisos-por-whatsapp o ventas-y-crm apagada no hay aviso y el pedido se guarda igual", async () => {
+    for (const [avisos, ventas] of [
+      [false, true],
+      [true, false],
+    ] as const) {
+      fijar(avisos, ventas);
+      const pedido = await pedidoNuevo();
+      expect((await repoPedidos.obtener(pedido.id))?.estado).toBe("ABIERTO");
+      await emitirFactura(pedido.id);
+      expect(await avisosDe(pedido.id)).toEqual([]);
+    }
+  });
+});

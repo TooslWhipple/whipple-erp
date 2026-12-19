@@ -61,3 +61,21 @@ describe("esquemaCotizacion", () => {
     );
   });
 });
+
+describe("cotizacionVacia", () => {
+  it("con un cliente de partida trae su clienteId y destinatario «cliente»", () => {
+    const formulario = cotizacionVacia(HOY, "usr-010", "cli-0007");
+    expect(formulario.clienteId).toBe("cli-0007");
+    expect(formulario.destinatario).toBe("cliente");
+  });
+
+  it("sin cliente de partida trae lo de siempre", () => {
+    expect(cotizacionVacia(HOY, "usr-010")).toEqual({
+      ...cotizacionVacia(HOY, "usr-010", undefined),
+      clienteId: "",
+      destinatario: "cliente",
+      prospectoId: "",
+    });
+    expect(cotizacionVacia(HOY, "usr-010").clienteId).toBe("");
+  });
+});

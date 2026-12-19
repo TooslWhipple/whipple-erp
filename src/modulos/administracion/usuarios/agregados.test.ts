@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 
+import { semillaRoles, semillaUsuarios } from "@/nucleo/sesion/semilla";
 import type { Rol, Sucursal, Usuario } from "@/nucleo/sesion/tipos";
 
 import {
+  IDS_ROLES_LIGADOS_A_UNA_ENTIDAD,
   correoEnUso,
   filtrarUsuarios,
   puedeActivarse,
   puedeCambiarRol,
   puedeDesactivarse,
+  rolesSeleccionables,
   type ContextoUsuarios,
 } from "./agregados";
 
 const MOMENTO = "2026-12-07T08:00:00";
+const HOY = "2026-12-07";
 
 function rol(id: string, deSistema: boolean): Rol {
   return {
@@ -185,5 +189,40 @@ describe("filtrarUsuarios", () => {
     expect(filtrarUsuarios(usuarios, { estado: "inactivos" }).map((u) => u.id)).toEqual([
       "u-2",
     ]);
+  });
+});
+
+describe("rolesSeleccionables", () => {
+  const roles = semillaRoles(HOY);
+
+  it("en el alta no ofrece el rol contratista, el proveedor, el cliente del portal, el inversionista ni el paciente", () => {
+    const ids = rolesSeleccionables(roles).map((r) => r.id);
+    expect(ids).not.toContain("rol-contratista");
+    expect(ids).not.toContain("rol-proveedor");
+    expect(ids).not.toContain("rol-cliente-portal");
+    expect(ids).not.toContain("rol-inversionista");
+    expect(ids).not.toContain("rol-paciente");
+    expect(ids).toHaveLength(roles.length - 5);
+  });
+
+  it("al editar conserva el rol que el usuario ya tiene", () => {
+    const ids = rolesSeleccionables(roles, "rol-proveedor").map((r) => r.id);
+    expect(ids).toContain("rol-proveedor");
+    expect(ids).not.toContain("rol-contratista");
+  });
+
+  it("cubre exactamente los roles de la semilla cuyos usuarios tienen proveedor, cliente, inversionista o paciente ligado", () => {
+    const conEntidad = new Set(
+      semillaUsuarios(HOY)
+        .filter(
+          (u) =>
+            u.proveedorId !== undefined ||
+            u.clienteId !== undefined ||
+            u.inversionistaId !== undefined ||
+            u.pacienteId !== undefined,
+        )
+        .map((u) => u.rolId),
+    );
+    expect([...conEntidad].sort()).toEqual([...IDS_ROLES_LIGADOS_A_UNA_ENTIDAD].sort());
   });
 });

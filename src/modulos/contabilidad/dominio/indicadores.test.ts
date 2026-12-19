@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { EstadoDeResultados, SaldosIndicadores } from "./estados";
 import {
   SIN_RECOMENDACIONES,
+  cobroMedible,
   indicadoresFinancieros,
   liquidezDe,
   margenNetoDe,
@@ -76,6 +77,15 @@ describe("indicadoresFinancieros", () => {
     expect(indicadores.coberturaIntereses).toBeCloseTo((1_800 - 300 + 200) / 200);
     expect(indicadores.roe).toBeCloseTo(0.36);
     expect(indicadores.roa).toBeCloseTo(1_800 / 8_000);
+  });
+
+  it("sin saldo de clientes positivo no mide los días de cobro: da cero y no es medible", () => {
+    for (const clientes of [0, -50]) {
+      const sinCobro = indicadoresFinancieros(delMes, de12, { ...saldos, clientes });
+      expect(sinCobro.diasCuentasPorCobrar).toBe(0);
+      expect(cobroMedible({ clientes })).toBe(false);
+    }
+    expect(cobroMedible({ clientes: 100 })).toBe(true);
   });
 
   it("calcula liquidez y endeudamiento con los saldos", () => {

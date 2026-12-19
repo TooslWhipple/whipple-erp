@@ -44,6 +44,12 @@ async function obtenerAlmacen(id: string): Promise<Almacen> {
   return almacen;
 }
 
+function exigirSucursalActiva(): void {
+  if (contextoDatos().sucursalActivaId === null) {
+    throw new ErrorDeNegocio(MENSAJE_SIN_SUCURSAL);
+  }
+}
+
 function exigirActivo(almacen: Almacen): void {
   if (!almacen.activo) {
     throw new ErrorDeNegocio(
@@ -131,21 +137,45 @@ export interface EntradaInventario {
   proyectoId?: string;
 }
 
+function exigirReferencia(referencia: string, mensaje: string): string {
+  const limpia = textoOpcional(referencia);
+  if (!limpia) {
+    throw new ErrorDeNegocio(mensaje);
+  }
+  return limpia;
+}
+
+/** Almacén activo, producto inventariable, cantidad y costo de una entrada ya validados. */
+async function validarEntradaDeAlmacen(
+  almacenId: string,
+  productoId: string,
+  cantidadRecibida: number,
+  costoUnitario: number,
+): Promise<{ almacen: Almacen; cantidad: number }> {
+  const almacen = await obtenerAlmacen(almacenId);
+  exigirActivo(almacen);
+  await obtenerInventariable(productoId);
+  const cantidad = validarCantidad(cantidadRecibida);
+  if (!Number.isFinite(costoUnitario) || costoUnitario < 0) {
+    throw new ErrorDeNegocio("El costo unitario no puede ser negativo.");
+  }
+  return { almacen, cantidad };
+}
+
 /** Entrada de mercancía al costo dado, con la fecha de hoy y la sucursal del almacén. */
 export async function registrarEntrada(
   entrada: EntradaInventario,
 ): Promise<MovimientoInventario> {
-  const almacen = await obtenerAlmacen(entrada.almacenId);
-  exigirActivo(almacen);
-  await obtenerInventariable(entrada.productoId);
-  const cantidad = validarCantidad(entrada.cantidad);
-  if (!Number.isFinite(entrada.costoUnitario) || entrada.costoUnitario < 0) {
-    throw new ErrorDeNegocio("El costo unitario no puede ser negativo.");
-  }
-  const referencia = textoOpcional(entrada.referencia);
-  if (!referencia) {
-    throw new ErrorDeNegocio("Escribe la referencia de la entrada.");
-  }
+  const { almacen, cantidad } = await validarEntradaDeAlmacen(
+    entrada.almacenId,
+    entrada.productoId,
+    entrada.cantidad,
+    entrada.costoUnitario,
+  );
+  const referencia = exigirReferencia(
+    entrada.referencia,
+    "Escribe la referencia de la entrada.",
+  );
   return crearMovimiento(almacen, {
     tipo: "ENTRADA",
     origen: entrada.origen,
@@ -168,13 +198,28 @@ export interface SalidaInventario {
   motivo?: string;
 }
 
+/** Almacén, cantidad y existencia de una salida ya validada: no se saca más de lo que hay. */
+async function validarSalidaDeAlmacen(
+  almacenId: string,
+  productoId: string,
+  cantidadPedida: number,
+): Promise<{ almacen: Almacen; cantidad: number; costoUnitario: number }> {
+  const almacen = await obtenerAlmacen(almacenId);
+  await obtenerInventariable(productoId);
+  const cantidad = validarCantidad(cantidadPedida);
+  const existencia = validarSalida(
+    await movimientosDe(almacen.id),
+    productoId,
+    almacen.id,
+    cantidad,
+  );
+  return { almacen, cantidad, costoUnitario: existencia.costoPromedio };
+}
+
 /** Salida al costo promedio vigente; no se saca más de lo que hay. */
 export async function registrarSalida(
   salida: SalidaInventario,
 ): Promise<MovimientoInventario> {
-  const almacen = await obtenerAlmacen(salida.almacenId);
-  await obtenerInventariable(salida.productoId);
-  const cantidad = validarCantidad(salida.cantidad);
   if (
     salida.proyectoId !== undefined &&
     !(await repoProyectos.obtener(salida.proyectoId))
@@ -183,21 +228,57 @@ export async function registrarSalida(
       "No se encontró el proyecto. Puede que sea de otra sucursal.",
     );
   }
-  const existencia = validarSalida(
-    await movimientosDe(almacen.id),
+  const { almacen, cantidad, costoUnitario } = await validarSalidaDeAlmacen(
+    salida.almacenId,
     salida.productoId,
-    almacen.id,
-    cantidad,
+    salida.cantidad,
   );
   return crearMovimiento(almacen, {
     tipo: "SALIDA",
     origen: "MANUAL",
     productoId: salida.productoId,
     cantidad,
-    costoUnitario: existencia.costoPromedio,
+    costoUnitario,
     referencia: await referenciaO("SAL", salida.referencia),
     motivo: textoOpcional(salida.motivo),
     proyectoId: salida.proyectoId,
+  });
+}
+
+/** Mercancía que sale del almacén de mostrador al facturar una venta (decisión 3 del sub-plan 14). */
+export interface SalidaDeVenta {
+  productoId: string;
+  almacenId: string;
+  cantidad: number;
+  /** Va en `MovimientoInventario.origenId`. */
+  facturaId: string;
+  referencia: string;
+}
+
+/**
+ * Salida por venta al costo promedio vigente: origen `VENTA` y el id de la
+ * factura en `origenId`. Valida como `registrarSalida`, sin proyecto.
+ */
+export async function registrarSalidaDeVenta(
+  salida: SalidaDeVenta,
+): Promise<MovimientoInventario> {
+  const referencia = exigirReferencia(
+    salida.referencia,
+    "Escribe la referencia de la venta.",
+  );
+  const { almacen, cantidad, costoUnitario } = await validarSalidaDeAlmacen(
+    salida.almacenId,
+    salida.productoId,
+    salida.cantidad,
+  );
+  return crearMovimiento(almacen, {
+    tipo: "SALIDA",
+    origen: "VENTA",
+    origenId: salida.facturaId,
+    productoId: salida.productoId,
+    cantidad,
+    costoUnitario,
+    referencia,
   });
 }
 
@@ -267,9 +348,7 @@ export interface TraspasoInventario {
 export async function traspasar(
   traspaso: TraspasoInventario,
 ): Promise<{ salida: MovimientoInventario; entrada: MovimientoInventario }> {
-  if (contextoDatos().sucursalActivaId === null) {
-    throw new ErrorDeNegocio(MENSAJE_SIN_SUCURSAL);
-  }
+  exigirSucursalActiva();
   if (traspaso.almacenOrigenId === traspaso.almacenDestinoId) {
     throw new ErrorDeNegocio("Elige un almacén de destino distinto al de origen.");
   }
@@ -318,6 +397,104 @@ export async function traspasar(
     await repoMovimientosInventario.eliminar(salida.id);
     throw error;
   }
+}
+
+/** Envío de mercancía a un almacén de otra sucursal: la salida del primer tiempo del traspaso. */
+export interface EnvioEntreSucursales {
+  productoId: string;
+  almacenOrigenId: string;
+  almacenDestinoId: string;
+  cantidad: number;
+  referencia: string;
+}
+
+/** Recepción del envío en el destino, al costo con que salió del origen. */
+export interface RecepcionEntreSucursales extends EnvioEntreSucursales {
+  costoUnitario: number;
+}
+
+/** Un almacén de cualquier sucursal (para validar la otra punta de un traspaso entre sucursales). */
+async function almacenDeLaEmpresa(id: string, mensaje: string): Promise<Almacen> {
+  const almacen = (await repoAlmacenes.listarTodas()).find((a) => a.id === id);
+  if (!almacen) {
+    throw new ErrorDeNegocio(mensaje);
+  }
+  return almacen;
+}
+
+/**
+ * Primer tiempo de un traspaso entre sucursales (decisión 16 del sub-plan 14):
+ * la salida de origen `TRASPASO` del almacén de la sucursal activa, al costo
+ * promedio vigente, con el destino en `almacenContraparteId`. La entrada la
+ * registra quien recibe, con `registrarRecepcionEntreSucursales`.
+ */
+export async function registrarEnvioEntreSucursales(
+  envio: EnvioEntreSucursales,
+): Promise<MovimientoInventario> {
+  exigirSucursalActiva();
+  const referencia = exigirReferencia(
+    envio.referencia,
+    "Escribe la referencia del envío.",
+  );
+  const origen = await obtenerAlmacen(envio.almacenOrigenId);
+  const destino = await almacenDeLaEmpresa(
+    envio.almacenDestinoId,
+    "No se encontró el almacén de destino.",
+  );
+  if (destino.sucursalId === origen.sucursalId) {
+    throw new ErrorDeNegocio(
+      "El destino es de la misma sucursal: usa Traspasos entre almacenes.",
+    );
+  }
+  exigirActivo(destino);
+  const { cantidad, costoUnitario } = await validarSalidaDeAlmacen(
+    origen.id,
+    envio.productoId,
+    envio.cantidad,
+  );
+  return crearMovimiento(origen, {
+    tipo: "SALIDA",
+    origen: "TRASPASO",
+    productoId: envio.productoId,
+    cantidad,
+    costoUnitario,
+    referencia,
+    almacenContraparteId: destino.id,
+  });
+}
+
+/**
+ * Segundo tiempo de un traspaso entre sucursales: la entrada de origen
+ * `TRASPASO` en el almacén de la sucursal activa, al costo con que salió y con
+ * la misma referencia que el envío.
+ */
+export async function registrarRecepcionEntreSucursales(
+  recepcion: RecepcionEntreSucursales,
+): Promise<MovimientoInventario> {
+  exigirSucursalActiva();
+  const referencia = exigirReferencia(
+    recepcion.referencia,
+    "Escribe la referencia del envío.",
+  );
+  const { almacen: destino, cantidad } = await validarEntradaDeAlmacen(
+    recepcion.almacenDestinoId,
+    recepcion.productoId,
+    recepcion.cantidad,
+    recepcion.costoUnitario,
+  );
+  const origen = await almacenDeLaEmpresa(
+    recepcion.almacenOrigenId,
+    "No se encontró el almacén de origen.",
+  );
+  return crearMovimiento(destino, {
+    tipo: "ENTRADA",
+    origen: "TRASPASO",
+    productoId: recepcion.productoId,
+    cantidad,
+    costoUnitario: recepcion.costoUnitario,
+    referencia,
+    almacenContraparteId: origen.id,
+  });
 }
 
 /* ------------------------------------------------------------------ almacenes */

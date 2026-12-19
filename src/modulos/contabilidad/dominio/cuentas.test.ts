@@ -34,7 +34,7 @@ function cuenta(
 
 const EFECTIVO = cuenta("c-efectivo", "1100");
 const BANCOS = cuenta("c-bancos", CUENTAS_DE_SISTEMA.BANCOS, { padreId: "c-efectivo" });
-const CAJA = cuenta("c-caja", "1101", { padreId: "c-efectivo" });
+const CAJA = cuenta("c-caja", "1103", { padreId: "c-efectivo" });
 const CAJA_CHICA = cuenta("c-caja-chica", "1105", { padreId: "c-efectivo" });
 const PASIVO = cuenta("c-pasivo", "2100", {
   tipo: "PASIVO",
@@ -91,6 +91,7 @@ describe("esAfectable", () => {
 describe("esCuentaDeSistema y puedeDesactivarse", () => {
   it("reconoce las cuentas de sistema por su código", () => {
     expect(esCuentaDeSistema(BANCOS)).toBe(true);
+    expect(esCuentaDeSistema({ codigo: CUENTAS_DE_SISTEMA.CAJA })).toBe(true);
     expect(esCuentaDeSistema(CAJA)).toBe(false);
   });
 
@@ -132,8 +133,8 @@ describe("erroresDeCuenta", () => {
 
   it("rechaza un código repetido o no numérico", () => {
     expect(
-      erroresDeCuenta(propuesta(CAJA_CHICA, { codigo: "1101" }), CATALOGO, POLIZAS),
-    ).toContain("Ya hay una cuenta con el código 1101.");
+      erroresDeCuenta(propuesta(CAJA_CHICA, { codigo: "1103" }), CATALOGO, POLIZAS),
+    ).toContain("Ya hay una cuenta con el código 1103.");
     expect(
       erroresDeCuenta(propuesta(CAJA_CHICA, { codigo: "11A" }), CATALOGO, POLIZAS)[0],
     ).toMatch(/solo números/);

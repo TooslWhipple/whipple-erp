@@ -30,10 +30,13 @@ export {
   importePorRecibir,
   ivaDeSubtotal,
   pendientePorRecibir,
+  totalRecibidoDeOrden,
   totalesDeOrden,
   transicionRequisicion,
   validarRecepcion,
 } from "./dominio/compras";
+
+export { enTransitoPorProducto } from "./dominio/transito";
 
 export {
   repoOrdenesCompra,
@@ -66,3 +69,46 @@ export {
   semillaRecepciones,
   semillaRequisiciones,
 } from "./datos/semillas";
+
+/*
+ * Abasto en compras (sub-plan 10b del catálogo 88): lo que consumen el portal
+ * de proveedores (10c) y el recorrido de demo (10d). Las pantallas y los
+ * servicios de costeo, etiquetas, llegadas y planeación no salen de aquí.
+ */
+
+export {
+  ETAPAS_DE_PEDIDO,
+  ETIQUETA_ETAPA_PEDIDO,
+  TONO_ETAPA_PEDIDO,
+  etapaEfectiva,
+  etiquetaDeEtapa,
+  pedidoAbierto,
+  piezasEnBackorder,
+  retrasoEnDias,
+  seguimientoDe,
+  type AvisoDePedido,
+  type BackorderDePedidos,
+  type DatosDeSeguimiento,
+  type EtapaDePedido,
+  type EventoDePedido,
+  type FuenteDeAviso,
+  type SeguimientoDePedido,
+} from "./dominio/pedidos";
+
+export {
+  TOLERANCIA_DE_MERMA,
+  TONO_NIVEL_SCORE,
+  nivelDeScore,
+  type ClaseDeProveedor,
+  type NivelDeScore,
+  type ScorecardDeProveedor,
+} from "./dominio/scorecard";
+
+export { repoSeguimientosDePedido } from "./datos/repositorios-abasto";
+
+/** Para semillas de otros módulos que ligan órdenes por su etapa (sub-plan 15). */
+export { semillaSeguimientos } from "./datos/semillas-pedidos";
+
+export { registrarAvisoDePedido } from "./datos/servicios-pedidos";
+
+export { scorecardsDeProveedores } from "./datos/scorecard-datos";

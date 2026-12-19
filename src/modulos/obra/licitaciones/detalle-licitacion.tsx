@@ -148,7 +148,11 @@ export function DetalleLicitacion({
                 ? "positivo"
                 : "neutro"
           }
-          subtexto={contraBase?.texto ?? "sin propuestas cerradas"}
+          subtexto={
+            resumen.rondaReferencia === undefined
+              ? (contraBase?.texto ?? "sin propuestas cerradas")
+              : `Ronda ${resumen.rondaReferencia} · ${contraBase?.texto ?? "sin base"}`
+          }
         />
         <KpiCard
           etiqueta="Respuesta"

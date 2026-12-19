@@ -1,3 +1,4 @@
+import type { IdSolucion } from "@/nucleo/modulos/soluciones";
 import type { IdModulo } from "@/nucleo/modulos/tipos";
 import { puede } from "@/nucleo/sesion/permisos";
 import type { Rol } from "@/nucleo/sesion/tipos";
@@ -8,6 +9,7 @@ import {
   reporteComprasPorProveedor,
   reporteExistenciasValorizadas,
   reporteFlujoMensual,
+  reporteOcupacionSemanalPlazas,
   reportePagarPorProveedor,
   reportePedidosSinFacturar,
   reporteResultadoPorProyecto,
@@ -27,6 +29,7 @@ export const GRUPOS_REPORTE: readonly { id: GrupoReporte; etiqueta: string }[] =
   { id: "ventas", etiqueta: "Ventas" },
   { id: "compras", etiqueta: "Compras" },
   { id: "inventario", etiqueta: "Inventario" },
+  { id: "inmuebles", etiqueta: "Inmobiliario" },
 ];
 
 /**
@@ -104,6 +107,7 @@ export const REPORTES: readonly DefinicionReporte[] = [
     id: "ventas-por-vendedor",
     grupo: "ventas",
     modulos: ["ventas"],
+    solucion: "ventas-y-crm",
     permiso: "ventas.vendedores.ver-equipo",
     origen: { ruta: "/ventas/vendedores", pantalla: "Vendedores y metas" },
     titulo: "Ventas por vendedor",
@@ -116,6 +120,7 @@ export const REPORTES: readonly DefinicionReporte[] = [
     id: "ventas-por-cliente",
     grupo: "ventas",
     modulos: ["ventas"],
+    solucion: "ventas-y-crm",
     permiso: "ventas.vendedores.ver-equipo",
     origen: { ruta: "/ventas/vendedores", pantalla: "Vendedores y metas" },
     titulo: "Ventas por cliente",
@@ -128,6 +133,7 @@ export const REPORTES: readonly DefinicionReporte[] = [
     id: "pedidos-sin-facturar",
     grupo: "ventas",
     modulos: ["ventas"],
+    solucion: "ventas-y-crm",
     permiso: "ventas.pedidos.ver",
     origen: { ruta: "/ventas/pedidos", pantalla: "Pedidos" },
     titulo: "Pedidos sin facturar",
@@ -161,16 +167,51 @@ export const REPORTES: readonly DefinicionReporte[] = [
     necesita: ["movimientos", "productos", "almacenes"],
     calcular: (datos) => reporteExistenciasValorizadas(datos),
   },
+  {
+    id: "ocupacion-semanal-plazas",
+    grupo: "inmuebles",
+    modulos: ["inmuebles"],
+    solucion: "erp-de-plazas",
+    permiso: "inmuebles.tablero-de-plaza.ver",
+    origen: { ruta: "/inmuebles/tablero-de-plaza", pantalla: "Tablero de plaza" },
+    titulo: "Ocupación semanal de plazas",
+    descripcion:
+      "Ocupación, vacantes y contratos por vencer de cada plaza en operación, a hoy.",
+    usaPeriodo: false,
+    necesita: ["plazas", "locales", "contratosDeRenta"],
+    calcular: (datos) => reporteOcupacionSemanalPlazas(datos),
+  },
 ];
 
-/** Reportes que se listan: con sus módulos encendidos y el permiso de su pantalla. */
+/**
+ * Si el reporte se puede calcular con lo que está prendido: sus módulos
+ * encendidos y, con `soluciones`, la solución que declare (los de ventas,
+ * `ventas-y-crm`). No mira el rol: lo usan también los reportes programados.
+ */
+export function reporteDisponible(
+  reporte: Pick<DefinicionReporte, "modulos" | "solucion">,
+  activos: readonly IdModulo[],
+  soluciones?: readonly IdSolucion[],
+): boolean {
+  return (
+    reporte.modulos.every((modulo) => activos.includes(modulo)) &&
+    (soluciones === undefined ||
+      reporte.solucion === undefined ||
+      soluciones.includes(reporte.solucion))
+  );
+}
+
+/**
+ * Reportes que se listan: disponibles con lo que está prendido y con el
+ * permiso de su pantalla. Sin `soluciones` se comporta como antes.
+ */
 export function reportesVisibles(
   activos: readonly IdModulo[],
   rol: Pick<Rol, "permisos"> | undefined,
+  soluciones?: readonly IdSolucion[],
 ): DefinicionReporte[] {
   return REPORTES.filter(
     (reporte) =>
-      reporte.modulos.every((modulo) => activos.includes(modulo)) &&
-      puede(rol, reporte.permiso),
+      reporteDisponible(reporte, activos, soluciones) && puede(rol, reporte.permiso),
   );
 }

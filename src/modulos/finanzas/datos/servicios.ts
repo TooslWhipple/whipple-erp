@@ -10,6 +10,7 @@ import { redondearCentavos } from "@/nucleo/dinero";
 import { formatFecha, formatMoneda } from "@/nucleo/formato";
 import { ErrorDeNegocio, type FechaISO, type Moneda } from "@/nucleo/tipos";
 
+import { diaCerrado, esCobroDeAsesor } from "../dominio/cierres";
 import {
   ETIQUETA_ORIGEN_CUENTA,
   aplicarPago,
@@ -43,6 +44,7 @@ import {
   repoPagos,
   repoSeguimientos,
 } from "./repositorios";
+import { repoCierresDiarios } from "./repositorios-cierres";
 
 const MENSAJE_SIN_SUCURSAL = "Selecciona una sucursal para operar.";
 const MENSAJE_CUENTA_NO_ENCONTRADA =
@@ -385,6 +387,23 @@ export interface EntradaPago {
   notas?: string;
 }
 
+/**
+ * Candado del cierre diario (sub-plan 07, decisión 16): un cobro de un asesor
+ * cuyo día ya cerró no se registra ni se anula. Nunca aplica al sistema.
+ */
+async function validarDiaAbierto(
+  tipo: Pago["tipo"],
+  asesorId: string,
+  fecha: FechaISO,
+): Promise<void> {
+  if (!esCobroDeAsesor({ tipo, registradoPor: asesorId })) return;
+  if (diaCerrado(await repoCierresDiarios.listarTodas(), asesorId, fecha)) {
+    throw new ErrorDeNegocio(
+      `El día ${formatFecha(fecha)} de este asesor ya está cerrado; reabre el cierre.`,
+    );
+  }
+}
+
 function repoDePago(
   tipo: Pago["tipo"],
 ): Repositorio<CuentaPorCobrar> | Repositorio<CuentaPorPagar> {
@@ -408,6 +427,7 @@ export async function registrarPago(entrada: EntradaPago): Promise<Pago> {
   if (entrada.fecha > contextoDatos().hoy) {
     throw new ErrorDeNegocio("La fecha del pago no puede ser futura.");
   }
+  await validarDiaAbierto(entrada.tipo, contextoDatos().usuarioId, entrada.fecha);
 
   if (entrada.cuentaBancariaId !== undefined) {
     const banco = (await repoCuentasBancarias.listarTodas()).find(
@@ -485,6 +505,7 @@ export async function anularPago(pagoId: string): Promise<void> {
   if (movimiento?.conciliado) {
     throw new ErrorDeNegocio(MENSAJE_MOVIMIENTO_CONCILIADO);
   }
+  await validarDiaAbierto(pago.tipo, pago.registradoPor, pago.fecha);
   const repo = repoDePago(pago.tipo);
   const cuenta = await obtenerCuenta<CuentaBase>(repo, pago.cuentaId);
   const importes = revertirPago(cuenta, pago.monto);

@@ -2,6 +2,7 @@ import { crearRepositorio, type Repositorio } from "@/nucleo/datos/repositorio";
 
 import type { Categoria, Cliente, Producto, Proveedor } from "../dominio/tipos";
 import {
+  clientePublicoEnGeneral,
   semillaCategorias,
   semillaClientes,
   semillaProductos,
@@ -14,7 +15,7 @@ export const repoClientes: Repositorio<Cliente> = crearRepositorio<Cliente>({
   coleccion: "catalogos.clientes",
   etiqueta: "Clientes",
   prefijoId: "cli",
-  semilla: semillaClientes,
+  semilla: (hoy) => [...semillaClientes(hoy), clientePublicoEnGeneral(hoy)],
   describir: (cliente) => `${cliente.nombre} (${cliente.rfc})`,
 });
 

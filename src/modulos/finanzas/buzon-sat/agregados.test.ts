@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { semillaFacturasSat } from "../datos/semillas";
 import {
+  avisoDeRegistro,
   conteoPorEstadoFactura,
   filtrarFacturas,
   kpisBuzon,
@@ -36,5 +37,38 @@ describe("agregados del buzón", () => {
       expect(todas).toHaveLength(conteo.TODAS);
       expect(todas.every((f, i) => i === 0 || todas[i - 1].fecha >= f.fecha)).toBe(true);
     }
+  });
+});
+
+describe("avisoDeRegistro", () => {
+  it("con póliza dice el folio y manda a Pólizas por confirmar", () => {
+    const aviso = avisoDeRegistro(
+      true,
+      { folio: "R-2026-0007" },
+      { tipo: "SUGERIDA", folio: "D-2026-0042" },
+    );
+    expect(aviso).toContain("cuenta por pagar R-2026-0007");
+    expect(aviso).toContain("Póliza sugerida D-2026-0042");
+    expect(aviso).toContain("Pólizas por confirmar");
+  });
+
+  it("sin póliza no la menciona", () => {
+    const aviso = avisoDeRegistro(
+      false,
+      { folio: "A-2026-0001" },
+      { tipo: "SIN_POLIZA" },
+    );
+    expect(aviso).toBe("Factura registrada como cuenta por cobrar A-2026-0001.");
+    expect(aviso).not.toContain("Póliza");
+  });
+
+  it("con error al sugerir dice que la factura quedó registrada y la póliza no", () => {
+    const aviso = avisoDeRegistro(
+      true,
+      { folio: "R-2026-0007" },
+      { tipo: "ERROR", motivo: "Falta una cuenta de sistema." },
+    );
+    expect(aviso).toContain("Factura registrada");
+    expect(aviso).toContain("La póliza no se pudo sugerir");
   });
 });

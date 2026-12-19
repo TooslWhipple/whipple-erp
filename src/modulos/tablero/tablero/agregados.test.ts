@@ -197,6 +197,18 @@ describe("seccionesDelTablero", () => {
     expect(motivoSinSecciones(rol)).toBe("permisos");
   });
 
+  it("con Ventas activo solo por Avisos por WhatsApp no hay sección de Ventas", () => {
+    const rol = { permisos: PERMISOS_DIRECTOR };
+    const soloAvisos = seccionesDelTablero(TODOS, rol, ["avisos-por-whatsapp"]);
+    expect(soloAvisos.ventas).toBe(false);
+    const conVentas = seccionesDelTablero(TODOS, rol, [
+      "avisos-por-whatsapp",
+      "ventas-y-crm",
+    ]);
+    expect(conVentas).toEqual(seccionesDelTablero(TODOS, rol));
+    expect(conVentas.ventas).toBe(true);
+  });
+
   it("si faltan secciones por módulos apagados, el vacío habla de módulos", () => {
     const rol = { permisos: PERMISOS_DIRECTOR };
     const esenciales: IdModulo[] = ["tablero", "catalogos", "administracion"];

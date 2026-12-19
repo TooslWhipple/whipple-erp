@@ -10,6 +10,7 @@ import {
   DataTable,
   EmptyState,
   EstadoError,
+  InsigniaDemostracion,
   KpiCard,
   KpiRow,
   PageHeader,
@@ -268,11 +269,14 @@ export function PantallaSolicitudes() {
       <PageHeader
         titulo="Solicitudes de cliente"
         conteo={conteo.TODAS}
-        descripcion="Peticiones de cotización que llegan del portal de clientes. Conexión de demostración."
+        descripcion="Peticiones de cotización que llegan del portal de clientes."
         acciones={
-          <SoloConPermiso permiso="ventas.solicitudes.cotizar">
-            {botonSimular}
-          </SoloConPermiso>
+          <>
+            <InsigniaDemostracion />
+            <SoloConPermiso permiso="ventas.solicitudes.cotizar">
+              {botonSimular}
+            </SoloConPermiso>
+          </>
         }
       />
 

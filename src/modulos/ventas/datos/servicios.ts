@@ -2,22 +2,22 @@ import { repoClientes, rfcEnUso, type Cliente } from "@/modulos/catalogos";
 import {
   cancelarCuenta,
   crearCuentaPorCobrar,
+  exigirCreditoDeVenta,
   repoCuentasPorCobrar,
   type CuentaPorCobrar,
 } from "@/modulos/finanzas";
 import { registrarEvento } from "@/nucleo/auditoria/bitacora";
 import { contextoDatos } from "@/nucleo/datos/contexto";
-import { sumarDias } from "@/nucleo/fechas";
+import { anioDe, sumarDias } from "@/nucleo/fechas";
 import { siguienteFolio } from "@/nucleo/folios";
 import { formatMoneda } from "@/nucleo/formato";
-import { crearPrng } from "@/nucleo/prng";
+import { crearPrng, semillaDeTexto } from "@/nucleo/prng";
 import { esRfcValido, normalizarRfc, tipoPersonaDeRfc } from "@/nucleo/rfc";
 import { ErrorDeNegocio, type FechaISO, type Moneda } from "@/nucleo/tipos";
 
 import {
   TASAS_IVA_DOCUMENTO,
   cuentasPorFactura,
-  semillaDeTexto,
   subtotalNeto,
   totalesDeDocumento,
   transicionValidaCotizacion,
@@ -25,7 +25,6 @@ import {
   uuidDeFactura,
 } from "../dominio/documentos";
 import { ETIQUETA_ETAPA, prospectoActivo } from "../dominio/prospectos";
-import { anioDe } from "../dominio/reportes";
 import { solicitudVencida } from "../dominio/solicitudes";
 import type {
   ActividadProspecto,
@@ -52,6 +51,9 @@ import {
   repoSolicitudes,
 } from "./repositorios";
 import { modelosAlAzar, partidasDeSolicitud } from "./semillas";
+import { exigirAprobacionDeCotizacion } from "./servicios-aprobacion";
+import { proponerAvisoDePedido } from "./servicios-comercial";
+import { acumularPuntosDeFactura } from "./servicios-puntos";
 
 /** Días de crédito de un cliente creado al ganar un prospecto. */
 export const DIAS_CREDITO_POR_OMISION = 30;
@@ -370,7 +372,9 @@ async function cambiarEstadoCotizacion(
   return actualizada;
 }
 
-export function enviarCotizacion(id: string): Promise<Cotizacion> {
+/** Envía un borrador; una cotización del cotizador exige antes su aprobación (decisión 5 del 13). */
+export async function enviarCotizacion(id: string): Promise<Cotizacion> {
+  await exigirAprobacionDeCotizacion(id);
   return cambiarEstadoCotizacion(id, "ENVIADA");
 }
 
@@ -430,12 +434,13 @@ async function nuevoPedido(
   if (totales.total <= 0) {
     throw new ErrorDeNegocio("El total del pedido debe ser mayor que cero.");
   }
+  await exigirCreditoDeVenta({ clienteId: entrada.clienteId, total: totales.total });
   const folio = siguienteFolio(
     "PED",
     (await repoPedidos.listarTodas()).map((p) => p.folio),
     anioDe(entrada.fecha),
   );
-  return repoPedidos.crear(
+  const pedido = await repoPedidos.crear(
     sinIndefinidos({
       ...entrada,
       referenciaCliente: entrada.referenciaCliente?.trim() || undefined,
@@ -445,6 +450,8 @@ async function nuevoPedido(
       estado: "ABIERTO" as const,
     }),
   );
+  await proponerAvisoDePedido("PEDIDO_CREADO", pedido);
+  return pedido;
 }
 
 /** Pedido directo, con folio de la serie PED. */
@@ -499,6 +506,7 @@ export async function cancelarPedido(id: string): Promise<Pedido> {
     entidadId: id,
     descripcion: `Pedido ${pedido.folio} cancelado`,
   });
+  await proponerAvisoDePedido("PEDIDO_CANCELADO", actualizado);
   return actualizado;
 }
 
@@ -529,6 +537,7 @@ export async function emitirFactura(
   if (sucursalActivaId !== pedido.sucursalId) {
     throw new ErrorDeNegocio(MENSAJE_SUCURSAL_DEL_PEDIDO);
   }
+  await exigirCreditoDeVenta({ clienteId: pedido.clienteId, total: pedido.total });
   const folio = await siguienteFolioDeFactura(anioDe(hoy));
   const uuid = uuidDeFactura(crearPrng(semillaDeTexto(folio)));
   const factura = await repoFacturasVenta.crear({
@@ -567,7 +576,10 @@ export async function emitirFactura(
     await repoFacturasVenta.eliminar(factura.id);
     throw error;
   }
-  await repoPedidos.actualizar(pedido.id, { estado: "FACTURADO", facturaId: factura.id });
+  const facturado = await repoPedidos.actualizar(pedido.id, {
+    estado: "FACTURADO",
+    facturaId: factura.id,
+  });
   await registrarEvento({
     accion: "ESTADO",
     coleccion: repoFacturasVenta.coleccion,
@@ -575,6 +587,9 @@ export async function emitirFactura(
     entidadId: factura.id,
     descripcion: `Factura ${folio} emitida por ${formatMoneda(factura.total)}`,
   });
+  await proponerAvisoDePedido("PEDIDO_FACTURADO", facturado, factura);
+  // Programa de puntos (sub-plan 13): quien factura aquí no vuelve a acumular la venta.
+  await acumularPuntosDeFactura(factura);
   return { factura, cuenta };
 }
 

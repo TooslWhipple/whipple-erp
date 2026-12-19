@@ -27,15 +27,23 @@ function rutaCubre(base: string, ruta: string): boolean {
   return ruta === base || ruta.startsWith(`${base}/`);
 }
 
+/** La ruta sin parámetros (`?…`) ni ancla (`#…`): lo que se compara con los manifiestos. */
+function sinParametros(ruta: string): string {
+  const corte = ruta.search(/[?#]/);
+  return corte === -1 ? ruta : ruta.slice(0, corte);
+}
+
 /**
  * La pantalla dueña de una ruta, por el prefijo más largo: `/ventas/cotizaciones/abc`
- * pertenece a Cotizaciones. `undefined` si ningún manifiesto la posee.
+ * pertenece a Cotizaciones. Ignora `?…` y `#…`: `/finanzas/cuentas-por-cobrar?id=x`
+ * pertenece a Cuentas por cobrar. `undefined` si ningún manifiesto la posee.
  */
 export function resolverRuta(
   ruta: string,
   modulos: readonly ManifiestoModulo[],
 ): RutaResuelta | undefined {
-  const limpia = ruta.length > 1 ? ruta.replace(/\/+$/, "") : ruta;
+  const sinQuery = sinParametros(ruta);
+  const limpia = sinQuery.length > 1 ? sinQuery.replace(/\/+$/, "") : sinQuery;
   let mejor: RutaResuelta | undefined;
   for (const modulo of modulos) {
     for (const item of modulo.navegacion) {

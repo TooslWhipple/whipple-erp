@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { antiguedadSaldos, deudores, kpisCartera } from "./cartera";
-import type { CuentaPorCobrar } from "./tipos";
+import {
+  antiguedadSaldos,
+  deudores,
+  efectivoNetoAlDia,
+  fraccionVencida,
+  kpisCartera,
+  saldoCarteraAlDia,
+} from "./cartera";
+import type { CuentaPorCobrar, CuentaPorPagar, Pago } from "./tipos";
 
 const HOY = "2026-12-07";
 
@@ -28,6 +35,53 @@ function cuenta(cambios: Partial<CuentaPorCobrar>): CuentaPorCobrar {
     cancelada: false,
     origen: "MANUAL",
     clienteId: "cli-0001",
+    ...cambios,
+  };
+}
+
+function porPagar(cambios: Partial<CuentaPorPagar>): CuentaPorPagar {
+  consecutivo += 1;
+  const total = cambios.total ?? 1000;
+  return {
+    id: `cxp-${consecutivo}`,
+    creadoEn: "2026-10-01T09:00:00",
+    actualizadoEn: "2026-10-01T09:00:00",
+    sucursalId: "suc-001",
+    folio: `P-2026-${consecutivo}`,
+    descripcion: "Prueba",
+    fechaEmision: "2026-10-01",
+    subtotal: total,
+    iva: 0,
+    total,
+    pagado: 0,
+    saldo: total,
+    moneda: "MXN",
+    cancelada: false,
+    origen: "MANUAL",
+    proveedorId: "prov-0001",
+    ...cambios,
+  };
+}
+
+function pago(
+  cuentaId: string,
+  monto: number,
+  fecha: string,
+  cambios: Partial<Pago> = {},
+): Pago {
+  consecutivo += 1;
+  return {
+    id: `pag-${consecutivo}`,
+    creadoEn: `${fecha}T12:00:00`,
+    actualizadoEn: `${fecha}T12:00:00`,
+    sucursalId: "suc-001",
+    tipo: "COBRO",
+    cuentaId,
+    monto,
+    fecha,
+    metodo: "TRANSFERENCIA",
+    cuentaBancariaId: "cb-1",
+    registradoPor: "usr-001",
     ...cambios,
   };
 }
@@ -105,5 +159,73 @@ describe("deudores", () => {
       { terceroId: "cli-B", saldoVencido: 900, diasDeAtraso: 1 },
       { terceroId: "cli-A", saldoVencido: 250, diasDeAtraso: 30 },
     ]);
+  });
+});
+
+describe("saldoCarteraAlDia", () => {
+  it("resta a lo emitido hasta la fecha los pagos hasta la fecha, solo en pesos, vigente y de la sucursal", () => {
+    const vieja = cuenta({ total: 1000, fechaEmision: "2026-11-10" });
+    const nueva = cuenta({ total: 400, fechaEmision: "2026-12-03" });
+    const cancelada = cuenta({
+      total: 9000,
+      fechaEmision: "2026-11-01",
+      cancelada: true,
+    });
+    const dolares = cuenta({ total: 7000, fechaEmision: "2026-11-01", moneda: "USD" });
+    const otra = cuenta({
+      total: 5000,
+      fechaEmision: "2026-11-01",
+      sucursalId: "suc-002",
+    });
+    const cuentas = [vieja, nueva, cancelada, dolares, otra];
+    const pagos = [
+      pago(vieja.id, 300, "2026-11-20"),
+      pago(vieja.id, 200, "2026-12-02"),
+      pago(nueva.id, 400, "2026-12-05"),
+      pago(dolares.id, 50, "2026-11-20"),
+    ];
+    expect(saldoCarteraAlDia(cuentas, pagos, "suc-001", "2026-11-30")).toBe(700);
+    expect(saldoCarteraAlDia(cuentas, pagos, "suc-001", "2026-12-07")).toBe(500);
+    expect(saldoCarteraAlDia(cuentas, pagos, "suc-002", "2026-12-07")).toBe(5000);
+    expect(saldoCarteraAlDia(cuentas, pagos, "suc-003", "2026-12-07")).toBe(0);
+  });
+});
+
+describe("efectivoNetoAlDia", () => {
+  it("son los cobros menos los pagos sin cuenta bancaria hasta la fecha, de cuentas vigentes en pesos", () => {
+    const cobrar = cuenta({ total: 1000 });
+    const enDolares = cuenta({ total: 1000, moneda: "USD" });
+    const pagar = porPagar({ total: 800 });
+    const cancelada = porPagar({ total: 800, cancelada: true });
+    const efectivo = { metodo: "EFECTIVO" as const, cuentaBancariaId: undefined };
+    const pagos = [
+      pago(cobrar.id, 600, "2026-11-15", efectivo),
+      pago(cobrar.id, 100, "2026-11-16"),
+      pago(cobrar.id, 50, "2026-12-02", efectivo),
+      pago(enDolares.id, 70, "2026-11-15", efectivo),
+      pago(pagar.id, 250, "2026-11-20", { ...efectivo, tipo: "PAGO" }),
+      pago(cancelada.id, 30, "2026-11-20", { ...efectivo, tipo: "PAGO" }),
+      pago(cobrar.id, 40, "2026-11-15", { ...efectivo, sucursalId: "suc-002" }),
+    ];
+    const neto = (fecha: string, sucursalId = "suc-001") =>
+      efectivoNetoAlDia(
+        [cobrar, enDolares],
+        [pagar, cancelada],
+        pagos,
+        sucursalId,
+        fecha,
+      );
+    expect(neto("2026-11-30")).toBe(350);
+    expect(neto("2026-12-07")).toBe(400);
+    expect(neto("2026-12-07", "suc-002")).toBe(40);
+    expect(neto("2026-10-31")).toBe(0);
+  });
+});
+
+describe("fraccionVencida", () => {
+  it("es vencido entre saldo, o undefined sin saldo", () => {
+    expect(fraccionVencida({ saldo: 0, vencido: 0 })).toBeUndefined();
+    expect(fraccionVencida({ saldo: 200, vencido: 20 })).toBeCloseTo(0.1);
+    expect(fraccionVencida({ saldo: 200, vencido: 50 })).toBeCloseTo(0.25);
   });
 });

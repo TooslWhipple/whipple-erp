@@ -207,8 +207,12 @@ export interface SemillaObra {
   cronograma: ActividadCronograma[];
 }
 
-function idDe(prefijo: string, n: number): string {
-  return `${prefijo}-${String(n).padStart(4, "0")}`;
+/**
+ * Id de semilla del elemento en la posición `indice` (desde cero): el primero
+ * es `<prefijo>-0001`. Única fuente para todas las semillas del módulo.
+ */
+export function idDe(prefijo: string, indice: number): string {
+  return `${prefijo}-${String(indice + 1).padStart(4, "0")}`;
 }
 
 function momento(fecha: FechaISO): MomentoISO {
@@ -358,7 +362,7 @@ function sembrarObra(ctx: Contexto, plan: PlanObra, proyecto: Proyecto): void {
     const alta = sumarDias(inicioPlan, -10);
     const contrato: ContratoObra = {
       ...base,
-      id: idDe("co", resultado.contratos.length + 1),
+      id: idDe("co", resultado.contratos.length),
       folio: siguienteFolioObra(
         "CO",
         proyecto.clave,
@@ -410,7 +414,7 @@ function sembrarObra(ctx: Contexto, plan: PlanObra, proyecto: Proyecto): void {
       const firmadoEn = menor(sumarDias(semana, 7), hoy);
       const fila: CorteSemanal = {
         ...base,
-        id: idDe("cor", resultado.cortes.length + 1),
+        id: idDe("cor", resultado.cortes.length),
         contratoObraId: contrato.id,
         semana,
         volumenes,
@@ -510,7 +514,7 @@ function sembrarObra(ctx: Contexto, plan: PlanObra, proyecto: Proyecto): void {
       const registrada: EstimacionObra = {
         ...datos,
         ...base,
-        id: idDe("est", resultado.estimaciones.length + estimacionesObra.length + 1),
+        id: idDe("est", resultado.estimaciones.length + estimacionesObra.length),
         creadoEn: momento(registro),
         actualizadoEn: momento(resolucion),
       };
@@ -559,7 +563,7 @@ function sembrarCronograma(
     >,
   ) => {
     const fila: ActividadCronograma = {
-      id: idDe("act", resultado.cronograma.length + 1),
+      id: idDe("act", resultado.cronograma.length),
       sucursalId: proyecto.sucursalId,
       proyectoId: proyecto.id,
       creadoEn: momento(proyecto.fechaInicio),
@@ -614,9 +618,14 @@ function sembrarCronograma(
     });
   }
 
+  // La entrega cierra después de la última obra y no antes de la fecha de fin del
+  // proyecto: en una obra en curso, el cronograma no puede entregar antes de su cierre.
   const finObra = contratos.reduce((m, c) => mayor(m, c.finPlan), inicioObra);
-  const inicioEntrega = sumarDias(finObra, 3);
-  const finEntrega = sumarDias(finObra, 17);
+  const finEntrega =
+    proyecto.estado !== "TERMINADO" && proyecto.fechaFinEstimada
+      ? mayor(sumarDias(finObra, 17), proyecto.fechaFinEstimada)
+      : sumarDias(finObra, 17);
+  const inicioEntrega = sumarDias(finEntrega, -14);
   actividad({
     fase: "ENTREGA",
     titulo: "Entrega al cliente",
@@ -694,7 +703,7 @@ function sembrarLicitacionAdjudicada(
   const monto = montoContrato(contrato);
   const adjudicadaEn = sumarDias(contrato.inicioPlan, -14);
   const licitacion: Licitacion = {
-    id: idDe("lic", resultado.licitaciones.length + 1),
+    id: idDe("lic", resultado.licitaciones.length),
     sucursalId: proyecto.sucursalId,
     folio: siguienteFolioObra(
       "LIC",
@@ -807,7 +816,7 @@ function sembrarLicitacionEnCurso(
 
   const alta = sumarDias(hoy, -20);
   resultado.licitaciones.push({
-    id: idDe("lic", resultado.licitaciones.length + 1),
+    id: idDe("lic", resultado.licitaciones.length),
     sucursalId: proyecto.sucursalId,
     folio: siguienteFolioObra(
       "LIC",

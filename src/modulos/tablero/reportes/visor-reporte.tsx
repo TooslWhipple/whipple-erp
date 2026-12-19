@@ -25,7 +25,6 @@ import { RAIZ_CONSULTAS } from "@/nucleo/datos/hooks";
 import { redondearCentavos } from "@/nucleo/dinero";
 import {
   formatFecha,
-  formatMoneda,
   formatMonedaCompacta,
   formatNumero,
   formatPorcentaje,
@@ -33,6 +32,7 @@ import {
 import type { FechaISO } from "@/nucleo/tipos";
 
 import { OPCIONES_PERIODO, periodoDeOpcion, type OpcionPeriodo } from "./calculos";
+import { textoDeValor, type TipoNumerico } from "./formato";
 import type {
   ColumnaReporte,
   DefinicionReporte,
@@ -46,19 +46,11 @@ const ALTO_GRAFICA = 280;
 /** Alto de cada barra de una gráfica horizontal, para que los nombres no se encimen. */
 const ALTO_POR_BARRA = 36;
 
-type TipoNumerico = Exclude<TipoValor, "texto">;
-
 const FORMATO_EJE: Readonly<Record<TipoNumerico, (n: number) => string>> = {
   moneda: formatMonedaCompacta,
   numero: formatNumero,
   porcentaje: (n) => formatPorcentaje(n, 0),
 };
-
-function formatoIndicador(valor: number, tipo: TipoNumerico): string {
-  if (tipo === "moneda") return formatMoneda(valor);
-  if (tipo === "porcentaje") return formatPorcentaje(valor);
-  return formatNumero(valor);
-}
 
 /** Encabezado del CSV: las unidades van en el nombre de la columna. */
 function etiquetaCsv(columna: ColumnaReporte): string {
@@ -252,7 +244,7 @@ export function VisorReporte({
                   <KpiCard
                     key={indicador.etiqueta}
                     etiqueta={indicador.etiqueta}
-                    valor={formatoIndicador(indicador.valor, indicador.tipo)}
+                    valor={textoDeValor(indicador.valor, indicador.tipo)}
                   />
                 ))
               : [0, 1, 2].map((i) => <KpiCard key={i} etiqueta="" valor="" cargando />)}

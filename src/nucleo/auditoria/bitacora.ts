@@ -25,3 +25,10 @@ export const repoBitacora: Repositorio<EventoBitacora> = crearRepositorio<Evento
 export async function registrarEvento(evento: NuevoEvento): Promise<void> {
   escribirEvento(evento);
 }
+
+/** Datos de un evento de configuración (soluciones, paquetes, datos de la demo) para `registrarEvento`. */
+export const EVENTO_CONFIGURACION = {
+  accion: "CONFIGURACION",
+  coleccion: "nucleo.configuracion",
+  etiqueta: "Configuración",
+} as const;

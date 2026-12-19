@@ -20,21 +20,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useMutacion } from "@/nucleo/datos/hooks";
-import { formatMesAnio, formatNumero } from "@/nucleo/formato";
+import { repoCuentasPorCobrar, repoCuentasPorPagar } from "@/modulos/finanzas";
+import { useConsulta, useLista, useMutacion } from "@/nucleo/datos/hooks";
+import { hoy } from "@/nucleo/fechas";
+import { formatCantidad, formatMesAnio } from "@/nucleo/formato";
+import { useSolucionActiva } from "@/nucleo/modulos/configuracion";
 import { useSesion } from "@/nucleo/sesion/use-sesion";
 
+import { repoPolizas } from "../datos/repositorios";
 import { generarPolizasDelMes } from "../datos/servicios";
+import { sugerirPolizasDeCfdi } from "../datos/servicios-automaticas";
+import { cfdiPorSugerirDelMes } from "../por-confirmar/agregados";
 import type { OperacionesSinPoliza } from "./agregados";
-
-function plural(cantidad: number, singular: string, varias: string): string {
-  return `${formatNumero(cantidad)} ${cantidad === 1 ? singular : varias}`;
-}
 
 /**
  * "Generar pólizas del mes": el mes se elige entre los generables
  * (`esMesGenerable`); dice cuántas operaciones hay sin póliza y cuántas
- * quedan fuera por estar en dólares, y avisa cuántas creó.
+ * quedan fuera por estar en dólares, y avisa cuántas creó. Con la
+ * contabilidad automática prendida, antes sugiere los CFDI como borradores
+ * (sub-plan 09 del catálogo 88): ninguno se aplica sin confirmar, y no se
+ * cuentan como operaciones sin póliza.
  */
 export function DialogoGenerar({
   abierto,
@@ -50,22 +55,49 @@ export function DialogoGenerar({
   operacionesDe: (mes: string) => OperacionesSinPoliza;
 }) {
   const { sucursalActivaId } = useSesion();
+  const automatica = useSolucionActiva("contabilidad-automatica");
+  const cuentasPorCobrar = useLista(repoCuentasPorCobrar);
+  const cuentasPorPagar = useLista(repoCuentasPorPagar);
+  const polizasTodas = useConsulta([repoPolizas.coleccion, "todas"], () =>
+    repoPolizas.listarTodas(),
+  );
   const [elegido, setElegido] = useState<string | null>(null);
   const mes = elegido !== null && meses.includes(elegido) ? elegido : (meses[0] ?? null);
-  const operaciones = mes ? operacionesDe(mes) : null;
+  const cfdiPorSugerir =
+    automatica && mes
+      ? cfdiPorSugerirDelMes(
+          cuentasPorCobrar.datos,
+          cuentasPorPagar.datos,
+          polizasTodas.datos ?? [],
+          mes,
+          hoy(),
+        )
+      : 0;
+  const delMes = mes ? operacionesDe(mes) : null;
+  const operaciones = delMes && {
+    ...delMes,
+    cantidad: Math.max(0, delMes.cantidad - cfdiPorSugerir),
+  };
 
   const generar = useMutacion({
-    ejecutar: (mesElegido: string) => generarPolizasDelMes(mesElegido),
+    ejecutar: async (mesElegido: string) => {
+      const sugeridas = automatica ? (await sugerirPolizasDeCfdi()).length : 0;
+      return { ...(await generarPolizasDelMes(mesElegido)), sugeridas };
+    },
     exito: (salida) => {
       const creadas =
         salida.creadas === 0
           ? "No se creó ninguna póliza"
-          : `Se ${salida.creadas === 1 ? "creó" : "crearon"} ${plural(salida.creadas, "póliza", "pólizas")}`;
+          : `Se ${salida.creadas === 1 ? "creó" : "crearon"} ${formatCantidad(salida.creadas, "póliza", "pólizas")}`;
       const fuera =
         salida.fueraPorMoneda > 0
-          ? `; ${plural(salida.fueraPorMoneda, "operación quedó fuera", "operaciones quedaron fuera")} por estar en dólares`
+          ? `; ${formatCantidad(salida.fueraPorMoneda, "operación quedó fuera", "operaciones quedaron fuera")} por estar en dólares`
           : "";
-      return `${creadas}${fuera}.`;
+      const porConfirmar =
+        salida.sugeridas > 0
+          ? ` ${formatCantidad(salida.sugeridas, "CFDI quedó", "CFDI quedaron")} por confirmar en Pólizas por confirmar.`
+          : "";
+      return `${creadas}${fuera}.${porConfirmar}`;
     },
   });
 
@@ -127,11 +159,22 @@ export function DialogoGenerar({
                 <p className="text-texto">
                   {operaciones.cantidad === 0
                     ? "No hay operaciones sin póliza en este mes."
-                    : `${plural(operaciones.cantidad, "operación", "operaciones")} sin póliza.`}
+                    : `${formatCantidad(operaciones.cantidad, "operación", "operaciones")} sin póliza.`}
                 </p>
+                {cfdiPorSugerir > 0 ? (
+                  <p className="mt-1 text-texto-secundario">
+                    Además,{" "}
+                    {formatCantidad(cfdiPorSugerir, "CFDI pasará", "CFDI pasarán")} a
+                    Pólizas por confirmar como borrador.
+                  </p>
+                ) : null}
                 {operaciones.fueraPorMoneda > 0 ? (
                   <p className="mt-1 text-texto-secundario">
-                    {plural(operaciones.fueraPorMoneda, "queda fuera", "quedan fuera")}{" "}
+                    {formatCantidad(
+                      operaciones.fueraPorMoneda,
+                      "queda fuera",
+                      "quedan fuera",
+                    )}{" "}
                     por estar en dólares: el catálogo es en pesos.
                   </p>
                 ) : null}

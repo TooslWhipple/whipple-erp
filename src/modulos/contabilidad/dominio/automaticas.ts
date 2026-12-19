@@ -86,10 +86,102 @@ function movimientos(
     .filter((movimiento) => movimiento.cargo > 0 || movimiento.abono > 0);
 }
 
+/** Id de una cuenta de sistema del catálogo; sin ella, la generación no puede seguir. */
+function idDeSistema(
+  claveSistema: CuentaDeSistema,
+  cuentas: readonly CuentaContable[],
+): string {
+  const cuenta = cuentaDeSistema(claveSistema, cuentas);
+  if (!cuenta) {
+    throw new ErrorDeNegocio(AVISO_FALTA_CUENTA_DE_SISTEMA);
+  }
+  return cuenta.id;
+}
+
+/**
+ * Póliza de diario de una cuenta por cobrar: cargo a clientes por el total,
+ * abono a ventas por el subtotal y al IVA trasladado. Va en `fecha`, que por
+ * omisión es la de emisión.
+ */
+export function polizaDeCuentaPorCobrar(
+  cuenta: CuentaPorCobrar,
+  cuentas: readonly CuentaContable[],
+  fecha: FechaISO = cuenta.fechaEmision,
+): PolizaPorGenerar {
+  const id = (claveSistema: CuentaDeSistema) => idDeSistema(claveSistema, cuentas);
+  return {
+    sucursalId: cuenta.sucursalId,
+    tipo: "DIARIO",
+    fecha,
+    concepto: `Cuenta por cobrar ${cuenta.folio}`,
+    origenTipo: "CXC",
+    origenId: cuenta.id,
+    movimientos: movimientos([
+      { cuentaId: id("CLIENTES"), cargo: cuenta.total },
+      { cuentaId: id("VENTAS"), abono: cuenta.subtotal },
+      { cuentaId: id("IVA_TRASLADADO"), abono: cuenta.iva },
+    ]),
+  };
+}
+
+/**
+ * Póliza de diario de una cuenta por pagar: cargo al costo o gasto de su
+ * clasificación (la propia, la de su categoría o «otros») y al IVA
+ * acreditable, abono a proveedores por el total.
+ */
+export function polizaDeCuentaPorPagar(
+  cuenta: CuentaPorPagar,
+  categorias: readonly Categoria[],
+  cuentas: readonly CuentaContable[],
+  fecha: FechaISO = cuenta.fechaEmision,
+): PolizaPorGenerar {
+  const id = (claveSistema: CuentaDeSistema) => idDeSistema(claveSistema, cuentas);
+  const clasificacion =
+    cuenta.clasificacion ??
+    (cuenta.categoriaId
+      ? categorias.find((categoria) => categoria.id === cuenta.categoriaId)?.clasificacion
+      : undefined) ??
+    "OTROS";
+  return {
+    sucursalId: cuenta.sucursalId,
+    tipo: "DIARIO",
+    fecha,
+    concepto: `Cuenta por pagar ${cuenta.folio}`,
+    origenTipo: "CXP",
+    origenId: cuenta.id,
+    movimientos: movimientos([
+      { cuentaId: id(CUENTA_DE_CLASIFICACION[clasificacion]), cargo: cuenta.subtotal },
+      { cuentaId: id("IVA_ACREDITABLE"), cargo: cuenta.iva },
+      { cuentaId: id("PROVEEDORES"), abono: cuenta.total },
+    ]),
+  };
+}
+
+/** Las claves "TIPO:id" de las operaciones que ya tienen una póliza no cancelada. */
+export function operacionesConPoliza(polizas: readonly Poliza[]): Set<string> {
+  return new Set(
+    polizas.flatMap((poliza) =>
+      poliza.estado !== "CANCELADA" && poliza.origenTipo && poliza.origenId
+        ? [clave(poliza.origenTipo, poliza.origenId)]
+        : [],
+    ),
+  );
+}
+
+/** ¿La operación ya tiene una póliza no cancelada? */
+export function tienePolizaVigente(
+  polizas: readonly Poliza[],
+  origenTipo: OrigenTipoPoliza,
+  origenId: string,
+): boolean {
+  return operacionesConPoliza(polizas).has(clave(origenTipo, origenId));
+}
+
 /**
  * Las pólizas que generaría el mes: cuentas por cobrar y por pagar emitidas
  * en el mes y no canceladas, y los cobros y pagos del mes; solo en MXN y sin
  * póliza vigente (las canceladas no cuentan, así se pueden volver a generar).
+ * Un cobro o pago con cuenta bancaria va a bancos; sin ella, a caja.
  */
 export function polizasPorGenerar(
   cuentasPorCobrar: readonly CuentaPorCobrar[],
@@ -100,26 +192,11 @@ export function polizasPorGenerar(
   polizasExistentes: readonly Poliza[],
   mes: string,
 ): ResultadoPorGenerar {
-  const id = (claveSistema: CuentaDeSistema): string => {
-    const cuenta = cuentaDeSistema(claveSistema, cuentas);
-    if (!cuenta) {
-      throw new ErrorDeNegocio(AVISO_FALTA_CUENTA_DE_SISTEMA);
-    }
-    return cuenta.id;
-  };
-  const conPoliza = new Set(
-    polizasExistentes.flatMap((poliza) =>
-      poliza.estado !== "CANCELADA" && poliza.origenTipo && poliza.origenId
-        ? [clave(poliza.origenTipo, poliza.origenId)]
-        : [],
-    ),
-  );
+  const id = (claveSistema: CuentaDeSistema) => idDeSistema(claveSistema, cuentas);
+  const conPoliza = operacionesConPoliza(polizasExistentes);
   const pendiente = (origenTipo: OrigenTipoPoliza, origenId: string) =>
     !conPoliza.has(clave(origenTipo, origenId));
   const delMes = (fecha: FechaISO) => mesDe(fecha) === mes;
-  const clasificacionDe = new Map(
-    categorias.map((categoria) => [categoria.id, categoria.clasificacion]),
-  );
 
   const polizas: PolizaPorGenerar[] = [];
   let fueraPorMoneda = 0;
@@ -131,19 +208,7 @@ export function polizasPorGenerar(
       continue;
     }
     if (!pendiente("CXC", cuenta.id)) continue;
-    polizas.push({
-      sucursalId: cuenta.sucursalId,
-      tipo: "DIARIO",
-      fecha: cuenta.fechaEmision,
-      concepto: `Cuenta por cobrar ${cuenta.folio}`,
-      origenTipo: "CXC",
-      origenId: cuenta.id,
-      movimientos: movimientos([
-        { cuentaId: id("CLIENTES"), cargo: cuenta.total },
-        { cuentaId: id("VENTAS"), abono: cuenta.subtotal },
-        { cuentaId: id("IVA_TRASLADADO"), abono: cuenta.iva },
-      ]),
-    });
+    polizas.push(polizaDeCuentaPorCobrar(cuenta, cuentas));
   }
 
   for (const cuenta of cuentasPorPagar) {
@@ -153,23 +218,7 @@ export function polizasPorGenerar(
       continue;
     }
     if (!pendiente("CXP", cuenta.id)) continue;
-    const clasificacion =
-      cuenta.clasificacion ??
-      (cuenta.categoriaId ? clasificacionDe.get(cuenta.categoriaId) : undefined) ??
-      "OTROS";
-    polizas.push({
-      sucursalId: cuenta.sucursalId,
-      tipo: "DIARIO",
-      fecha: cuenta.fechaEmision,
-      concepto: `Cuenta por pagar ${cuenta.folio}`,
-      origenTipo: "CXP",
-      origenId: cuenta.id,
-      movimientos: movimientos([
-        { cuentaId: id(CUENTA_DE_CLASIFICACION[clasificacion]), cargo: cuenta.subtotal },
-        { cuentaId: id("IVA_ACREDITABLE"), cargo: cuenta.iva },
-        { cuentaId: id("PROVEEDORES"), abono: cuenta.total },
-      ]),
-    });
+    polizas.push(polizaDeCuentaPorPagar(cuenta, categorias, cuentas));
   }
 
   const porCobrar = new Map(cuentasPorCobrar.map((cuenta) => [cuenta.id, cuenta]));
@@ -185,6 +234,7 @@ export function polizasPorGenerar(
     }
     const origenTipo: OrigenTipoPoliza = esCobro ? "COBRO" : "PAGO";
     if (!pendiente(origenTipo, pago.id)) continue;
+    const disponible = id(pago.cuentaBancariaId === undefined ? "CAJA" : "BANCOS");
     polizas.push({
       sucursalId: pago.sucursalId,
       tipo: esCobro ? "INGRESO" : "EGRESO",
@@ -194,12 +244,12 @@ export function polizasPorGenerar(
       origenId: pago.id,
       movimientos: esCobro
         ? movimientos([
-            { cuentaId: id("BANCOS"), cargo: pago.monto },
+            { cuentaId: disponible, cargo: pago.monto },
             { cuentaId: id("CLIENTES"), abono: pago.monto },
           ])
         : movimientos([
             { cuentaId: id("PROVEEDORES"), cargo: pago.monto },
-            { cuentaId: id("BANCOS"), abono: pago.monto },
+            { cuentaId: disponible, abono: pago.monto },
           ]),
     });
   }

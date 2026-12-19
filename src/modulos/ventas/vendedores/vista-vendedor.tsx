@@ -12,11 +12,11 @@ import {
   SectionCard,
 } from "@/components/shared";
 import type { Cliente } from "@/modulos/catalogos";
+import { anioDe } from "@/nucleo/fechas";
 import { formatMesAnio, formatMonedaCompacta, formatPorcentaje } from "@/nucleo/formato";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import {
-  anioDe,
   facturacionYPedidosPorCliente,
   ventaMensualContraMeta,
   ventasPorAnio,

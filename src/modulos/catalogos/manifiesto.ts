@@ -8,8 +8,10 @@ export const manifiestoCatalogos: ManifiestoModulo = {
   descripcion:
     "Clientes, proveedores, productos y categorías compartidos por todos los módulos.",
   icono: Library,
+  area: "Plataforma",
   esencial: true,
   requiere: [],
+  soluciones: [],
   navegacion: [
     {
       ruta: "/catalogos/clientes",

@@ -14,6 +14,7 @@ const DONDE_SE_CANCELA: Partial<Record<OrigenCuenta, string>> = {
   FACTURA_VENTA: "Se cancela desde la factura, en Ventas.",
   ORDEN_COMPRA: "Se cancela desde la orden de compra, en Compras.",
   ESTIMACION: "Se cancela desde la estimación, en Control de obra.",
+  RENTA: "Una renta no se cancela aquí: se corrige en su contrato, en Inmuebles.",
 };
 
 /** "Vencida hace 12 días", "Vence hoy", "Vence en 5 días"; nada si ya no debe. */

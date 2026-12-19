@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  anioDe,
   clientesPrincipales,
   diasAbierto,
   facturacionYPedidosPorCliente,
@@ -271,12 +270,5 @@ describe("pedidosSinFacturar", () => {
     expect(diasAbierto(pedido({ fecha: "2026-11-07" }), HOY)).toBe(30);
     expect(diasAbierto(pedido({ estado: "FACTURADO" }), HOY)).toBeNull();
     expect(diasAbierto(pedido({ estado: "CANCELADO" }), HOY)).toBeNull();
-  });
-});
-
-describe("anioDe", () => {
-  it("toma el año de una fecha ISO", () => {
-    expect(anioDe("2026-12-07")).toBe(2026);
-    expect(anioDe("1999-01-01")).toBe(1999);
   });
 });

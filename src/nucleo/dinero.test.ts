@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { TASA_IVA, redondearCentavos, sumar } from "./dinero";
+import { TASA_IVA, aPesos, redondearCentavos, sumar } from "./dinero";
 
 describe("dinero", () => {
   it("redondea a centavos a la mitad lejos del cero", () => {
@@ -21,5 +21,12 @@ describe("dinero", () => {
     expect(sumar([0.004, 0.004])).toBe(0.01);
     expect(sumar([-0.005])).toBe(redondearCentavos(-0.005));
     expect(sumar([-0.005])).toBe(-0.01);
+  });
+
+  it("aPesos convierte USD, deja MXN y redondea a centavos", () => {
+    expect(aPesos(100, "USD", 17.5)).toBe(1750);
+    expect(aPesos(100, "MXN", 17.5)).toBe(100);
+    expect(aPesos(0.005, "MXN", 1)).toBe(0.01);
+    expect(aPesos(0, "USD", 17.5)).toBe(0);
   });
 });

@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { prepararDatosDePrueba } from "@/nucleo/datos/pruebas";
 import { mesDe } from "@/nucleo/fechas";
 import { esRfcValido, tipoPersonaDeRfc } from "@/nucleo/rfc";
 import { IDS_VENDEDORES_DEMO } from "@/nucleo/sesion/semilla";
 
 import { PARTIDAS_OBRA, TASAS_IVA, proveedoresDePartida } from "../dominio/reglas";
+import { repoClientes } from "./repositorios";
 import {
+  ID_CLIENTE_PUBLICO_EN_GENERAL,
+  clientePublicoEnGeneral,
   semillaCategorias,
   semillaClientes,
   semillaProductos,
@@ -133,5 +137,34 @@ describe("semillas de catálogos", () => {
     expect(new Set(egresos.map((c) => c.clasificacion))).toEqual(
       new Set(["MATERIALES", "MANO_DE_OBRA", "OTROS"]),
     );
+  });
+});
+
+describe("cliente «Público en general»", () => {
+  it("el repositorio lo trae con su id fijo, RFC genérico válido y único y sin crédito", async () => {
+    prepararDatosDePrueba({ hoy: HOY });
+    const clientes = await repoClientes.listar();
+    const publico = clientes.find((c) => c.id === ID_CLIENTE_PUBLICO_EN_GENERAL);
+    expect(publico).toMatchObject({
+      nombre: "Público en general",
+      rfc: "XAXX010101000",
+      diasCredito: 0,
+      activo: true,
+    });
+    expect(publico?.vendedorId).toBeUndefined();
+    expect(publico?.contacto).toBeUndefined();
+    expect(esRfcValido("XAXX010101000")).toBe(true);
+    const rfcs = clientes.map((c) => c.rfc);
+    expect(new Set(rfcs).size).toBe(rfcs.length);
+  });
+
+  it("semillaClientes no lo incluye y conserva sus clientes y sus ids", async () => {
+    prepararDatosDePrueba({ hoy: HOY });
+    const sembrados = semillaClientes(HOY);
+    expect(sembrados.some((c) => c.id === ID_CLIENTE_PUBLICO_EN_GENERAL)).toBe(false);
+    expect((await repoClientes.listar()).map((c) => c.id)).toEqual([
+      ...sembrados.map((c) => c.id),
+      clientePublicoEnGeneral(HOY).id,
+    ]);
   });
 });

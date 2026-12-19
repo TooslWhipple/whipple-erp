@@ -40,8 +40,39 @@ export {
 } from "./datos/repositorios";
 
 export {
+  ID_CLIENTE_PUBLICO_EN_GENERAL,
   semillaCategorias,
   semillaClientes,
   semillaProductos,
   semillaProveedores,
 } from "./datos/semillas";
+
+/*
+ * Identidad única de cliente y la ruta de Cliente 360 (sub-plan 08 del
+ * catálogo 88). La ficha 360 no sale de aquí: lee otros módulos y la cargan
+ * las páginas (C7); de su carpeta solo sale `ruta.ts`, que no importa nada.
+ */
+
+export type {
+  CandidatoDeCruce,
+  CruceDeIdentidad,
+  DecisionDeCruce,
+  FuenteDeCliente,
+  IdentidadDeCliente,
+  RegistroDeFuente,
+  SituacionDeRegistro,
+} from "./identidad/dominio/coincidencia";
+
+export {
+  clientesConCruces,
+  coincidenciasPendientes,
+  situacionDeRegistro,
+} from "./identidad/dominio/coincidencia";
+
+export { identidadVerificada } from "./identidad/dominio/identidad";
+
+export { repoFuentesDeCliente, repoIdentidades } from "./identidad/datos/repositorios";
+
+export { asegurarIdentidad } from "./identidad/datos/servicios";
+
+export { RUTA_CLIENTE_360, rutaDeCliente360 } from "./cliente-360/ruta";

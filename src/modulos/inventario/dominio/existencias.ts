@@ -196,5 +196,7 @@ export function etiquetaDeMovimiento(movimiento: MovimientoInventario): string {
       return "Recepción de compra";
     case "MANUAL":
       return entra ? "Entrada" : "Salida";
+    case "VENTA":
+      return "Venta de mostrador";
   }
 }

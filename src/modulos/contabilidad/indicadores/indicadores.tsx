@@ -34,6 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { kpisCartera, repoCuentasPorCobrar } from "@/modulos/finanzas";
 import { RAIZ_CONSULTAS, useLista } from "@/nucleo/datos/hooks";
 import { hoy, mesDe } from "@/nucleo/fechas";
 import {
@@ -52,7 +53,7 @@ import {
   type NivelRecomendacion,
 } from "../dominio/indicadores";
 import { mesesHasta } from "../estados-financieros/agregados";
-import { reporteEjecutivo } from "./agregados";
+import { renglonCarteraVencida, reporteEjecutivo } from "./agregados";
 
 const TONO_NIVEL: Record<NivelRecomendacion, TonoChip> = {
   CRITICO: "rojo",
@@ -81,19 +82,24 @@ export function PantallaIndicadores() {
   const polizas = useLista(repoPolizas);
   const cuentas = useLista(repoCuentasContables);
   const empresas = useLista(repoEmpresas);
+  const cuentasPorCobrar = useLista(repoCuentasPorCobrar);
   const puedeCapturar = usePermiso("contabilidad.polizas.crear");
   const clienteConsultas = useQueryClient();
   const fechaHoy = hoy();
   const mesActual = mesDe(fechaHoy);
   const [mes, setMes] = useState(mesActual);
 
-  const consultas = [polizas, cuentas, empresas];
+  const consultas = [polizas, cuentas, empresas, cuentasPorCobrar];
   const cargando = consultas.some((consulta) => consulta.cargando);
   const error = consultas.find((consulta) => consulta.error !== null)?.error ?? null;
 
   const reporte = useMemo(
     () => reporteEjecutivo(polizas.datos, cuentas.datos, mes),
     [polizas.datos, cuentas.datos, mes],
+  );
+  const carteraVencida = useMemo(
+    () => renglonCarteraVencida(kpisCartera(cuentasPorCobrar.datos, fechaHoy)),
+    [cuentasPorCobrar.datos, fechaHoy],
   );
   const meses = mesesHasta(mesActual, MESES_ELEGIBLES).reverse();
   const itemsMes = Object.fromEntries(
@@ -169,7 +175,7 @@ export function PantallaIndicadores() {
             { etiqueta: "Periodo", valor: formatMesAnio(reporte.mes) },
             { etiqueta: "Emitido", valor: formatFecha(fechaHoy) },
           ]}
-          pie="Cifras de las pólizas aplicadas. Los márgenes son del mes; rotaciones, cobertura, ROE y ROA, de los últimos 12 meses; los saldos, a fin de mes."
+          pie="Cifras de las pólizas aplicadas. Los márgenes son del mes; rotaciones, cobertura, ROE y ROA, de los últimos 12 meses; los saldos, a fin de mes; la cartera vencida, al día de hoy."
         >
           <div className="flex flex-col gap-8">
             <Seccion titulo="Resultados">
@@ -215,7 +221,7 @@ export function PantallaIndicadores() {
 
             <Seccion titulo="Resumen ejecutivo">
               <ul className="flex flex-col divide-y divide-borde rounded-lg border border-borde">
-                {reporte.resumen.map((renglon) => (
+                {[...reporte.resumen, carteraVencida].map((renglon) => (
                   <li
                     key={renglon.clave}
                     className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:grid-cols-[12rem_6rem_7rem_1fr]"

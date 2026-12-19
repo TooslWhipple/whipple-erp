@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Pencil, Power, PowerOff } from "lucide-react";
+import Link from "next/link";
+import { CircleUserRound, Pencil, Power, PowerOff } from "lucide-react";
 
 import { DialogoConfirmar, PanelDetalle, StatusChip } from "@/components/shared";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useMutacion } from "@/nucleo/datos/hooks";
 import { formatFecha } from "@/nucleo/formato";
+import { useSolucionActiva } from "@/nucleo/modulos/configuracion";
 import type { Usuario } from "@/nucleo/sesion/tipos";
 import { usePermiso } from "@/nucleo/sesion/use-sesion";
 
+import { rutaDeCliente360 } from "../cliente-360/ruta";
 import { repoClientes } from "../datos/repositorios";
 import { ETIQUETA_TIPO_PERSONA } from "../dominio/reglas";
 import type { Cliente } from "../dominio/tipos";
@@ -48,6 +51,9 @@ export function PanelCliente({
 }) {
   const puedeEditar = usePermiso("catalogos.clientes.editar");
   const puedeActivar = usePermiso("catalogos.clientes.eliminar");
+  const conCliente360 = useSolucionActiva("cliente-360");
+  const puedeVerFicha = usePermiso("catalogos.cliente-360.ver");
+  const verFicha = conCliente360 && puedeVerFicha;
   const [editando, setEditando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
 
@@ -62,8 +68,17 @@ export function PanelCliente({
   }
 
   const acciones =
-    puedeEditar || puedeActivar ? (
+    puedeEditar || puedeActivar || verFicha ? (
       <>
+        {verFicha ? (
+          <Link
+            href={rutaDeCliente360(cliente.id)}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <CircleUserRound aria-hidden />
+            Ver ficha 360
+          </Link>
+        ) : null}
         {puedeActivar ? (
           <Button
             variant={cliente.activo ? "destructive" : "outline"}

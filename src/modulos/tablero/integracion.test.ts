@@ -22,6 +22,12 @@ const RUTAS_DE_DETALLE = [
   "/ventas/cotizaciones/[cotizacionId]",
   "/ventas/facturas/[facturaId]",
   "/compras/ordenes/[ordenId]",
+  "/inmuebles/plazas/[plazaId]",
+  "/inmuebles/cotizaciones/nueva",
+  "/inmuebles/cotizaciones/[folio]",
+  "/inmuebles/contratos/[folio]",
+  "/inmuebles/terrenos/[desarrolloId]",
+  "/catalogos/cliente-360/[clienteId]",
 ];
 
 /** Módulos que exportan API pública para otros (contrato C6). */
@@ -34,6 +40,8 @@ const MODULOS_CON_API = [
   "compras",
   "inventario",
   "contabilidad",
+  "inmuebles",
+  "tablero",
 ];
 
 function paginaDe(ruta: string): string {

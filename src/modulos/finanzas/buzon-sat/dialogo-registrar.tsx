@@ -24,9 +24,9 @@ import { usePermiso, useSesion } from "@/nucleo/sesion/use-sesion";
 
 import { SelectOpcional } from "../comun/campos-cuenta";
 import { Dato } from "../comun/piezas";
-import { terceroDeFactura } from "../dominio/buzon";
+import { categoriaSugerida, terceroDeFactura } from "../dominio/buzon";
 import { vencimientoSugerido } from "../dominio/cuentas";
-import type { FacturaSat } from "../dominio/tipos";
+import type { CuentaPorCobrar, CuentaPorPagar, FacturaSat } from "../dominio/tipos";
 import {
   MENSAJE_ALTA_CLIENTE,
   MENSAJE_CLIENTE_INACTIVO,
@@ -35,6 +35,7 @@ import {
   darDeAltaProveedorDeFactura,
   registrarFacturaSat,
 } from "../datos/servicios-buzon";
+import { avisoDeRegistro, type PolizaAlRegistrar } from "./agregados";
 import {
   datosDeRegistro,
   esquemaRegistro,
@@ -54,9 +55,35 @@ function Aviso({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Lo que se hace con la cuenta recién registrada (la póliza sugerida de la
+ * contabilidad automática): devuelve el folio de la póliza, o nada.
+ */
+export type AlRegistrarFactura = (
+  cuenta: CuentaPorCobrar | CuentaPorPagar,
+) => Promise<{ folio: string } | undefined>;
+
+/** Corre `alRegistrar` sin dejar que su fallo deshaga el registro, que ya ocurrió. */
+async function polizaAlRegistrar(
+  alRegistrar: AlRegistrarFactura | undefined,
+  cuenta: CuentaPorCobrar | CuentaPorPagar,
+): Promise<PolizaAlRegistrar> {
+  if (!alRegistrar) return { tipo: "SIN_POLIZA" };
+  try {
+    const poliza = await alRegistrar(cuenta);
+    return poliza ? { tipo: "SUGERIDA", folio: poliza.folio } : { tipo: "SIN_POLIZA" };
+  } catch (error) {
+    return {
+      tipo: "ERROR",
+      motivo: error instanceof Error ? error.message : "error desconocido.",
+    };
+  }
+}
+
+/**
  * Registrar una factura del buzón como cuenta. Si el emisor de una recibida no
  * está en el catálogo, un primer paso lo da de alta (solo con permiso); una
  * emitida a un cliente que no existe, o un tercero inactivo, no se registra.
+ * `alRegistrar` se llama solo después de registrar con éxito.
  */
 export function DialogoRegistrar({
   abierto,
@@ -66,6 +93,8 @@ export function DialogoRegistrar({
   clientes,
   categorias,
   proyectos,
+  cuentasPorPagar,
+  alRegistrar,
 }: {
   abierto: boolean;
   onAbiertoChange: (abierto: boolean) => void;
@@ -74,6 +103,8 @@ export function DialogoRegistrar({
   clientes: readonly Cliente[];
   categorias: readonly Categoria[];
   proyectos: readonly Proyecto[];
+  cuentasPorPagar: readonly CuentaPorPagar[];
+  alRegistrar?: AlRegistrarFactura;
 }) {
   const { sucursalActivaId } = useSesion();
   const puedeDarDeAlta = usePermiso("catalogos.proveedores.crear");
@@ -84,28 +115,34 @@ export function DialogoRegistrar({
     ? vencimientoSugerido(factura.fecha, tercero.diasCredito)
     : undefined;
 
+  const categoriaInicial =
+    recibida && tercero
+      ? categoriaSugerida(tercero.id, cuentasPorPagar, categorias)
+      : undefined;
+
   const esquema = useMemo(() => esquemaRegistro(factura.fecha), [factura.fecha]);
   const form = useForm<RegistroFormulario>({
     resolver: zodResolver(esquema),
-    defaultValues: registroVacio(sugerido),
+    defaultValues: registroVacio(sugerido, categoriaInicial),
   });
   const { errors } = form.formState;
 
   useEffect(() => {
     if (abierto) {
-      form.reset(registroVacio(sugerido));
+      form.reset(registroVacio(sugerido, categoriaInicial));
     }
-  }, [abierto, sugerido, form]);
+  }, [abierto, sugerido, categoriaInicial, form]);
 
   const darDeAlta = useMutacion({
     ejecutar: () => darDeAltaProveedorDeFactura(factura.id),
     exito: (proveedor) => `${proveedor.nombre} quedó dado de alta como proveedor.`,
   });
   const registrar = useMutacion({
-    ejecutar: (valores: RegistroFormulario) =>
-      registrarFacturaSat(factura.id, datosDeRegistro(valores)),
-    exito: (cuenta) =>
-      `Factura registrada como cuenta ${recibida ? "por pagar" : "por cobrar"} ${cuenta.folio}.`,
+    ejecutar: async (valores: RegistroFormulario) => {
+      const cuenta = await registrarFacturaSat(factura.id, datosDeRegistro(valores));
+      return { cuenta, poliza: await polizaAlRegistrar(alRegistrar, cuenta) };
+    },
+    exito: ({ cuenta, poliza }) => avisoDeRegistro(recibida, cuenta, poliza),
   });
 
   async function enviar(valores: RegistroFormulario) {

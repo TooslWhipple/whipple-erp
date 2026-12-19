@@ -8,9 +8,19 @@ import { cn } from "@/lib/utils";
  * Tabla base. El encabezado va sobre superficie hundida con texto de 12 px en
  * peso 500; las filas toman el alto y el tamaño de texto de la densidad.
  */
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  desplazable = true,
+  ...props
+}: React.ComponentProps<"table"> & {
+  /** Con `false` el contenedor no desplaza: lo hace el envoltorio que lo contiene. */
+  desplazable?: boolean;
+}) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      data-slot="table-container"
+      className={cn("relative w-full", desplazable && "overflow-x-auto")}
+    >
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-tabla", className)}

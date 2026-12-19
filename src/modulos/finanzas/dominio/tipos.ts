@@ -6,7 +6,7 @@ export type EstadoCuenta = "PENDIENTE" | "PARCIAL" | "PAGADA" | "VENCIDA" | "CAN
 
 /** De dónde salió la cuenta: las de otro módulo se cancelan desde su documento. */
 export type OrigenCuenta =
-  "MANUAL" | "BUZON_SAT" | "FACTURA_VENTA" | "ESTIMACION" | "ORDEN_COMPRA";
+  "MANUAL" | "BUZON_SAT" | "FACTURA_VENTA" | "ESTIMACION" | "ORDEN_COMPRA" | "RENTA";
 
 export type MetodoPago = "TRANSFERENCIA" | "CHEQUE" | "EFECTIVO" | "TARJETA" | "OTRO";
 

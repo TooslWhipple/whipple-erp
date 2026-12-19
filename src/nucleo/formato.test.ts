@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatCantidad,
   formatFecha,
   formatFechaLarga,
   formatImporte,
+  formatKilos,
   formatMesAnio,
   formatMomento,
   formatMoneda,
@@ -37,6 +39,19 @@ describe("formato", () => {
     expect(formatPorcentaje(0.125)).toBe("12.5%");
     expect(formatPorcentaje(0.1234, 2)).toBe("12.34%");
     expect(formatPorcentaje(0.5, 0)).toBe("50%");
+  });
+
+  it("kilos con separador de miles, hasta dos decimales y su unidad", () => {
+    expect(formatKilos(1250)).toBe("1,250 kg");
+    expect(formatKilos(593.5)).toBe("593.5 kg");
+    expect(formatKilos(12.345)).toBe("12.35 kg");
+  });
+
+  it("cantidad con su sustantivo", () => {
+    expect(formatCantidad(0, "día", "días")).toBe("0 días");
+    expect(formatCantidad(1, "día", "días")).toBe("1 día");
+    expect(formatCantidad(2, "día", "días")).toBe("2 días");
+    expect(formatCantidad(1250, "pieza", "piezas")).toBe("1,250 piezas");
   });
 
   it("fechas", () => {

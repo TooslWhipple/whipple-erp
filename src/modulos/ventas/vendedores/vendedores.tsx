@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { repoClientes } from "@/modulos/catalogos";
 import { RAIZ_CONSULTAS, useLista } from "@/nucleo/datos/hooks";
-import { hoy as hoyReal } from "@/nucleo/fechas";
+import { anioDe, hoy as hoyReal } from "@/nucleo/fechas";
 import { repoUsuarios } from "@/nucleo/sesion/repositorios";
 import { useSesion } from "@/nucleo/sesion/use-sesion";
 
@@ -26,7 +26,7 @@ import {
   repoPedidos,
   repoVentasHistoricas,
 } from "../datos/repositorios";
-import { anioDe, vendedoresDeSucursal } from "../dominio/reportes";
+import { vendedoresDeSucursal } from "../dominio/reportes";
 import { DialogoMetas } from "./dialogo-metas";
 import { VistaEquipo } from "./vista-equipo";
 import { VistaVendedor } from "./vista-vendedor";

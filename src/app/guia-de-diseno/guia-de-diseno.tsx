@@ -26,13 +26,16 @@ import {
   EmptyState,
   EstadoError,
   GraficaBarras,
+  GaleriaEvidencia,
   GraficaLineas,
   HojaDocumento,
   KpiCard,
   KpiRow,
+  Mapa,
   MoneyAmount,
   PageHeader,
   PanelDetalle,
+  type PinMapa,
   PillsFiltro,
   SectionCard,
   SegmentedControl,
@@ -42,7 +45,9 @@ import {
   TableroKanban,
   Timeline,
   type TonoChip,
+  VistaTelefono,
 } from "@/components/shared";
+import { fotosDeCatalogo, type ArchivoAdjunto } from "@/nucleo/archivos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -409,6 +414,40 @@ const ESCALA_TIPOGRAFICA = [
 
 const TONOS: TonoChip[] = ["verde", "ambar", "rojo", "azul", "morado", "neutro"];
 
+/** Pines de ejemplo: tres cercanos que se agrupan al alejar y una base en rombo. */
+const PINES_EJEMPLO: PinMapa[] = [
+  {
+    id: "obra-1",
+    coordenadas: { lat: 25.686, lng: -100.316 },
+    etiqueta: "Torre Cumbres",
+    tono: "verde",
+    valor: "42%",
+    tamano: "lg",
+  },
+  {
+    id: "obra-2",
+    coordenadas: { lat: 25.651, lng: -100.289 },
+    etiqueta: "Nave Apodaca",
+    tono: "ambar",
+    valor: "71%",
+  },
+  {
+    id: "obra-3",
+    coordenadas: { lat: 25.702, lng: -100.352 },
+    etiqueta: "Plaza Valle",
+    tono: "morado",
+    valor: "108%",
+    tamano: "sm",
+  },
+  {
+    id: "base-1",
+    coordenadas: { lat: 25.668, lng: -100.37 },
+    etiqueta: "Base Monterrey",
+    tono: "neutro",
+    forma: "rombo",
+  },
+];
+
 /* ------------------------------------------------------------------ página */
 
 export function GuiaDeDiseno() {
@@ -427,7 +466,11 @@ export function GuiaDeDiseno() {
   const [segmento, setSegmento] = useState<"mes" | "trimestre" | "anio">("mes");
   const [importe, setImporte] = useState<number | undefined>(125_000);
   const [cliente, setCliente] = useState<string | undefined>(undefined);
+  const [pinElegido, setPinElegido] = useState<string | null>(null);
   const [cargandoKpis, setCargandoKpis] = useState(false);
+  const [evidencia, setEvidencia] = useState<ArchivoAdjunto[]>(() =>
+    fotosDeCatalogo("mantenimiento-plomeria", "guia-de-diseno", 1),
+  );
 
   const cuentasFiltradas =
     filtroEstado === "todas" ? CUENTAS : CUENTAS.filter((c) => c.estado === filtroEstado);
@@ -1099,6 +1142,42 @@ export function GuiaDeDiseno() {
                   error={new Error("El almacenamiento del navegador no respondió.")}
                   onReintentar={() => undefined}
                 />
+              </div>
+            </SectionCard>
+            <SectionCard titulo="Evidencia adjunta">
+              <GaleriaEvidencia
+                adjuntos={evidencia}
+                vacio="Sin evidencia todavía."
+                onAgregar={async (adjunto) => {
+                  setEvidencia((actuales) => [...actuales, adjunto]);
+                }}
+                onQuitar={async (adjunto) => {
+                  setEvidencia((actuales) => actuales.filter((a) => a.id !== adjunto.id));
+                }}
+              />
+            </SectionCard>
+            <SectionCard titulo="Vista de teléfono">
+              <VistaTelefono titulo="Mis tareas">
+                <p className="text-texto-secundario">
+                  Marco para las apps de campo: encabezado fijo y contenido con scroll.
+                </p>
+                <Button className="w-full">Registrar avance</Button>
+              </VistaTelefono>
+            </SectionCard>
+            <SectionCard titulo="Mapa" sinPadding>
+              <div className="space-y-2 p-3">
+                <Mapa
+                  pines={PINES_EJEMPLO}
+                  seleccionadoId={pinElegido}
+                  onSeleccionar={setPinElegido}
+                  altura={320}
+                  etiqueta="Mapa de ejemplo"
+                />
+                <p className="text-xs text-texto-secundario">
+                  {pinElegido
+                    ? `Elegido: ${PINES_EJEMPLO.find((p) => p.id === pinElegido)?.etiqueta}`
+                    : "Aleja el mapa para agrupar los pines; el clic en un grupo acerca."}
+                </p>
               </div>
             </SectionCard>
             <SectionCard titulo="Tablero por etapas" sinPadding>

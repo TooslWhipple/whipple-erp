@@ -5,7 +5,12 @@ import { diasEntre } from "@/nucleo/fechas";
 import { esRfcValido, normalizarRfc } from "@/nucleo/rfc";
 import { semillaEmpresas } from "@/nucleo/sesion/semilla";
 
-import { generarFacturas, puedeRegistrarse, terceroDeFactura } from "./buzon";
+import {
+  categoriaSugerida,
+  generarFacturas,
+  puedeRegistrarse,
+  terceroDeFactura,
+} from "./buzon";
 
 const HOY = "2026-12-07";
 const proveedores = semillaProveedores(HOY);
@@ -118,5 +123,46 @@ describe("puedeRegistrarse", () => {
     expect(puedeRegistrarse({ estado: "NUEVA" })).toBe(true);
     expect(puedeRegistrarse({ estado: "REGISTRADA" })).toBe(false);
     expect(puedeRegistrarse({ estado: "DESCARTADA" })).toBe(false);
+  });
+});
+
+describe("categoriaSugerida", () => {
+  const categorias = [
+    { id: "c1", tipo: "EGRESO" as const, activa: true },
+    { id: "c2", tipo: "EGRESO" as const, activa: true },
+    { id: "c3", tipo: "EGRESO" as const, activa: false },
+    { id: "c4", tipo: "INGRESO" as const, activa: true },
+  ];
+  const cuenta = (
+    categoriaId: string | undefined,
+    fechaEmision: string,
+    extra: { cancelada?: boolean; proveedorId?: string } = {},
+  ) => ({
+    proveedorId: extra.proveedorId ?? "p1",
+    cancelada: extra.cancelada ?? false,
+    categoriaId,
+    fechaEmision,
+    creadoEn: `${fechaEmision}T10:00:00.000Z`,
+  });
+
+  it("con historial sugiere la categoría de egreso activa más reciente", () => {
+    const cuentas = [cuenta("c1", "2026-10-01"), cuenta("c2", "2026-11-01")];
+    expect(categoriaSugerida("p1", cuentas, categorias)).toBe("c2");
+  });
+
+  it("salta categorías inactivas, de ingreso, cuentas canceladas y sin categoría", () => {
+    const cuentas = [
+      cuenta("c1", "2026-09-01"),
+      cuenta("c3", "2026-11-01"),
+      cuenta("c4", "2026-11-02"),
+      cuenta("c2", "2026-11-03", { cancelada: true }),
+      cuenta(undefined, "2026-11-04"),
+    ];
+    expect(categoriaSugerida("p1", cuentas, categorias)).toBe("c1");
+  });
+
+  it("sin historial del proveedor no sugiere nada", () => {
+    const cuentas = [cuenta("c1", "2026-10-01", { proveedorId: "p2" })];
+    expect(categoriaSugerida("p1", cuentas, categorias)).toBeUndefined();
   });
 });

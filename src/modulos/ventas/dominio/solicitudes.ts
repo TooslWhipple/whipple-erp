@@ -1,5 +1,5 @@
 import type { TonoChip } from "@/components/shared";
-import { redondearCentavos, sumar } from "@/nucleo/dinero";
+import { aPesos, redondearCentavos, sumar } from "@/nucleo/dinero";
 import type { FechaISO, Moneda } from "@/nucleo/tipos";
 
 import type {
@@ -43,12 +43,11 @@ export function calcularLinea(
   margen: number,
   tasaIva: number,
 ): CalculoLinea {
-  const factor = moneda === "USD" ? tipoCambio : 1;
   const costoPropio =
     entrada.costoUnitario + entrada.impuestoImportacion + entrada.impuestoProducto;
   const precioUnitario = redondearCentavos(costoPropio / (1 - margen));
   const subtotalOriginal = redondearCentavos(precioUnitario * entrada.cantidad);
-  const subtotal = redondearCentavos(subtotalOriginal * factor);
+  const subtotal = aPesos(subtotalOriginal, moneda, tipoCambio);
   const iva = redondearCentavos(subtotal * tasaIva);
   const gananciaOriginal =
     (precioUnitario - costoPropio - entrada.costoEnvio) * entrada.cantidad;
@@ -58,7 +57,7 @@ export function calcularLinea(
     subtotal,
     iva,
     total: redondearCentavos(subtotal + iva),
-    ganancia: redondearCentavos(gananciaOriginal * factor),
+    ganancia: aPesos(gananciaOriginal, moneda, tipoCambio),
   };
 }
 

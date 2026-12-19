@@ -26,6 +26,8 @@ export interface SerieGrafica {
   clave: string;
   etiqueta: string;
   tono: TonoSerie;
+  /** Solo en líneas: pinta un punto en el último dato numérico de la serie. */
+  marcarUltimo?: boolean;
 }
 
 export interface PropsGrafica {

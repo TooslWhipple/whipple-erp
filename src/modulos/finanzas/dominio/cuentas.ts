@@ -43,6 +43,7 @@ export const ETIQUETA_ORIGEN_CUENTA: Record<OrigenCuenta, string> = {
   FACTURA_VENTA: "Factura de venta",
   ESTIMACION: "Estimación de obra",
   ORDEN_COMPRA: "Orden de compra",
+  RENTA: "Renta de local",
 };
 
 export const METODOS_PAGO: readonly MetodoPago[] = [
