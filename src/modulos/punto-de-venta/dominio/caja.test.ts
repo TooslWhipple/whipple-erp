@@ -9,6 +9,9 @@ import {
   excedeElLimite,
   puedeAbrirCaja,
   puedeRetirar,
+  repartirTurno,
+  sugerenciaDeApertura,
+  turnoAbiertoDe,
 } from "./caja";
 import { unMovimientoDeCaja, unaCaja, unaSesion } from "./fixtures";
 
@@ -112,5 +115,63 @@ describe("conteo y corte", () => {
 
   it("el conteo en ceros da todo el esperado como faltante", () => {
     expect(corteFinal(SESION, [], { piezas: {}, dolares: 0 }).diferencia).toBe(-1_500);
+  });
+});
+
+describe("turno de un cajero", () => {
+  const cerrado = unaSesion({ id: "s1", cajeroId: "usr-019", estado: "CERRADA" });
+  const ajeno = unaSesion({ id: "s2", cajeroId: "usr-020" });
+  const propio = unaSesion({ id: "s3", cajeroId: "usr-019", sucursalId: "suc-002" });
+
+  it("es el abierto y suyo, en la sucursal que sea; ni uno cerrado ni el de otra persona", () => {
+    expect(turnoAbiertoDe([cerrado, ajeno, propio], "usr-019")).toBe(propio);
+    expect(turnoAbiertoDe([cerrado, ajeno], "usr-019")).toBeUndefined();
+  });
+
+  it("vende solo en su sucursal; con otra o con «Todas» queda aparte", () => {
+    expect(repartirTurno(propio, "suc-002")).toEqual({
+      sesion: propio,
+      turnoEnOtraSucursal: undefined,
+    });
+    for (const activa of ["suc-001", null]) {
+      expect(repartirTurno(propio, activa)).toEqual({
+        sesion: undefined,
+        turnoEnOtraSucursal: propio,
+      });
+    }
+    expect(repartirTurno(undefined, null)).toEqual({
+      sesion: undefined,
+      turnoEnOtraSucursal: undefined,
+    });
+  });
+});
+
+describe("sugerencia de apertura", () => {
+  const vieja = unaSesion({
+    cajaId: "caja-1",
+    fondoInicial: 2_000,
+    tipoCambio: 17.2,
+    abiertaEn: "2026-12-04T08:00:00-06:00",
+  });
+  const reciente = unaSesion({
+    cajaId: "caja-2",
+    fondoInicial: 900,
+    tipoCambio: 17.6,
+    abiertaEn: "2026-12-07T08:00:00-06:00",
+  });
+
+  it("toma el fondo de la propia caja y la paridad del turno más reciente", () => {
+    expect(sugerenciaDeApertura("caja-1", [vieja, reciente], 18.5)).toEqual({
+      fondoInicial: 2_000,
+      tipoCambio: 17.6,
+    });
+  });
+
+  it("una caja nueva sugiere 1 500; sin turnos, la paridad por omisión", () => {
+    expect(sugerenciaDeApertura("caja-9", [vieja, reciente], 18.5)).toEqual({
+      fondoInicial: 1_500,
+      tipoCambio: 17.6,
+    });
+    expect(sugerenciaDeApertura("caja-9", [], 18.5).tipoCambio).toBe(18.5);
   });
 });

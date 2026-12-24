@@ -19,6 +19,7 @@ export const aporteInversionistas: AporteDeModulo = {
       icono: Landmark,
       permiso: "portales.inversionista-inicio.ver",
       solucion: "portal-de-inversionistas",
+      grupo: "Inversionista",
     },
     {
       ruta: "/portales/inversionista/movimientos",
@@ -26,6 +27,7 @@ export const aporteInversionistas: AporteDeModulo = {
       icono: Wallet,
       permiso: "portales.inversionista-movimientos.ver",
       solucion: "portal-de-inversionistas",
+      grupo: "Inversionista",
     },
     {
       ruta: "/portales/inversionista/reportes",
@@ -33,6 +35,7 @@ export const aporteInversionistas: AporteDeModulo = {
       icono: FileText,
       permiso: "portales.inversionista-reportes.ver",
       solucion: "portal-de-inversionistas",
+      grupo: "Inversionista",
     },
   ],
   recursos: [

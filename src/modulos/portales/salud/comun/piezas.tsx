@@ -20,7 +20,7 @@ import type { DatosDeSalud, EstadoDeLaAppDeSalud } from "../dominio/tipos";
  * Marco de cada pantalla de la app de salud (decisión 2 del sub-plan 20b): el
  * encabezado con el nombre del paciente y, dentro del teléfono, la insignia de
  * demostración y el contenido cuando ya hay datos. Un usuario sin paciente
- * ligado (un rol de sistema) ve el aviso en vez del contenido.
+ * (ni ligado ni por supervisar) ve el aviso en vez del contenido.
  */
 export function MarcoDeLaAppDeSalud({
   app,

@@ -23,7 +23,7 @@ import type { EstadoDelPortal } from "./use-portal";
 /**
  * Marco de cada pantalla del portal: el encabezado con el nombre del
  * proveedor y la insignia, y el contenido solo cuando ya hay datos. Un usuario
- * sin proveedor ligado (un rol de sistema) ve el aviso en vez del contenido.
+ * sin proveedor (ni ligado ni por supervisar) ve el aviso en vez del contenido.
  */
 export function MarcoDelPortal({
   portal,

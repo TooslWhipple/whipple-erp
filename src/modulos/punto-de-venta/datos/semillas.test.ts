@@ -19,6 +19,8 @@ const MAXIMO_FILAS = 300;
 describe("semillas del punto de venta", () => {
   const cajas = semillaCajas(HOY);
   const sesiones = semillaSesiones(HOY);
+  const cerradas = sesiones.filter((s) => s.estado === "CERRADA");
+  const abiertas = sesiones.filter((s) => s.estado === "ABIERTA");
   const movimientos = semillaMovimientosDeCaja(HOY);
   const pesos = semillaPesos(HOY);
 
@@ -30,11 +32,12 @@ describe("semillas del punto de venta", () => {
     }
   });
 
-  it("tres cajas con límite de 20 000; solo la caja-0001 trae usuario y es usr-019", () => {
+  it("cuatro cajas con límite de 20 000; solo la caja-0001 trae usuario y es usr-019", () => {
     expect(cajas.map((c) => [c.id, c.nombre, c.sucursalId])).toEqual([
       ["caja-0001", "Caja 1 Matriz", "suc-001"],
       ["caja-0002", "Caja 2 Matriz", "suc-001"],
       ["caja-0003", "Caja Guadalajara", "suc-002"],
+      ["caja-0004", "Caja 3 Matriz", "suc-001"],
     ]);
     expect(cajas.every((c) => c.limiteDeEfectivo === 20_000)).toBe(true);
     expect(cajas.filter((c) => c.usuarioId !== undefined)).toEqual([
@@ -52,28 +55,36 @@ describe("semillas del punto de venta", () => {
     }
   });
 
-  it("ninguna sesión está abierta, ni dos de una caja comparten fecha, y todas son antes de hoy", () => {
-    expect(sesiones.every((s) => s.estado === "CERRADA" && s.fecha < HOY)).toBe(true);
+  it("hoy la cajera y la administradora tienen su turno abierto, cada una en su caja y sin corte", () => {
+    expect(abiertas.map((s) => [s.cajeroId, s.cajaId, s.fecha, s.corte])).toEqual([
+      ["usr-019", "caja-0001", HOY, undefined],
+      ["usr-002", "caja-0002", HOY, undefined],
+    ]);
+  });
+
+  it("los turnos cerrados son antes de hoy, los ids no se repiten y una caja no tiene dos turnos el mismo día", () => {
+    expect(cerradas.every((s) => s.fecha < HOY)).toBe(true);
+    expect(new Set(sesiones.map((s) => s.id)).size).toBe(sesiones.length);
     const llaves = sesiones.map((s) => `${s.cajaId}|${s.fecha}`);
     expect(new Set(llaves).size).toBe(llaves.length);
   });
 
-  it("el corte de cada sesión coincide con corteFinal sobre sus movimientos; la mayoría cuadra", () => {
-    for (const sesion of sesiones) {
+  it("el corte de cada turno cerrado coincide con corteFinal sobre sus movimientos; la mayoría cuadra", () => {
+    for (const sesion of cerradas) {
       expect(sesion.corte).toBeDefined();
       if (!sesion.corte) continue;
       expect(sesion.corte).toEqual(
         corteFinal(sesion, movimientos, sesion.corte.conteo, sesion.corte.notas),
       );
     }
-    const diferencias = sesiones.map((s) => s.corte?.diferencia);
-    expect(diferencias.filter((d) => d === 0).length).toBe(sesiones.length - 2);
+    const diferencias = cerradas.map((s) => s.corte?.diferencia);
+    expect(diferencias.filter((d) => d === 0).length).toBe(cerradas.length - 2);
     expect(diferencias.filter((d) => d !== 0).sort()).toEqual([-20, 10]);
   });
 
-  it("los movimientos sembrados son retiros, uno por turno y sin ventas", () => {
+  it("los movimientos sembrados son retiros, uno por turno cerrado y sin ventas", () => {
     expect(movimientos.every((m) => m.tipo === "RETIRO")).toBe(true);
-    expect(movimientos.map((m) => m.sesionId)).toEqual(sesiones.map((s) => s.id));
+    expect(movimientos.map((m) => m.sesionId)).toEqual(cerradas.map((s) => s.id));
   });
 
   it("los siete pesos apuntan a productos que existen y que empiezan con una de las cinco palabras", () => {

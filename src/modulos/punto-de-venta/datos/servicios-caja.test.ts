@@ -4,6 +4,7 @@ import { conContextoDatos } from "@/nucleo/datos/contexto";
 import { prepararDatosDePrueba } from "@/nucleo/datos/pruebas";
 
 import { efectivoDisponible } from "../dominio/caja";
+import { cortarTurnoSembrado } from "./pruebas";
 import { repoMovimientosDeCaja, repoSesiones } from "./repositorios";
 import {
   abrirCaja,
@@ -16,8 +17,9 @@ import {
 
 const CAJERA = "usr-019";
 
-beforeEach(() => {
+beforeEach(async () => {
   prepararDatosDePrueba({ usuarioId: CAJERA });
+  await cortarTurnoSembrado(CAJERA);
 });
 
 function abrirLaCaja() {
@@ -48,6 +50,14 @@ describe("apertura", () => {
     ).rejects.toThrow(/fondo/);
     await conContextoDatos({ usuarioId: "usr-009" }, () =>
       expect(abrirLaCaja()).rejects.toThrow("Esta caja está asignada a otra persona."),
+    );
+  });
+
+  it("quien ya tiene un turno no abre otra caja, tampoco en otra sucursal", async () => {
+    await conContextoDatos({ usuarioId: "usr-002", sucursalActivaId: "suc-002" }, () =>
+      expect(
+        abrirCaja({ cajaId: "caja-0003", fondoInicial: 1_500, tipoCambio: 17.6 }),
+      ).rejects.toThrow("Ya tienes otra caja abierta: córtala primero."),
     );
   });
 
@@ -125,27 +135,27 @@ describe("retiros y cortes", () => {
 describe("alta de cajas", () => {
   it("da de alta una caja y no deja asignar a una segunda caja a quien ya tiene una", async () => {
     const nueva = await guardarCaja({
-      nombre: "Caja 3 Matriz",
+      nombre: "Caja 4 Matriz",
       limiteDeEfectivo: 15_000,
     });
-    expect(nueva).toMatchObject({ id: "caja-0004", sucursalId: "suc-001" });
+    expect(nueva).toMatchObject({ id: "caja-0005", sucursalId: "suc-001" });
     await expect(
       guardarCaja(
-        { nombre: "Caja 3 Matriz", usuarioId: CAJERA, limiteDeEfectivo: 15_000 },
+        { nombre: "Caja 4 Matriz", usuarioId: CAJERA, limiteDeEfectivo: 15_000 },
         nueva.id,
       ),
     ).rejects.toThrow(/ya tiene asignada la Caja 1 Matriz/);
     await expect(
       guardarCaja({ nombre: "caja 2 matriz", limiteDeEfectivo: 15_000 }),
     ).rejects.toThrow(/Ya hay una caja/);
-    await expect(guardarCaja({ nombre: "Caja 4", limiteDeEfectivo: 0 })).rejects.toThrow(
+    await expect(guardarCaja({ nombre: "Caja 5", limiteDeEfectivo: 0 })).rejects.toThrow(
       /límite/,
     );
     await expect(
-      guardarCaja({ nombre: "Caja 4", usuarioId: "usr-012", limiteDeEfectivo: 100 }),
+      guardarCaja({ nombre: "Caja 5", usuarioId: "usr-012", limiteDeEfectivo: 100 }),
     ).rejects.toThrow(/otra sucursal/);
     const editada = await guardarCaja(
-      { nombre: "Caja 3 Matriz", usuarioId: "usr-009", limiteDeEfectivo: 15_000 },
+      { nombre: "Caja 4 Matriz", usuarioId: "usr-009", limiteDeEfectivo: 15_000 },
       nueva.id,
     );
     expect(editada.usuarioId).toBe("usr-009");

@@ -3,7 +3,7 @@
 import { useConsulta } from "@/nucleo/datos/hooks";
 import { hoy as hoyReal } from "@/nucleo/fechas";
 import { useSolucionActiva } from "@/nucleo/modulos/configuracion";
-import { useSesion } from "@/nucleo/sesion/use-sesion";
+import { useTitularDePortal } from "@/nucleo/sesion/use-titular-de-portal";
 
 import { leerDatosDelPortalCliente } from "../datos/lectura";
 import type { EstadoDelPortalCliente, OpcionesDelPortalCliente } from "../dominio/tipos";
@@ -11,11 +11,11 @@ import type { EstadoDelPortalCliente, OpcionesDelPortalCliente } from "../domini
 /**
  * Los datos del portal del cliente de la sesión (decisión 10). La clave lleva
  * el cliente, el día y las soluciones prendidas: prender o apagar una recarga.
- * Sin cliente ligado no se lee nada.
+ * Sin cliente (ni ligado ni por supervisar) no se lee nada.
  */
 export function usePortalCliente(): EstadoDelPortalCliente {
-  const sesion = useSesion();
-  const clienteId = sesion.usuario?.clienteId;
+  const titular = useTitularDePortal("cliente");
+  const clienteId = titular.titularId;
   const erpDePlazas = useSolucionActiva("erp-de-plazas");
   const cobranzaDeRentas = useSolucionActiva("cobranza-de-rentas");
   const altaDeEspacio = useSolucionActiva("alta-de-espacio");
@@ -34,8 +34,8 @@ export function usePortalCliente(): EstadoDelPortalCliente {
     async () => (clienteId ? leerDatosDelPortalCliente(clienteId, hoy, opciones) : null),
   );
   return {
-    sinCliente: !sesion.cargando && sesion.usuario !== undefined && !clienteId,
-    cargando: sesion.cargando || (clienteId !== undefined && consulta.cargando),
+    sinCliente: titular.sinTitular,
+    cargando: titular.cargando || (clienteId !== undefined && consulta.cargando),
     error: consulta.error,
     hoy,
     ...(consulta.datos ? { datos: consulta.datos } : {}),

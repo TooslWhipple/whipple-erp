@@ -45,6 +45,9 @@ src/
 
 - `src/nucleo/datos`: almacén, repositorios, bitácora y hooks de react-query.
 - `src/nucleo/sesion`: usuarios, roles, sucursales, permisos y `useSesion`.
+  `titular-de-portal.ts` decide de quién son los datos de un portal externo: un
+  usuario externo ve lo suyo y un rol con «Ver los portales como su titular»
+  (Dirección y Administración) elige como quién verlo.
 - `src/nucleo/modulos`: tipos de manifiesto y de aporte, las 88 soluciones del
   catálogo (`soluciones.ts`), paquetes (`paquetes.ts`), aportes, rutas, huella de
   datos y configuración.

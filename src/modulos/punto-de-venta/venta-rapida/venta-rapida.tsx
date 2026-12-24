@@ -29,7 +29,8 @@ import { RAIZ_CONSULTAS, useLista } from "@/nucleo/datos/hooks";
 import { formatCantidad } from "@/nucleo/formato";
 import { repoSucursales } from "@/nucleo/sesion/repositorios";
 
-import { AvisoSinCaja, AvisoSinSucursal } from "../comun/aviso-sin-caja";
+import { AvisoSinSucursal } from "../comun/avisos-de-sucursal";
+import { CajasPorAbrir } from "../comun/cajas-por-abrir";
 import { PanelDeCobro } from "../comun/panel-de-cobro";
 import { TicketDeVenta } from "../comun/ticket-de-venta";
 import { useVenta } from "../comun/use-venta";
@@ -223,7 +224,7 @@ export function PantallaVentaRapida() {
           ))}
         </KpiRow>
       ) : !venta.sesion ? (
-        <AvisoSinCaja />
+        <CajasPorAbrir />
       ) : (
         <>
           {resultado ? (

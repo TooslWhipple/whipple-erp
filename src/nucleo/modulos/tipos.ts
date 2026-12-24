@@ -49,6 +49,8 @@ export interface ItemNavegacion {
   permiso: string;
   /** Sin ella la pantalla sale siempre que su módulo esté activo (solo en módulos esenciales). */
   solucion?: IdSolucion;
+  /** Encabezado del panel, en módulos que reúnen pantallas de públicos distintos. */
+  grupo?: string;
 }
 
 export interface ManifiestoModulo {

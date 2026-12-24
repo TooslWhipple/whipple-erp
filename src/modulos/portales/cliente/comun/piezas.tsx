@@ -22,7 +22,7 @@ import type { DatosDelPortalCliente, EstadoDelPortalCliente } from "../dominio/t
  * Marco de cada pantalla del portal del cliente (decisiones 10 y 11): el
  * encabezado con el nombre del cliente y, dentro del teléfono, la insignia de
  * demostración y el contenido cuando ya hay datos. Un usuario sin cliente
- * ligado (un rol de sistema) ve el aviso en vez del contenido.
+ * (ni ligado ni por supervisar) ve el aviso en vez del contenido.
  */
 export function MarcoDelPortalCliente({
   portal,

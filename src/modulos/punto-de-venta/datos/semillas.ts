@@ -20,9 +20,10 @@ import type {
 
 /*
  * Semillas del punto de venta (decisión 20 del sub-plan 14): puras,
- * deterministas y calculadas desde `hoy`. Los turnos sembrados están cerrados
- * y no traen ventas (decisión 9): solo apertura, un retiro y el corte final.
- * Ningún pago sembrado.
+ * deterministas y calculadas desde `hoy`. Los turnos de días anteriores están
+ * cerrados: apertura, un retiro y el corte final. Los de hoy están abiertos y
+ * sin movimientos, para vender sin abrir caja. Ninguno trae ventas (decisión
+ * 9) ni hay pagos sembrados.
  */
 
 const SEMILLA_TURNOS = 2026_12_14;
@@ -30,6 +31,10 @@ const SEMILLA_TURNOS = 2026_12_14;
 /** La cajera de la demo (`usr-019`, decisión 18) y su caja. */
 export const ID_CAJERA_DEMO = "usr-019";
 export const ID_CAJA_DE_LA_CAJERA = "caja-0001";
+
+/** La administradora del sistema, que también vende en las demostraciones. */
+export const ID_ADMINISTRADORA_DEMO = "usr-002";
+export const ID_CAJA_DE_LA_ADMINISTRADORA = "caja-0002";
 
 /** Días hábiles hacia atrás con un turno cerrado de la caja de la cajera. */
 const TURNOS_SEMBRADOS = 14;
@@ -41,6 +46,30 @@ const FALTANTE = 20;
 const SOBRANTE = 10;
 
 const FONDOS: readonly number[] = [1_500, 2_000];
+
+/** Paridad de los turnos de hoy, dentro del rango de los turnos cerrados. */
+const PARIDAD_DE_HOY = 17.6;
+
+/** Turnos abiertos el día de la siembra. */
+const TURNOS_DE_HOY: readonly {
+  cajaId: string;
+  cajeroId: string;
+  hora: string;
+  fondoInicial: number;
+}[] = [
+  {
+    cajaId: ID_CAJA_DE_LA_CAJERA,
+    cajeroId: ID_CAJERA_DEMO,
+    hora: "08:00",
+    fondoInicial: 1_500,
+  },
+  {
+    cajaId: ID_CAJA_DE_LA_ADMINISTRADORA,
+    cajeroId: ID_ADMINISTRADORA_DEMO,
+    hora: "08:15",
+    fondoInicial: 2_000,
+  },
+];
 
 function momento(fecha: FechaISO, hora: string): MomentoISO {
   return `${fecha}T${hora}:00-06:00`;
@@ -68,6 +97,11 @@ export function semillaCajas(hoy: FechaISO): Caja[] {
     {
       nombre: "Caja Guadalajara",
       sucursalId: guadalajara,
+      limiteDeEfectivo: LIMITE_DE_EFECTIVO_POR_OMISION,
+    },
+    {
+      nombre: "Caja 3 Matriz",
+      sucursalId: matriz,
       limiteDeEfectivo: LIMITE_DE_EFECTIVO_POR_OMISION,
     },
   ];
@@ -160,8 +194,32 @@ function construirTurnos(hoy: FechaISO): Turnos {
   return { sesiones, movimientos };
 }
 
+function turnosDeHoy(hoy: FechaISO): SesionDeCaja[] {
+  const cajas = new Map(semillaCajas(hoy).map((caja) => [caja.id, caja]));
+  return TURNOS_DE_HOY.flatMap(({ cajaId, cajeroId, hora, fondoInicial }, indice) => {
+    const caja = cajas.get(cajaId);
+    if (!caja) return [];
+    const abiertaEn = momento(hoy, hora);
+    return [
+      {
+        id: idDe("ses", TURNOS_SEMBRADOS + indice),
+        sucursalId: caja.sucursalId,
+        cajaId,
+        cajeroId,
+        fecha: hoy,
+        fondoInicial,
+        tipoCambio: PARIDAD_DE_HOY,
+        estado: "ABIERTA" as const,
+        abiertaEn,
+        creadoEn: abiertaEn,
+        actualizadoEn: abiertaEn,
+      },
+    ];
+  });
+}
+
 export function semillaSesiones(hoy: FechaISO): SesionDeCaja[] {
-  return construirTurnos(hoy).sesiones;
+  return [...construirTurnos(hoy).sesiones, ...turnosDeHoy(hoy)];
 }
 
 export function semillaMovimientosDeCaja(hoy: FechaISO): MovimientoDeCaja[] {
