@@ -48,7 +48,8 @@ import { hoy } from "@/nucleo/fechas";
 import { formatNumero } from "@/nucleo/formato";
 import { useSolucionActiva } from "@/nucleo/modulos/configuracion";
 
-import { AvisoSinCaja, AvisoSinSucursal } from "../comun/aviso-sin-caja";
+import { AvisoSinSucursal } from "../comun/avisos-de-sucursal";
+import { CajasPorAbrir } from "../comun/cajas-por-abrir";
 import { PanelDeCobro } from "../comun/panel-de-cobro";
 import { TicketDeVenta } from "../comun/ticket-de-venta";
 import { useVenta } from "../comun/use-venta";
@@ -316,7 +317,7 @@ export function PantallaMostrador() {
           <p className="text-sm text-texto-secundario">Cargando el catálogo…</p>
         </SectionCard>
       ) : !venta.sesion ? (
-        <AvisoSinCaja />
+        <CajasPorAbrir />
       ) : (
         <>
           {resultado ? (

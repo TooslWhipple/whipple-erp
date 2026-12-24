@@ -11,6 +11,7 @@ export { MoneyAmount } from "./money-amount";
 export { PanelDetalle } from "./panel-detalle";
 export { GaleriaEvidencia } from "./galeria-evidencia";
 export { VistaTelefono } from "./vista-telefono";
+export { VistaComoTitular } from "./vista-como-titular";
 export { TableroKanban } from "./tablero-kanban";
 export { Timeline, type EventoTimeline } from "./timeline";
 export { BarraProgreso } from "./barra-progreso";

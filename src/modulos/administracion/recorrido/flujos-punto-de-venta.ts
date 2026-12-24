@@ -2,7 +2,7 @@ import type { FlujoDeRecorrido } from "./tipos";
 
 /*
  * Flujo del Recorrido de demo del punto de venta (sub-plan 14 del catálogo
- * 88): la cajera abre su caja, vende en el mostrador con báscula y en la
+ * 88): la cajera revisa su turno, vende en el mostrador con báscula y en la
  * venta rápida, corta la caja, y la Gerente comercial balancea la mercancía
  * entre tiendas. `datos.ts` lo lista en Distribuidora y Completo.
  */
@@ -14,12 +14,12 @@ export const FLUJOS_PUNTO_DE_VENTA = {
       "La venta de mostrador factura, cobra, descuenta inventario y cuadra la caja en un solo paso; lo que sobra en una tienda llega a la que le falta.",
     pasos: [
       {
-        id: "abrir-caja",
+        id: "turno-abierto",
         ruta: "/punto-de-venta/caja",
         solucion: "cajas",
         usuarioId: "usr-019",
         queHacer:
-          "En «Caja 1 Matriz» captura un fondo inicial de 1,500 y la paridad del día, y pulsa «Abrir caja».",
+          "Muestra el turno abierto de la cajera en «Caja 1 Matriz»: su fondo inicial, la paridad del día y el efectivo disponible.",
         frase:
           "Sin caja abierta no se vende; el fondo y la paridad quedan fijos para todo el turno.",
       },
@@ -51,7 +51,7 @@ export const FLUJOS_PUNTO_DE_VENTA = {
         queHacer:
           "Revisa las ventas del turno con su forma de pago y pulsa «Corte final»: cuenta el efectivo por denominación y diez dólares.",
         frase:
-          "El corte compara lo contado contra lo esperado al centavo y la caja queda cerrada.",
+          "El corte compara lo contado contra lo esperado al centavo y la caja queda cerrada, lista para abrir el siguiente turno con su fondo y su paridad.",
       },
       {
         id: "balanceo",

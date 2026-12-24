@@ -33,6 +33,9 @@ export const ETIQUETA_MOVIMIENTO_DE_CAJA: Readonly<
 /** Límite de efectivo de una caja nueva: arriba de él hace falta un retiro. */
 export const LIMITE_DE_EFECTIVO_POR_OMISION = 20_000;
 
+/** Fondo sugerido para una caja que nunca se ha abierto. */
+export const FONDO_INICIAL_POR_OMISION = 1_500;
+
 export interface Denominacion {
   /** La llave en `ConteoDeEfectivo.piezas`. */
   clave: string;
@@ -132,10 +135,51 @@ export function puedeAbrirCaja(
   if (caja.usuarioId !== undefined && caja.usuarioId !== cajeroId) {
     return { valido: false, motivo: "Esta caja está asignada a otra persona." };
   }
-  if (abiertas.some((sesion) => sesion.cajeroId === cajeroId)) {
+  if (turnoAbiertoDe(abiertas, cajeroId)) {
     return { valido: false, motivo: "Ya tienes otra caja abierta: córtala primero." };
   }
   return { valido: true };
+}
+
+/**
+ * Lo que se sugiere al abrir una caja: el fondo de su último turno y la paridad
+ * del turno más reciente de cualquier caja, porque la paridad es de la empresa.
+ */
+export function sugerenciaDeApertura(
+  cajaId: string,
+  sesiones: readonly Pick<
+    SesionDeCaja,
+    "cajaId" | "fondoInicial" | "tipoCambio" | "abiertaEn"
+  >[],
+  paridadPorOmision: number,
+): { fondoInicial: number; tipoCambio: number } {
+  const recientes = [...sesiones].sort((a, b) => b.abiertaEn.localeCompare(a.abiertaEn));
+  return {
+    fondoInicial:
+      recientes.find((sesion) => sesion.cajaId === cajaId)?.fondoInicial ??
+      FONDO_INICIAL_POR_OMISION,
+    tipoCambio: recientes[0]?.tipoCambio ?? paridadPorOmision,
+  };
+}
+
+/** El turno abierto de un cajero, en la sucursal que sea: solo puede tener uno. */
+export function turnoAbiertoDe<T extends Pick<SesionDeCaja, "cajeroId" | "estado">>(
+  sesiones: readonly T[],
+  cajeroId: string,
+): T | undefined {
+  return sesiones.find(
+    (sesion) => sesion.estado === "ABIERTA" && sesion.cajeroId === cajeroId,
+  );
+}
+
+/** El turno sirve para vender solo en su sucursal; con otra activa (o «Todas») queda aparte. */
+export function repartirTurno<T extends Pick<SesionDeCaja, "sucursalId">>(
+  turno: T | undefined,
+  sucursalActivaId: string | null,
+): { sesion: T | undefined; turnoEnOtraSucursal: T | undefined } {
+  return turno?.sucursalId === sucursalActivaId
+    ? { sesion: turno, turnoEnOtraSucursal: undefined }
+    : { sesion: undefined, turnoEnOtraSucursal: turno };
 }
 
 /** Un retiro o un corte parcial: sesión abierta, monto positivo y no mayor al efectivo disponible. */

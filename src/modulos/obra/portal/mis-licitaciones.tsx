@@ -17,7 +17,7 @@ import { ETIQUETA_PARTIDA } from "@/modulos/catalogos";
 import { repoProyectos } from "@/modulos/proyectos";
 import { RAIZ_CONSULTAS, useConsulta } from "@/nucleo/datos/hooks";
 import { formatFecha, formatNumero } from "@/nucleo/formato";
-import { useSesion } from "@/nucleo/sesion/use-sesion";
+import { useTitularDePortal } from "@/nucleo/sesion/use-titular-de-portal";
 
 import { repoLicitaciones } from "../datos/repositorios";
 import { ESTADO_PORTAL, filasPortal, type FilaPortal } from "./agregados";
@@ -25,19 +25,20 @@ import { ESTADO_PORTAL, filasPortal, type FilaPortal } from "./agregados";
 /**
  * Portal del contratista: las licitaciones donde su proveedor está invitado.
  * La consulta ya trae los datos recortados: nunca llegan propuestas ajenas.
+ * Son de todas las sucursales: al contratista lo puede invitar cualquiera.
  */
 export function MisLicitaciones() {
   const router = useRouter();
   const clienteConsultas = useQueryClient();
-  const sesion = useSesion();
-  const proveedorId = sesion.usuario?.proveedorId;
+  const titular = useTitularDePortal("contratista");
+  const proveedorId = titular.titularId;
   const consulta = useConsulta(
     [repoLicitaciones.coleccion, "portal", proveedorId ?? ""],
     async () =>
       proveedorId
         ? filasPortal(
-            await repoLicitaciones.listar(),
-            await repoProyectos.listar(),
+            await repoLicitaciones.listarTodas(),
+            await repoProyectos.listarTodas(),
             proveedorId,
           )
         : [],
@@ -120,7 +121,7 @@ export function MisLicitaciones() {
     />
   );
 
-  if (!sesion.cargando && sesion.usuario && !proveedorId) {
+  if (titular.sinTitular) {
     return (
       <>
         {encabezado}
@@ -149,7 +150,7 @@ export function MisLicitaciones() {
         <DataTable
           columnas={columnas}
           datos={filas}
-          cargando={consulta.cargando || sesion.cargando}
+          cargando={consulta.cargando || titular.cargando}
           idDeFila={(f) => f.id}
           busqueda={{ marcador: "Buscar por folio, proyecto o partida" }}
           onFilaClick={(f) => router.push(`/mis-licitaciones/${f.id}`)}

@@ -19,10 +19,10 @@ import { useMutacion } from "@/nucleo/datos/hooks";
 import { formatFecha, formatMoneda } from "@/nucleo/formato";
 import type { FechaISO } from "@/nucleo/tipos";
 
-import { puedeAbrirCaja } from "../dominio/caja";
+import { puedeAbrirCaja, sugerenciaDeApertura } from "../dominio/caja";
 import type { Caja, SesionDeCaja } from "../dominio/tipos";
 import { abrirCaja } from "../datos/servicios-caja";
-import { esquemaApertura, type AperturaFormulario } from "./esquemas";
+import { esquemaApertura, type AperturaFormulario } from "../caja/esquemas";
 
 /**
  * Una caja con su estado y, si está cerrada, el bloque de apertura (fecha,
@@ -37,7 +37,7 @@ export function AperturaDeCaja({
   hoy,
 }: {
   caja: Caja;
-  /** Las sesiones de la sucursal, para saber quién la tiene abierta. */
+  /** Las sesiones de todas las sucursales: quién la tiene abierta y si el usuario ya abrió otra. */
   sesiones: readonly SesionDeCaja[];
   usuarioId: string;
   nombreDe: (usuarioId: string) => string;
@@ -45,16 +45,10 @@ export function AperturaDeCaja({
 }) {
   const idMotivo = useId();
   const abierta = sesiones.find((s) => s.cajaId === caja.id && s.estado === "ABIERTA");
-  const ultima = sesiones
-    .filter((s) => s.cajaId === caja.id)
-    .sort((a, b) => b.abiertaEn.localeCompare(a.abiertaEn))[0];
   const validacion = puedeAbrirCaja(caja, sesiones, usuarioId);
   const form = useForm<AperturaFormulario>({
     resolver: zodResolver(esquemaApertura),
-    defaultValues: {
-      fondoInicial: ultima?.fondoInicial ?? Number.NaN,
-      tipoCambio: ultima?.tipoCambio ?? TIPO_DE_CAMBIO_POR_OMISION,
-    },
+    defaultValues: sugerenciaDeApertura(caja.id, sesiones, TIPO_DE_CAMBIO_POR_OMISION),
   });
   const { errors } = form.formState;
 

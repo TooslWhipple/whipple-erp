@@ -19,9 +19,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ETIQUETA_PARTIDA, ETIQUETA_UNIDAD } from "@/modulos/catalogos";
 import { repoProyectos } from "@/modulos/proyectos";
+import { conContextoDatos } from "@/nucleo/datos/contexto";
 import { RAIZ_CONSULTAS, useConsulta, useMutacion } from "@/nucleo/datos/hooks";
 import { formatFecha, formatNumero } from "@/nucleo/formato";
-import { useSesion } from "@/nucleo/sesion/use-sesion";
+import { useTitularDePortal } from "@/nucleo/sesion/use-titular-de-portal";
 
 import { repoLicitaciones } from "../datos/repositorios";
 import { responderLicitacion } from "../datos/servicios";
@@ -60,11 +61,14 @@ function FormularioRespuesta({
   });
   const enviar = useMutacion({
     ejecutar: (valores: RespuestaValidada) =>
-      responderLicitacion(
-        licitacion.id,
-        proveedorId,
-        preciosDeCaptura(licitacion.conceptos, valores.precios),
-        "CONTRATISTA",
+      // En la sucursal de la licitación: quien responde puede tener otra activa.
+      conContextoDatos({ sucursalActivaId: licitacion.sucursalId }, () =>
+        responderLicitacion(
+          licitacion.id,
+          proveedorId,
+          preciosDeCaptura(licitacion.conceptos, valores.precios),
+          "CONTRATISTA",
+        ),
       ),
     exito: "Propuesta enviada. Puedes corregirla mientras la ronda siga abierta.",
   });
@@ -166,15 +170,15 @@ function PropuestaEnviada({ vista }: { vista: VistaPortal }) {
 /** Una licitación en el portal del contratista: su catálogo y su propuesta. */
 export function ResponderLicitacion({ licitacionId }: { licitacionId: string }) {
   const clienteConsultas = useQueryClient();
-  const sesion = useSesion();
-  const proveedorId = sesion.usuario?.proveedorId;
+  const titular = useTitularDePortal("contratista");
+  const proveedorId = titular.titularId;
   const consulta = useConsulta(
     [repoLicitaciones.coleccion, "portal", proveedorId ?? "", licitacionId],
     async () =>
       proveedorId
         ? vistaPortal(
-            await repoLicitaciones.listar(),
-            await repoProyectos.listar(),
+            await repoLicitaciones.listarTodas(),
+            await repoProyectos.listarTodas(),
             licitacionId,
             proveedorId,
           )
@@ -191,7 +195,7 @@ export function ResponderLicitacion({ licitacionId }: { licitacionId: string }) 
       />
     );
   }
-  if (consulta.cargando || sesion.cargando) {
+  if (consulta.cargando || titular.cargando) {
     return (
       <div aria-busy className="flex flex-col gap-6">
         <Skeleton className="h-6 w-72" />

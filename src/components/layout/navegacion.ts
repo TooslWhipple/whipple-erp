@@ -191,3 +191,20 @@ export function iniciales(nombre: string): string {
     .map((parte) => parte[0]?.toUpperCase() ?? "")
     .join("");
 }
+
+/**
+ * Las pantallas de una sección por grupo, en el orden del manifiesto. Con un
+ * solo grupo no hay encabezado: un usuario externo ve solo las suyas.
+ */
+export function gruposDeNavegacion(
+  items: readonly ItemNavegacion[],
+): { titulo: string | undefined; items: ItemNavegacion[] }[] {
+  const grupos = new Map<string | undefined, ItemNavegacion[]>();
+  for (const item of items) {
+    grupos.set(item.grupo, [...(grupos.get(item.grupo) ?? []), item]);
+  }
+  return [...grupos].map(([titulo, delGrupo]) => ({
+    titulo: grupos.size > 1 ? titulo : undefined,
+    items: delGrupo,
+  }));
+}

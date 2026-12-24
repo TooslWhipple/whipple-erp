@@ -2,14 +2,14 @@
 
 import { useConsulta } from "@/nucleo/datos/hooks";
 import { hoy as hoyReal } from "@/nucleo/fechas";
-import { useSesion } from "@/nucleo/sesion/use-sesion";
+import { useTitularDePortal } from "@/nucleo/sesion/use-titular-de-portal";
 import type { FechaISO } from "@/nucleo/tipos";
 
 import { leerDatosDelPortalInversionista } from "../datos/lectura";
 import type { DatosDelPortalInversionista } from "../dominio/tipos";
 
 export interface EstadoDelPortalInversionista {
-  /** La sesión ya cargó y su usuario no tiene inversionista ligado. */
+  /** La sesión ya cargó y no tiene inversionista: ni ligado ni por supervisar el portal. */
   sinInversionista: boolean;
   datos?: DatosDelPortalInversionista;
   cargando: boolean;
@@ -19,11 +19,11 @@ export interface EstadoDelPortalInversionista {
 
 /**
  * Los datos del portal del inversionista de la sesión. La clave lleva el
- * inversionista y el día. Sin inversionista ligado no se lee nada.
+ * inversionista y el día. Sin inversionista (ni ligado ni por supervisar) no se lee nada.
  */
 export function usePortalInversionista(): EstadoDelPortalInversionista {
-  const sesion = useSesion();
-  const inversionistaId = sesion.usuario?.inversionistaId;
+  const titular = useTitularDePortal("inversionista");
+  const inversionistaId = titular.titularId;
   const hoy = hoyReal();
   const consulta = useConsulta(
     ["portal-de-inversionistas", inversionistaId ?? "", hoy],
@@ -31,10 +31,9 @@ export function usePortalInversionista(): EstadoDelPortalInversionista {
       inversionistaId ? leerDatosDelPortalInversionista(inversionistaId, hoy) : null,
   );
   return {
-    sinInversionista:
-      !sesion.cargando && sesion.usuario !== undefined && !inversionistaId,
+    sinInversionista: titular.sinTitular,
     ...(consulta.datos ? { datos: consulta.datos } : {}),
-    cargando: sesion.cargando || (inversionistaId !== undefined && consulta.cargando),
+    cargando: titular.cargando || (inversionistaId !== undefined && consulta.cargando),
     error: consulta.error,
     hoy,
   };

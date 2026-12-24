@@ -105,5 +105,11 @@ export const manifiestoAdministracion: ManifiestoModulo = {
     },
     { id: "modulos", etiqueta: "Datos de la demo", acciones: ["ver", "editar"] },
     { id: "recorrido", etiqueta: "Recorrido de demo", acciones: ["ver"] },
+    // Sin pantalla propia: abre los portales externos como cualquiera de sus titulares.
+    {
+      id: "vista-de-portales",
+      etiqueta: "Ver los portales como su titular",
+      acciones: ["ver"],
+    },
   ],
 };

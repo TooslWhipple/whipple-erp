@@ -9,6 +9,7 @@ import { semillaRoles } from "@/nucleo/sesion/semilla";
 import {
   buscarPantallas,
   decidirAcceso,
+  gruposDeNavegacion,
   gruposPorArea,
   iniciales,
   migasDe,
@@ -541,5 +542,32 @@ describe("navegación", () => {
     expect(
       decidirAcceso("/copiloto/inteligencia", sesion, MODULOS_COMPLETOS, TODAS, MODULOS),
     ).toBe("SIN_PERMISO");
+  });
+});
+
+describe("gruposDeNavegacion", () => {
+  const portalesDe = (id: string) =>
+    seccionesVisibles(MODULOS, MODULOS_COMPLETOS, TODAS, rol(id)).find(
+      (s) => s.modulo.id === "portales",
+    )?.items ?? [];
+
+  it("el Administrador ve los portales con un encabezado por público", () => {
+    expect(
+      gruposDeNavegacion(portalesDe("rol-admin")).map((g) => [g.titulo, g.items.length]),
+    ).toEqual([
+      ["Proveedor", 6],
+      ["Cliente", 5],
+      ["Inversionista", 3],
+      ["Paciente", 3],
+    ]);
+  });
+
+  it("un usuario externo ve solo las suyas, sin encabezado", () => {
+    expect(
+      gruposDeNavegacion(portalesDe("rol-paciente")).map((g) => [
+        g.titulo,
+        g.items.length,
+      ]),
+    ).toEqual([[undefined, 3]]);
   });
 });

@@ -96,7 +96,7 @@ export interface DatosDeSalud {
 }
 
 export interface EstadoDeLaAppDeSalud {
-  /** La sesión ya cargó y su usuario no tiene paciente ligado. */
+  /** La sesión ya cargó y no tiene paciente: ni ligado ni por supervisar el portal. */
   sinPaciente: boolean;
   datos?: DatosDeSalud;
   cargando: boolean;

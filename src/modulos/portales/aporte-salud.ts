@@ -19,6 +19,7 @@ export const aporteSalud: AporteDeModulo = {
       icono: HeartPulse,
       permiso: "portales.salud-inicio.ver",
       solucion: "app-de-salud",
+      grupo: "Paciente",
     },
     {
       ruta: "/portales/salud/citas",
@@ -26,6 +27,7 @@ export const aporteSalud: AporteDeModulo = {
       icono: CalendarClock,
       permiso: "portales.salud-citas.ver",
       solucion: "app-de-salud",
+      grupo: "Paciente",
     },
     {
       ruta: "/portales/salud/tratamiento",
@@ -33,6 +35,7 @@ export const aporteSalud: AporteDeModulo = {
       icono: Pill,
       permiso: "portales.salud-tratamiento.ver",
       solucion: "app-de-salud",
+      grupo: "Paciente",
     },
   ],
   recursos: [

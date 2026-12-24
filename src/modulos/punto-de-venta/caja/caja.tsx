@@ -23,7 +23,6 @@ import { repoClientes } from "@/modulos/catalogos";
 import { ETIQUETA_FORMA_DE_COBRO, FORMAS_DE_COBRO } from "@/modulos/finanzas";
 import { RAIZ_CONSULTAS, useLista } from "@/nucleo/datos/hooks";
 import { sumar } from "@/nucleo/dinero";
-import { hoy } from "@/nucleo/fechas";
 import {
   formatCantidad,
   formatFecha,
@@ -34,7 +33,9 @@ import { repoUsuarios } from "@/nucleo/sesion/repositorios";
 import { useSesion } from "@/nucleo/sesion/use-sesion";
 import { cn } from "@/lib/utils";
 
-import { AvisoSinSucursal } from "../comun/aviso-sin-caja";
+import { AvisoSinSucursal } from "../comun/avisos-de-sucursal";
+import { CajasPorAbrir } from "../comun/cajas-por-abrir";
+import { useCaja } from "../comun/use-caja";
 import {
   ETIQUETA_MOVIMIENTO_DE_CAJA,
   efectivoDisponible,
@@ -53,7 +54,6 @@ import {
   repoSesiones,
   repoVentasDeMostrador,
 } from "../datos/repositorios";
-import { AperturaDeCaja } from "./dialogo-apertura";
 import { DialogoCaja } from "./dialogo-caja";
 import { DialogoCorte, claseDeDiferencia } from "./dialogo-corte";
 import { DialogoCorteParcial, DialogoRetiro } from "./dialogo-movimiento";
@@ -67,7 +67,14 @@ type Dialogo = "retiro" | "parcial" | "corte";
  * historial de turnos y el alta de cajas.
  */
 export function PantallaCaja() {
-  const { usuario, sucursalActivaId, cargando: cargandoSesion } = useSesion();
+  const { usuario } = useSesion();
+  const {
+    sesion: miSesion,
+    caja: miCaja,
+    sucursalActivaId,
+    cargando: cargandoCaja,
+    error: errorDeCaja,
+  } = useCaja();
   const cajas = useLista(repoCajas);
   const sesiones = useLista(repoSesiones);
   const movimientos = useLista(repoMovimientosDeCaja);
@@ -75,13 +82,13 @@ export function PantallaCaja() {
   const usuarios = useLista(repoUsuarios);
   const clientes = useLista(repoClientes);
   const clienteConsultas = useQueryClient();
-  const fechaHoy = hoy();
   const [dialogo, setDialogo] = useState<{ tipo: Dialogo; sesion: SesionDeCaja }>();
   const [cajaEditada, setCajaEditada] = useState<{ caja?: Caja }>();
 
   const consultas = [cajas, sesiones, movimientos, ventas, usuarios, clientes];
-  const cargando = cargandoSesion || consultas.some((consulta) => consulta.cargando);
-  const error = consultas.find((consulta) => consulta.error !== null)?.error ?? null;
+  const cargando = cargandoCaja || consultas.some((consulta) => consulta.cargando);
+  const error =
+    errorDeCaja ?? consultas.find((consulta) => consulta.error !== null)?.error ?? null;
 
   const nombreDeUsuario = useMemo(
     () => new Map(usuarios.datos.map((u) => [u.id, u.nombre])),
@@ -97,13 +104,6 @@ export function PantallaCaja() {
     [cajas.datos],
   );
 
-  const miSesion = usuario
-    ? sesiones.datos.find((s) => s.estado === "ABIERTA" && s.cajeroId === usuario.id)
-    : undefined;
-  const miCaja = usuario
-    ? cajas.datos.find((c) => c.usuarioId === usuario.id)
-    : undefined;
-  const cajasVisibles = miCaja ? [miCaja] : cajas.datos;
   const cerradas = sesiones.datos
     .filter((s) => s.estado === "CERRADA")
     .sort((a, b) => b.abiertaEn.localeCompare(a.abiertaEn));
@@ -207,7 +207,7 @@ export function PantallaCaja() {
           {miSesion ? (
             <TurnoAbierto
               sesion={miSesion}
-              caja={cajas.datos.find((c) => c.id === miSesion.cajaId)}
+              caja={miCaja}
               movimientos={movimientos.datos.filter((m) => m.sesionId === miSesion.id)}
               porCobrar={ventas.datos.filter(
                 (v) => v.sesionId === miSesion.id && v.estado === "POR_COBRAR",
@@ -215,25 +215,8 @@ export function PantallaCaja() {
               nombreDeCliente={(id) => nombreDeCliente.get(id) ?? id}
               onDialogo={(tipo) => setDialogo({ tipo, sesion: miSesion })}
             />
-          ) : cajasVisibles.length === 0 ? (
-            <EmptyState
-              icono={Wallet}
-              titulo="La sucursal no tiene cajas"
-              descripcion="Da de alta una caja para empezar a vender."
-            />
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {cajasVisibles.map((caja) => (
-                <AperturaDeCaja
-                  key={caja.id}
-                  caja={caja}
-                  sesiones={sesiones.datos}
-                  usuarioId={usuario.id}
-                  nombreDe={nombreDe}
-                  hoy={fechaHoy}
-                />
-              ))}
-            </div>
+            <CajasPorAbrir />
           )}
 
           <div className="flex flex-col gap-3">

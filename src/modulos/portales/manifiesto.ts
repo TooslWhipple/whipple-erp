@@ -35,6 +35,7 @@ export const manifiestoPortales: ManifiestoModulo = {
       icono: LayoutDashboard,
       permiso: "portales.proveedor-inicio.ver",
       solucion: "portal-de-proveedores",
+      grupo: "Proveedor",
     },
     {
       ruta: "/portales/proveedor/pedidos",
@@ -42,6 +43,7 @@ export const manifiestoPortales: ManifiestoModulo = {
       icono: ClipboardList,
       permiso: "portales.proveedor-pedidos.ver",
       solucion: "portal-de-proveedores",
+      grupo: "Proveedor",
     },
     {
       ruta: "/portales/proveedor/danos",
@@ -49,6 +51,7 @@ export const manifiestoPortales: ManifiestoModulo = {
       icono: PackageX,
       permiso: "portales.proveedor-danos.ver",
       solucion: "portal-de-proveedores",
+      grupo: "Proveedor",
     },
     {
       ruta: "/portales/proveedor/catalogo",
@@ -56,6 +59,7 @@ export const manifiestoPortales: ManifiestoModulo = {
       icono: Boxes,
       permiso: "portales.proveedor-catalogo.ver",
       solucion: "portal-de-proveedores",
+      grupo: "Proveedor",
     },
     {
       ruta: "/portales/proveedor/facturas",
@@ -63,6 +67,7 @@ export const manifiestoPortales: ManifiestoModulo = {
       icono: Receipt,
       permiso: "portales.proveedor-facturas.ver",
       solucion: "portal-de-proveedores",
+      grupo: "Proveedor",
     },
     {
       ruta: "/portales/proveedor/estado-de-cuenta",
@@ -70,6 +75,7 @@ export const manifiestoPortales: ManifiestoModulo = {
       icono: ScrollText,
       permiso: "portales.proveedor-estado-de-cuenta.ver",
       solucion: "portal-de-proveedores",
+      grupo: "Proveedor",
     },
   ],
   recursos: [

@@ -36,6 +36,7 @@ import { almacenDeMostrador, cotizarVenta, partidasDeVenta } from "../dominio/ve
 import type { SesionDeCaja } from "../dominio/tipos";
 import { catalogoDeMostrador } from "./lectura";
 import { repoMovimientosDeCaja, repoVentasDeMostrador } from "./repositorios";
+import { cortarTurnoSembrado } from "./pruebas";
 import { abrirCaja } from "./servicios-caja";
 import { registrarVentaDeMostrador, type EntradaDeVenta } from "./servicios-venta";
 
@@ -55,6 +56,7 @@ let sesion: SesionDeCaja;
 beforeEach(async () => {
   prepararDatosDePrueba({ usuarioId: CAJERA });
   sinSoluciones("promociones");
+  await cortarTurnoSembrado(CAJERA);
   sesion = await abrirCaja({
     cajaId: "caja-0001",
     fondoInicial: 1_500,

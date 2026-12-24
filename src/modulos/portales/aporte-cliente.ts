@@ -19,6 +19,7 @@ export const aporteCliente: AporteDeModulo = {
       icono: House,
       permiso: "portales.cliente-inicio.ver",
       solucion: "app-del-cliente",
+      grupo: "Cliente",
     },
     {
       ruta: "/portales/cliente/rentas",
@@ -26,6 +27,7 @@ export const aporteCliente: AporteDeModulo = {
       icono: Receipt,
       permiso: "portales.cliente-rentas.ver",
       solucion: "app-del-cliente",
+      grupo: "Cliente",
     },
     {
       ruta: "/portales/cliente/estado-de-cuenta",
@@ -33,6 +35,7 @@ export const aporteCliente: AporteDeModulo = {
       icono: ScrollText,
       permiso: "portales.cliente-estado-de-cuenta.ver",
       solucion: "app-del-cliente",
+      grupo: "Cliente",
     },
     {
       ruta: "/portales/cliente/casos",
@@ -40,6 +43,7 @@ export const aporteCliente: AporteDeModulo = {
       icono: Headset,
       permiso: "portales.cliente-casos.ver",
       solucion: "app-del-cliente",
+      grupo: "Cliente",
     },
     {
       ruta: "/portales/cliente/salas",
@@ -47,6 +51,7 @@ export const aporteCliente: AporteDeModulo = {
       icono: CalendarClock,
       permiso: "portales.cliente-salas.ver",
       solucion: "app-del-cliente",
+      grupo: "Cliente",
     },
   ],
   recursos: [

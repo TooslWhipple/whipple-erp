@@ -91,7 +91,7 @@ export interface OpcionesDelPortalCliente {
 }
 
 export interface EstadoDelPortalCliente {
-  /** La sesión ya cargó y su usuario no tiene cliente ligado (un rol de sistema). */
+  /** La sesión ya cargó y no tiene cliente: ni ligado ni por supervisar el portal. */
   sinCliente: boolean;
   cargando: boolean;
   error: Error | null;
